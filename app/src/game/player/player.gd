@@ -6,12 +6,14 @@ extends CharacterBody2D
 const IDLE_ANIMATION: StringName = &"idle"
 const RUN_ANIMATION: StringName = &"run"
 const CHOP_DAMAGE: int = 1
+const MINE_DAMAGE: int = 1
 
 ## Movement speed in world pixels per second.
 @export var speed: float = 70.0
 @export var look: PlayerLook
 
 var _chop_target: WorldTree = null
+var _mine_target: WorldOre = null
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var axe: HeldTool = $Axe
@@ -21,6 +23,13 @@ var _chop_target: WorldTree = null
 func _ready() -> void:
 	apply_look(look)
 	axe.struck.connect(_on_axe_struck)
+
+
+## Updates the texture shown on the player's held tool (falls back to axe icon if null).
+func set_held_icon(icon: Texture2D) -> void:
+	if axe == null or axe.sprite == null:
+		return
+	axe.sprite.texture = icon if icon != null else axe.item.icon
 
 
 ## Switches the player's visual style. Safe to call while the game is running.
@@ -34,7 +43,7 @@ func apply_look(new_look: PlayerLook) -> void:
 
 func _physics_process(_delta: float) -> void:
 	if Input.is_action_pressed(&"use_tool") and not axe.is_swinging():
-		_start_chop()
+		_start_action()
 	var direction: Vector2 = Vector2.ZERO
 	if not axe.is_swinging():
 		direction = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
@@ -44,10 +53,16 @@ func _physics_process(_delta: float) -> void:
 	sprite.play(IDLE_ANIMATION if direction.is_zero_approx() else RUN_ANIMATION)
 
 
-func _start_chop() -> void:
-	_chop_target = _find_nearest_tree()
-	if _chop_target != null:
-		_face(_chop_target.global_position.x - global_position.x)
+func _start_action() -> void:
+	_chop_target = null
+	_mine_target = null
+	var nearest_node: Node2D = _find_nearest_harvestable()
+	if nearest_node is WorldTree:
+		_chop_target = nearest_node as WorldTree
+	elif nearest_node is WorldOre:
+		_mine_target = nearest_node as WorldOre
+	if nearest_node != null:
+		_face(nearest_node.global_position.x - global_position.x)
 	axe.swing()
 
 
@@ -55,18 +70,25 @@ func _on_axe_struck() -> void:
 	if _chop_target != null:
 		_chop_target.chop(CHOP_DAMAGE, global_position)
 		_chop_target = null
+	elif _mine_target != null:
+		_mine_target.mine(MINE_DAMAGE, global_position)
+		_mine_target = null
 
 
-func _find_nearest_tree() -> WorldTree:
-	var nearest: WorldTree = null
+func _find_nearest_harvestable() -> Node2D:
+	var nearest: Node2D = null
 	var nearest_distance: float = INF
 	for body: Node2D in reach.get_overlapping_bodies():
-		var tree: WorldTree = body as WorldTree
-		if tree == null or tree.is_felled:
+		var valid: bool = false
+		if body is WorldTree:
+			valid = not (body as WorldTree).is_felled
+		elif body is WorldOre:
+			valid = not (body as WorldOre).is_depleted
+		if not valid:
 			continue
-		var distance: float = global_position.distance_squared_to(tree.global_position)
+		var distance: float = global_position.distance_squared_to(body.global_position)
 		if distance < nearest_distance:
-			nearest = tree
+			nearest = body
 			nearest_distance = distance
 	return nearest
 

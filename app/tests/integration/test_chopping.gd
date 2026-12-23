@@ -47,7 +47,9 @@ func test_holding_the_key_fells_the_tree_and_leaves_a_stump() -> void:
 	assert_true(_tree.is_felled)
 	assert_true(_tree.stump.visible)
 	assert_true(_tree.sprite.rotation > 0.0, "tree must fall away from the player")
-	await _physics_frames(120)
+	await _physics_frames(55)
+	assert_true(_tree.sprite.rotation > PI / 2.0, "fallen tree should tip past horizontal")
+	await _physics_frames(75)
 	assert_false(_tree.sprite.visible, "fallen tree did not vanish")
 
 
@@ -95,6 +97,7 @@ func _hold_space(pressed: bool) -> void:
 	event.physical_keycode = KEY_SPACE
 	event.pressed = pressed
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func _physics_frames(count: int) -> void:
