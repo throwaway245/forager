@@ -95,6 +95,8 @@ use_tool={
 ; Nearest filtering keeps pixel art sharp.
 textures/canvas_textures/default_texture_filter=0
 ; Compatibility (OpenGL 3) keeps the default renderer iGPU-friendly instead of
-; Vulkan's discrete-GPU preference.
+; Vulkan's discrete-GPU preference. On Windows, use ANGLE (OpenGL over D3D11)
+; instead of native WGL OpenGL.
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+gl_compatibility/driver.windows="opengl3_angle"
