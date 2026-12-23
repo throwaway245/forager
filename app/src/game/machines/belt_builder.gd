@@ -59,6 +59,11 @@ func is_building() -> bool:
 	return _inventory.get_selected_slot().item_id == BELT_ITEM and not _hud.is_inventory_open()
 
 
+## Whether the tool button is held down to lay belts.
+func is_laying() -> bool:
+	return _is_laying
+
+
 func _physics_process(_delta: float) -> void:
 	var building: bool = is_building()
 	_player.set_tool_enabled(_inventory.get_selected_slot().item_id != BELT_ITEM)

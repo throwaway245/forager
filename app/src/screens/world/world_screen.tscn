@@ -5,6 +5,7 @@
 [ext_resource type="TileSet" path="res://assets/environment/h4rd3r_tiles/terrain_tileset.tres" id="3_tileset"]
 [ext_resource type="PackedScene" path="res://src/game/player/player.tscn" id="4_player"]
 [ext_resource type="PackedScene" path="res://src/game/environment/starter_tent.tscn" id="5_tent"]
+[ext_resource type="Script" path="res://src/screens/world/world_camera.gd" id="6_camera"]
 
 [sub_resource type="WorldBoundaryShape2D" id="left"]
 normal = Vector2(1, 0)
@@ -93,3 +94,4 @@ limit_left = 0
 limit_top = 0
 limit_right = 1344
 limit_bottom = 864
+script = ExtResource("6_camera")
