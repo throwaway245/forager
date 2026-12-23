@@ -21,6 +21,7 @@ var facing: Vector2i = Vector2i.RIGHT
 var _is_tool_enabled: bool = true
 var _chop_target: WorldTree = null
 var _mine_target: WorldOre = null
+var _gather_target: WorldDeposit = null
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var axe: HeldTool = $Axe
@@ -55,7 +56,7 @@ func apply_look(new_look: PlayerLook) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if _is_tool_enabled and Input.is_action_pressed(&"use_tool") and not axe.is_swinging():
+	if _is_tool_enabled and Input.is_action_pressed(&"use_tool") and not axe.is_swinging() and not _is_clicking_ui():
 		_start_action()
 	var direction: Vector2 = Vector2.ZERO
 	if not axe.is_swinging():
@@ -73,11 +74,14 @@ func _physics_process(_delta: float) -> void:
 func _start_action() -> void:
 	_chop_target = null
 	_mine_target = null
+	_gather_target = null
 	var nearest_node: Node2D = _find_nearest_harvestable()
 	if nearest_node is WorldTree:
 		_chop_target = nearest_node as WorldTree
 	elif nearest_node is WorldOre:
 		_mine_target = nearest_node as WorldOre
+	elif nearest_node is WorldDeposit:
+		_gather_target = nearest_node as WorldDeposit
 	if nearest_node != null:
 		_face(nearest_node.global_position.x - global_position.x)
 	axe.swing()
@@ -90,6 +94,14 @@ func _on_axe_struck() -> void:
 	elif _mine_target != null:
 		_mine_target.mine(MINE_DAMAGE, global_position, self)
 		_mine_target = null
+	elif _gather_target != null:
+		_gather_target.gather()
+		_gather_target = null
+
+
+## A click on a button must not also swing the tool. Keys and gamepad still do.
+func _is_clicking_ui() -> bool:
+	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and get_viewport().gui_get_hovered_control() != null
 
 
 func _find_nearest_harvestable() -> Node2D:
@@ -101,6 +113,8 @@ func _find_nearest_harvestable() -> Node2D:
 			valid = not (body as WorldTree).is_felled
 		elif body is WorldOre:
 			valid = not (body as WorldOre).is_depleted
+		elif body is WorldDeposit:
+			valid = true
 		if not valid:
 			continue
 		var distance: float = global_position.distance_squared_to(body.global_position)

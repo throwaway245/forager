@@ -1,15 +1,15 @@
 class_name ClickyHUD
 extends CanvasLayer
-## Compact HUD & Meta/Voyage overlays for the Clicky Islands gameplay loop.
+## Compact HUD for the Clicky Islands gameplay loop.
 ## Keeps the island clear while exposing gathering stats, stage progression,
 ## building placement, workers, shipping boat, gold upgrades, cauldron blessings,
-## reputation meta tree (right-click refund), researcher's table, and challenges.
+## and the way to the voyage screen.
 
 signal build_selected(kind: StringName)
 signal build_cancelled
 signal ship_sail_requested
 signal ship_fill_requested
-signal voyage_set_sail_requested(seed_value: int)
+signal voyage_requested
 signal save_requested
 signal market_cycle_requested
 
@@ -27,8 +27,6 @@ var selected_build: StringName = &""
 
 var _drawer_open: bool = true
 var _active_tab: StringName = &"build"
-var _meta_tab: StringName = &"tree"
-var _preview_seed: int = 2048
 
 var _lbl_stage: Label
 var _btn_stage_up: Button
@@ -47,21 +45,14 @@ var _toast_timer: float = 0.0
 var _build_banner: PanelContainer
 var _build_banner_lbl: Label
 
-var _meta_overlay: PanelContainer
-var _meta_body: VBoxContainer
-var _meta_header_lbl: Label
-
 var _blessing_overlay: PanelContainer
 var _blessing_choices_box: HBoxContainer
 
 var _victory_overlay: PanelContainer
-var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func setup(p_state: ClickyState) -> void:
 	state = p_state
-	_rng.randomize()
-	_preview_seed = _rng.randi_range(1000, 999999)
 	state.state_changed.connect(_refresh)
 	state.notice.connect(_show_toast)
 	state.blessing_offer_ready.connect(_show_blessing_draft)
@@ -76,7 +67,6 @@ func _ready() -> void:
 	_build_drawer()
 	_build_placement_banner()
 	_build_toast()
-	_build_meta_overlay()
 	_build_blessing_overlay()
 	_build_victory_overlay()
 
@@ -98,13 +88,6 @@ func set_selected_build(kind: StringName) -> void:
 		var def: Dictionary = ClickyCatalog.BUILDINGS[kind]
 		_build_banner_lbl.text = "Placing %s — Left-click land | Right-click/Esc cancel" % def["name"]
 		_build_banner.visible = true
-
-
-func open_meta_screen(tab: StringName = &"tree") -> void:
-	_meta_tab = tab
-	_meta_overlay.visible = true
-	_drawer_panel.visible = false
-	_rebuild_meta_body()
 
 
 func _build_top_bar() -> void:
@@ -162,7 +145,7 @@ func _build_top_bar() -> void:
 	hbox.add_child(btn_save)
 
 	var btn_meta := _btn("Voyage / Meta", func() -> void:
-		open_meta_screen(&"tree")
+		voyage_requested.emit()
 	)
 	btn_meta.add_theme_color_override(&"font_color", TEXT_GOLD)
 	hbox.add_child(btn_meta)
@@ -267,58 +250,6 @@ func _build_toast() -> void:
 	add_child(_toast_label)
 
 
-func _build_meta_overlay() -> void:
-	_meta_overlay = PanelContainer.new()
-	_meta_overlay.set_anchors_preset(Control.PRESET_CENTER)
-	_meta_overlay.offset_left = -430
-	_meta_overlay.offset_right = 430
-	_meta_overlay.offset_top = -270
-	_meta_overlay.offset_bottom = 270
-	_meta_overlay.add_theme_stylebox_override(&"panel", _style(Color(0.09, 0.11, 0.14, 0.96), BG_ACCENT, 2, 10))
-	_meta_overlay.visible = false
-	add_child(_meta_overlay)
-
-	var root_box := VBoxContainer.new()
-	root_box.add_theme_constant_override(&"separation", 8)
-	_meta_overlay.add_child(root_box)
-
-	var header := HBoxContainer.new()
-	root_box.add_child(header)
-	_meta_header_lbl = _lbl("Voyage & Meta Progression", TEXT_GOLD, 16)
-	_meta_header_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(_meta_header_lbl)
-	header.add_child(_btn("Close", func() -> void:
-		_meta_overlay.visible = false
-		_drawer_panel.visible = _drawer_open
-	))
-
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override(&"separation", 6)
-	root_box.add_child(tabs)
-	for pair: Array in [
-		[&"tree", "Meta Tree (R-Click Refund)"],
-		[&"artifacts", "Researcher's Table & Artifacts"],
-		[&"challenges", "Challenges"],
-		[&"voyage", "Next Island / Set Sail"],
-	]:
-		var tid: StringName = pair[0]
-		var tlabel: String = pair[1]
-		var tb := _btn(tlabel, func() -> void:
-			_meta_tab = tid
-			_rebuild_meta_body()
-		)
-		tabs.add_child(tb)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_box.add_child(scroll)
-
-	_meta_body = VBoxContainer.new()
-	_meta_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_meta_body.add_theme_constant_override(&"separation", 6)
-	scroll.add_child(_meta_body)
-
-
 func _build_blessing_overlay() -> void:
 	_blessing_overlay = PanelContainer.new()
 	_blessing_overlay.set_anchors_preset(Control.PRESET_CENTER)
@@ -372,7 +303,7 @@ func _build_victory_overlay() -> void:
 	))
 	hb.add_child(_btn("Voyage / Meta", func() -> void:
 		_victory_overlay.visible = false
-		open_meta_screen(&"voyage")
+		voyage_requested.emit()
 	))
 
 
@@ -410,8 +341,6 @@ func _refresh() -> void:
 			_res_strip.add_child(_lbl("%s:%d" % [rdef["name"], amt], rcol, 11))
 
 	_rebuild_drawer_body()
-	if _meta_overlay.visible:
-		_rebuild_meta_body()
 
 
 func _rebuild_drawer_body() -> void:
@@ -540,138 +469,6 @@ func _rebuild_drawer_body() -> void:
 				bvb.add_child(_lbl("%s [%s]" % [bd["name"], bd["rarity"]], Color("#d29eff"), 11))
 				bvb.add_child(_lbl(_s(bd["desc"]), TEXT_DIM, 10))
 				_drawer_body.add_child(bc)
-
-
-func _rebuild_meta_body() -> void:
-	if state == null:
-		return
-	_meta_header_lbl.text = "Voyage & Meta  |  Reputation: %d  |  Unopened Fossils: %d  |  Islands Settled: %d" % [
-		state.reputation, state.unopened_fossils, state.islands_settled
-	]
-	for c: Node in _meta_body.get_children():
-		c.queue_free()
-
-	match _meta_tab:
-		&"tree":
-			var grid := GridContainer.new()
-			grid.columns = 3
-			grid.add_theme_constant_override(&"h_separation", 8)
-			grid.add_theme_constant_override(&"v_separation", 8)
-			_meta_body.add_child(grid)
-			for pdef: Dictionary in ClickyCatalog.META_PERKS:
-				var pid: StringName = pdef["id"]
-				var owned: bool = state.has_perk(pid)
-				var can_buy: bool = state.can_buy_perk(pid)
-				var card := _card()
-				card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				var vb := VBoxContainer.new()
-				card.add_child(vb)
-				vb.add_child(_lbl("%s (%d Rep)" % [pdef["name"], _i(pdef["cost"])], TEXT_GREEN if owned else (TEXT_GOLD if can_buy else TEXT_DIM), 12))
-				vb.add_child(_lbl(_s(pdef["desc"]), TEXT_MAIN, 10))
-				var act := Button.new()
-				act.text = "Owned (R-Click Refund)" if owned else "Unlock"
-				act.disabled = not owned and not can_buy
-				act.gui_input.connect(func(ev: InputEvent) -> void:
-					if ev is InputEventMouseButton:
-						var mb_p: InputEventMouseButton = ev
-						if mb_p.pressed:
-							if mb_p.button_index == MOUSE_BUTTON_RIGHT and owned:
-								state.refund_perk(pid)
-				)
-				act.pressed.connect(func() -> void:
-					if not owned:
-						state.buy_perk(pid)
-				)
-				vb.add_child(act)
-				grid.add_child(card)
-
-		&"artifacts":
-			var top := HBoxContainer.new()
-			top.add_theme_constant_override(&"separation", 10)
-			_meta_body.add_child(top)
-			top.add_child(_lbl("Equipped: %d / %d slots  |  Unopened Fossils: %d" % [
-				state.equipped_artifacts.size(), state.get_artifact_slot_limit(), state.unopened_fossils
-			], TEXT_GOLD, 12))
-			var b1 := _btn("Crack 1 Fossil", func() -> void:
-				state.crack_fossil()
-			)
-			b1.disabled = state.unopened_fossils <= 0
-			top.add_child(b1)
-			var b2 := _btn("Crack All", func() -> void:
-				state.crack_all_fossils()
-			)
-			b2.disabled = state.unopened_fossils <= 0
-			top.add_child(b2)
-
-			var agrid := GridContainer.new()
-			agrid.columns = 3
-			agrid.add_theme_constant_override(&"h_separation", 8)
-			agrid.add_theme_constant_override(&"v_separation", 8)
-			_meta_body.add_child(agrid)
-			for adef: Dictionary in ClickyCatalog.ARTIFACTS:
-				var aid: StringName = adef["id"]
-				var owned: bool = aid in state.owned_artifacts
-				var equipped: bool = aid in state.equipped_artifacts
-				var card := _card()
-				card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				var vb := VBoxContainer.new()
-				card.add_child(vb)
-				vb.add_child(_lbl("%s [%s]" % [adef["name"], adef["rarity"]], TEXT_CYAN if equipped else (TEXT_MAIN if owned else TEXT_DIM), 12))
-				vb.add_child(_lbl(_s(adef["desc"]) if owned else "Locked — crack Fossils to discover!", TEXT_DIM, 10))
-				if owned:
-					vb.add_child(_btn("Unequip" if equipped else "Equip", func() -> void:
-						state.toggle_equip_artifact(aid)
-					))
-				agrid.add_child(card)
-
-		&"challenges":
-			_meta_body.add_child(_lbl("Active Challenges: %d / %d slots (earn big Reputation bonuses!)" % [
-				state.active_challenges.size(), state.get_challenge_slot_limit()
-			], TEXT_GOLD, 12))
-			for cdef: Dictionary in ClickyCatalog.CHALLENGES:
-				var cid: StringName = cdef["id"]
-				var done: bool = cid in state.completed_challenges
-				var active: bool = cid in state.active_challenges
-				var card := _card()
-				var hb := HBoxContainer.new()
-				card.add_child(hb)
-				var info := _lbl("%s (+%d Rep) — %s" % [cdef["name"], _i(cdef["rep"]), cdef["desc"]], TEXT_GREEN if done else (TEXT_GOLD if active else TEXT_MAIN), 12)
-				info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				hb.add_child(info)
-				if done:
-					hb.add_child(_lbl("DONE", TEXT_GREEN, 12))
-				else:
-					hb.add_child(_btn("Disable" if active else "Select", func() -> void:
-						state.toggle_challenge(cid)
-					))
-				_meta_body.add_child(card)
-
-		&"voyage":
-			var vcard := _card()
-			var vb := VBoxContainer.new()
-			vb.add_theme_constant_override(&"separation", 8)
-			vcard.add_child(vb)
-			vb.add_child(_lbl("Next Island Preview — Seed #%d" % _preview_seed, TEXT_CYAN, 15))
-			vb.add_child(_lbl("Island Size Tier: %d  |  Starting Stage: %d  |  Ancient Ruins: %d" % [
-				state.get_island_size_tier(), 2 if state.has_perk(&"starting_stage") else 1, state.get_ruin_spawn_count()
-			], TEXT_MAIN, 12))
-			vb.add_child(_lbl("Sailing resets current island buildings, workers, gold, and stockpiles.\nYour Reputation, Meta Tree perks, unopened Fossils, Artifacts, and completed Challenges carry over forever!", TEXT_DIM, 11))
-			var hb := HBoxContainer.new()
-			hb.add_theme_constant_override(&"separation", 10)
-			vb.add_child(hb)
-			hb.add_child(_btn("Roll New Seed", func() -> void:
-				_preview_seed = _rng.randi_range(1000, 999999)
-				_rebuild_meta_body()
-			))
-			var btn_go := _btn("SET SAIL TO NEW ISLAND!", func() -> void:
-				_meta_overlay.visible = false
-				_drawer_panel.visible = _drawer_open
-				voyage_set_sail_requested.emit(_preview_seed)
-				_preview_seed = _rng.randi_range(1000, 999999)
-			)
-			btn_go.add_theme_color_override(&"font_color", TEXT_GOLD)
-			hb.add_child(btn_go)
-			_meta_body.add_child(vcard)
 
 
 func _show_blessing_draft(choices: Array[StringName]) -> void:

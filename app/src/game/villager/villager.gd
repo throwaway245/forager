@@ -114,6 +114,12 @@ func setup(
 	_pause_timer = 0.25
 
 
+## Replaces the solid areas to walk around, for example after something was built.
+func set_obstacles(obstacles: Array[Rect2]) -> void:
+	_pathfinder = CampPathfinder.new(obstacles)
+	_route.clear()
+
+
 func apply_look(new_look: PlayerLook) -> void:
 	look = new_look
 	sprite.sprite_frames = look.frames

@@ -3,10 +3,12 @@
 [ext_resource type="Script" path="res://src/main/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://src/screens/world/world_screen.tscn" id="2_world"]
 [ext_resource type="Script" path="res://src/core/screen_host.gd" id="3_host"]
+[ext_resource type="PackedScene" path="res://src/screens/voyage/voyage_screen.tscn" id="4_voyage"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
 initial_screen = ExtResource("2_world")
+voyage_screen = ExtResource("4_voyage")
 
 [node name="ScreenHost" type="Node" parent="."]
 script = ExtResource("3_host")

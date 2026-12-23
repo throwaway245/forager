@@ -22,6 +22,7 @@ const BASE_HOUSING: int = 2
 const BASE_SHIP_CAPACITY: int = 30
 const BASE_SHIP_COOLDOWN: float = 8.0
 const BASE_ARTIFACT_SLOTS: int = 3
+const DUPLICATE_RELIC_REPUTATION: int = 10
 const CAULDRON_WOOD_COST: int = 40
 const CAULDRON_BERRY_COST: int = 25
 
@@ -40,7 +41,12 @@ var islands_settled: int = 0
 var total_gold_lifetime: int = 0
 
 # === Active island run state ===
-var run_seed: int = 1042
+## Matches the island a new game starts on, so that a save brings back the same one.
+var run_seed: int = IslandMap.DEFAULT_SEED
+## Island size this run was settled with. Perks bought mid-run apply to the next one.
+var run_size_tier: int = 0
+## Off where there is no way to assign workers: production buildings then run by themselves.
+var buildings_need_workers: bool = true
 var stage: int = 1
 var gold: int = 0
 var resources: Dictionary = {}
@@ -120,7 +126,7 @@ func step(delta: float) -> void:
 	var speed_mult: float = get_worker_speed_multiplier()
 	var changed: bool = false
 	for bld: Dictionary in buildings:
-		var assigned: int = count_workers_on(&"building", _i(bld["id"]))
+		var assigned: int = count_workers_on(&"building", _i(bld["id"])) if buildings_need_workers else 1
 		if assigned <= 0:
 			continue
 		var kind: StringName = bld["kind"]
@@ -731,8 +737,8 @@ func crack_fossil() -> StringName:
 			unowned.append(aid)
 	var found: StringName
 	if unowned.is_empty():
-		reputation += 15
-		notice.emit("Duplicate relic converted to +15 Reputation!")
+		reputation += DUPLICATE_RELIC_REPUTATION
+		notice.emit("Duplicate relic converted to +%d Reputation!" % DUPLICATE_RELIC_REPUTATION)
 		state_changed.emit()
 		return &"duplicate_rep"
 	found = unowned[_rng.randi_range(0, unowned.size() - 1)]
@@ -809,6 +815,19 @@ func refund_perk(perk_id: StringName) -> bool:
 	return true
 
 
+## Refunds every unlocked perk and returns the Reputation given back.
+func reset_perks() -> int:
+	var refunded: int = 0
+	for perk_id: StringName in unlocked_perks:
+		refunded += _i(ClickyCatalog.get_meta_perk(perk_id).get("cost", 0))
+	if unlocked_perks.is_empty():
+		return 0
+	unlocked_perks.clear()
+	reputation += refunded
+	state_changed.emit()
+	return refunded
+
+
 # === Challenges ===
 
 func toggle_challenge(challenge_id: StringName) -> bool:
@@ -870,6 +889,7 @@ func set_sail_to_new_island(new_seed: int = -1) -> void:
 
 func reset_run_values_only(seed_value: int) -> void:
 	run_seed = seed_value
+	run_size_tier = get_island_size_tier()
 	stage = 2 if has_perk(&"starting_stage") else 1
 	gold = 0
 	resources.clear()
@@ -947,6 +967,7 @@ func to_save_dict() -> Dictionary:
 		"islands_settled": islands_settled,
 		"total_gold_lifetime": total_gold_lifetime,
 		"run_seed": run_seed,
+		"run_size_tier": run_size_tier,
 		"stage": stage,
 		"gold": gold,
 		"resources": res_out,
@@ -978,7 +999,8 @@ func from_save_dict(data: Dictionary) -> void:
 	best_stage = _i(data.get("best_stage", 1))
 	islands_settled = _i(data.get("islands_settled", 0))
 	total_gold_lifetime = _i(data.get("total_gold_lifetime", 0))
-	run_seed = _i(data.get("run_seed", 1042))
+	run_seed = _i(data.get("run_seed", IslandMap.DEFAULT_SEED))
+	run_size_tier = _i(data.get("run_size_tier", get_island_size_tier()))
 	stage = _i(data.get("stage", 1))
 	gold = _i(data.get("gold", 0))
 	resources.clear()

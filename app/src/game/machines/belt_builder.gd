@@ -18,6 +18,8 @@ const COLOR_BLOCKED: Color = Color(1.0, 0.35, 0.3, 0.6)
 const BUILD_HINT: String = "Click: place belt   •   Drag: lay a line   •   R: turn   •   Right-click / X: remove"
 
 var direction: Vector2i = Vector2i.RIGHT
+## Set while something else is using the mouse and the tool button.
+var is_suspended: bool = false
 
 var _network: ConveyorNetwork
 var _player: Player
@@ -65,6 +67,13 @@ func is_laying() -> bool:
 
 
 func _physics_process(_delta: float) -> void:
+	if is_suspended:
+		_is_laying = false
+		_ghost.visible = false
+		_hint.text = ""
+		_player.set_tool_enabled(false)
+		_pick_up_nearby()
+		return
 	var building: bool = is_building()
 	_player.set_tool_enabled(_inventory.get_selected_slot().item_id != BELT_ITEM)
 	_ghost.visible = building
