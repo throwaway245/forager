@@ -28,10 +28,12 @@ export GODOT_BIN=/path/to/Godot_v4.8-stable_linux.x86_64
 
 The Godot project lives in `app/`. Run these commands from the repository root.
 
-| Task | Windows | Linux / macOS |
-|---|---|---|
-| Run the game | `app\tools\run.bat` | `app/tools/run.sh` |
-| Run all checks | `app\tools\check.bat` | `app/tools/check.sh` |
+| Task | Windows (cmd) | Windows (PowerShell) | Linux / macOS |
+|---|---|---|---|
+| Run the game | `run.bat` (or double-click) | `.\run.ps1` | `./run.sh` |
+| Run all checks | `check.bat` | `.\check.bat` | `./check.sh` |
+
+The root scripts auto-detect Godot 4 on `PATH`, in the repo root, and in standard install folders (falling back to `GODOT_BIN` if set). The existing helper scripts in `app/tools/` remain available as well.
 
 The checks import the project, run the tests and boot the main scene, all headless. They fail on any error **or warning**.
 
