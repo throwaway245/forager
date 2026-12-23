@@ -3,7 +3,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-PROJECT_DIR="$ROOT/app"
+PROJECT_DIR="$ROOT"
 
 find_godot() {
 	if [ -n "${GODOT_BIN:-}" ]; then
@@ -33,6 +33,7 @@ find_godot() {
 		/usr/bin/godot4 \
 		/snap/bin/godot4 \
 		"$ROOT"/Godot_v4* \
+		"$ROOT/.."/Godot_v4* \
 		"$HOME/Downloads"/Godot_v4* \
 		/tmp/Godot_v4*; do
 		if [ -x "$candidate" ]; then

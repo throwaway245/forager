@@ -30,10 +30,10 @@ The Godot project lives in `app/`. Run these commands from the repository root.
 
 | Task | Windows (cmd) | Windows (PowerShell) | Linux / macOS |
 |---|---|---|---|
-| Run the game | `run.bat` (or double-click) | `.\run.ps1` | `./run.sh` |
-| Run all checks | `check.bat` | `.\check.bat` | `./check.sh` |
+| Run the game | `app\run.bat` (or double-click) | `.\app\run.ps1` | `./app/run.sh` |
+| Run all checks | `app\check.bat` | `.\app\check.bat` | `./app/check.sh` |
 
-The root scripts auto-detect Godot 4 on `PATH`, in the repo root, and in standard install folders (falling back to `GODOT_BIN` if set). The existing helper scripts in `app/tools/` remain available as well.
+The launcher scripts in `app/` auto-detect Godot 4 on `PATH`, in `app/` or the repo root, and in standard install folders (falling back to `GODOT_BIN` if set). The existing helper scripts in `app/tools/` remain available as well.
 
 The checks import the project, run the tests and boot the main scene, all headless. They fail on any error **or warning**.
 

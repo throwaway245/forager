@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$ProjectDir = Join-Path $Root 'app'
+$ProjectDir = $Root
 
 function Find-Godot {
     if ($env:GODOT_BIN) {
@@ -18,6 +18,7 @@ function Find-Godot {
 
     $dirs = @(
         $Root,
+        (Split-Path -Parent $Root),
         (Join-Path $Root 'tools'),
         'C:\Tools',
         'C:\Godot',
