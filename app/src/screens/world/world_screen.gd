@@ -10,8 +10,11 @@ const BIRCH_SPAWN_SEED: int = 4207
 const BIRCH_TARGET_COUNT: int = 38
 const BIRCH_MIN_SPACING: float = 68.0
 const PLAYER_CLEARING_RADIUS: float = 84.0
+const START_VISION_RADIUS: float = 8.5
+const PLAYER_VISION_RADIUS: float = 6.5
 
 @export var show_clicky_overlay: bool = false
+@export var fog_enabled: bool = true
 
 @onready var ground: IslandMap = $Ground
 @onready var player: Player = $Player
@@ -25,12 +28,14 @@ const PLAYER_CLEARING_RADIUS: float = 84.0
 var clicky: ClickyState
 var hud: ClickyHUD
 var ship: ClickyShip
+var fog: FogOfWar
 var resource_nodes_root: Node2D
 var buildings_root: Node2D
 var workers_root: Node2D
 var fx_root: Node2D
 
 var _build_ghost: Sprite2D
+var _last_player_tile: Vector2i = Vector2i(-999, -999)
 
 
 func _ready() -> void:
@@ -81,6 +86,24 @@ func _ready() -> void:
 
 	player.position = ground.get_center_world_pos()
 	_populate_birch_trees(BIRCH_SPAWN_SEED)
+
+	fog = FogOfWar.new()
+	fog.name = "FogOfWar"
+	add_child(fog)
+	fog.setup(IslandMap.MAP_SIZE, IslandMap.TILE_SIZE)
+	fog.visible = fog_enabled
+	if fog_enabled:
+		fog.reset(ground.world_to_tile(player.position), START_VISION_RADIUS)
+	_last_player_tile = ground.world_to_tile(player.position)
+
+
+func _process(_delta: float) -> void:
+	if fog == null or not fog_enabled:
+		return
+	var current_tile: Vector2i = ground.world_to_tile(player.position)
+	if current_tile != _last_player_tile:
+		_last_player_tile = current_tile
+		fog.reveal_circle(current_tile, PLAYER_VISION_RADIUS, true)
 
 
 func load_saved_game() -> bool:
@@ -190,6 +213,9 @@ func _on_island_regenerated(seed_val: int, size_tier: int) -> void:
 	ground.regenerate(seed_val, size_tier)
 	player.position = ground.get_center_world_pos()
 	_populate_birch_trees(seed_val)
+	if fog != null and fog_enabled:
+		fog.reset(ground.world_to_tile(player.position), START_VISION_RADIUS)
+	_last_player_tile = ground.world_to_tile(player.position)
 
 
 func _sync_workers() -> void:
