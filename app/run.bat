@@ -64,6 +64,15 @@ if not defined GODOT (
     exit /b 1
 )
 
+rem Default to the integrated GPU (set FORAGER_USE_DGPU=1 to use the dedicated GPU).
+if "%FORAGER_USE_DGPU%"=="1" (
+    set "SHIM_MCCOMPAT=0x800000001"
+    echo GPU preference: dedicated ^(FORAGER_USE_DGPU=1^)
+) else (
+    set "SHIM_MCCOMPAT=0x800000000"
+    echo GPU preference: integrated / iGPU ^(set FORAGER_USE_DGPU=1 for NVIDIA/dGPU^)
+)
+
 echo Using Godot: %GODOT%
 echo Importing project assets...
 "%GODOT%" --headless --path "%PROJECT_DIR%" --import

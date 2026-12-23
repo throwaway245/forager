@@ -54,6 +54,23 @@ if ! GODOT="$(find_godot)"; then
 	exit 1
 fi
 
+# Default to the integrated GPU (set FORAGER_USE_DGPU=1 to use the dedicated GPU).
+if [ "${FORAGER_USE_DGPU:-0}" = "1" ]; then
+	export __NV_PRIME_RENDER_OFFLOAD=1
+	export DRI_PRIME=1
+	if [ "$(uname -s)" = "Linux" ]; then
+		export __GLX_VENDOR_LIBRARY_NAME=nvidia
+	fi
+	printf 'GPU preference: dedicated (FORAGER_USE_DGPU=1)\n'
+else
+	export __NV_PRIME_RENDER_OFFLOAD=0
+	export DRI_PRIME=0
+	if [ "${__GLX_VENDOR_LIBRARY_NAME:-}" = "nvidia" ]; then
+		unset __GLX_VENDOR_LIBRARY_NAME
+	fi
+	printf 'GPU preference: integrated / iGPU (set FORAGER_USE_DGPU=1 for NVIDIA/dGPU)\n'
+fi
+
 printf 'Using Godot: %s\n' "$GODOT"
 "$GODOT" --headless --path "$PROJECT_DIR" --import
 exec "$GODOT" --path "$PROJECT_DIR" "$@"
