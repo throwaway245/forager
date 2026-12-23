@@ -1,0 +1,25 @@
+# Godot generated cache (rebuilt by `godot --headless --path app --import`)
+.godot/
+*.tmp
+# NOTE: *.uid and *.import files are project metadata and MUST be committed.
+
+# Exports and reports
+/app/build/
+/app/reports/
+*.pck
+
+# Export credentials
+export_credentials.cfg
+*.keystore
+
+# Crash and log output
+*.log
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*~

@@ -1,0 +1,232 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/pixel_plains/character_tall.png" id="1_sheet"]
+
+[sub_resource type="AtlasTexture" id="idle_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 0, 40, 24)
+
+[sub_resource type="AtlasTexture" id="idle_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(40, 0, 40, 24)
+
+[sub_resource type="AtlasTexture" id="idle_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(80, 0, 40, 24)
+
+[sub_resource type="AtlasTexture" id="run_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 24, 40, 24)
+
+[sub_resource type="AtlasTexture" id="run_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(40, 24, 40, 24)
+
+[sub_resource type="AtlasTexture" id="run_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(80, 24, 40, 24)
+
+[sub_resource type="AtlasTexture" id="run_3"]
+atlas = ExtResource("1_sheet")
+region = Rect2(120, 24, 40, 24)
+
+[sub_resource type="AtlasTexture" id="hurt_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 48, 40, 24)
+
+[sub_resource type="AtlasTexture" id="sit_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 72, 40, 24)
+
+[sub_resource type="AtlasTexture" id="death_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 96, 40, 24)
+
+[sub_resource type="AtlasTexture" id="death_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(40, 96, 40, 24)
+
+[sub_resource type="AtlasTexture" id="death_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(80, 96, 40, 24)
+
+[sub_resource type="AtlasTexture" id="death_3"]
+atlas = ExtResource("1_sheet")
+region = Rect2(120, 96, 40, 24)
+
+[sub_resource type="AtlasTexture" id="death_4"]
+atlas = ExtResource("1_sheet")
+region = Rect2(160, 96, 40, 24)
+
+[sub_resource type="AtlasTexture" id="death_5"]
+atlas = ExtResource("1_sheet")
+region = Rect2(200, 96, 40, 24)
+
+[sub_resource type="AtlasTexture" id="death_6"]
+atlas = ExtResource("1_sheet")
+region = Rect2(240, 96, 40, 24)
+
+[sub_resource type="AtlasTexture" id="death_7"]
+atlas = ExtResource("1_sheet")
+region = Rect2(280, 96, 40, 24)
+
+[sub_resource type="AtlasTexture" id="death_8"]
+atlas = ExtResource("1_sheet")
+region = Rect2(320, 96, 40, 24)
+
+[sub_resource type="AtlasTexture" id="knockback_death_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 120, 40, 24)
+
+[sub_resource type="AtlasTexture" id="knockback_death_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(40, 120, 40, 24)
+
+[sub_resource type="AtlasTexture" id="knockback_death_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(80, 120, 40, 24)
+
+[sub_resource type="AtlasTexture" id="knockback_death_3"]
+atlas = ExtResource("1_sheet")
+region = Rect2(120, 120, 40, 24)
+
+[sub_resource type="AtlasTexture" id="knockback_death_4"]
+atlas = ExtResource("1_sheet")
+region = Rect2(160, 120, 40, 24)
+
+[sub_resource type="AtlasTexture" id="knockback_death_5"]
+atlas = ExtResource("1_sheet")
+region = Rect2(200, 120, 40, 24)
+
+[sub_resource type="AtlasTexture" id="knockback_death_6"]
+atlas = ExtResource("1_sheet")
+region = Rect2(240, 120, 40, 24)
+
+[sub_resource type="AtlasTexture" id="knockback_death_7"]
+atlas = ExtResource("1_sheet")
+region = Rect2(280, 120, 40, 24)
+
+[sub_resource type="AtlasTexture" id="knockback_death_8"]
+atlas = ExtResource("1_sheet")
+region = Rect2(320, 120, 40, 24)
+
+[sub_resource type="AtlasTexture" id="knockback_death_9"]
+atlas = ExtResource("1_sheet")
+region = Rect2(360, 120, 40, 24)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 3.0,
+"texture": SubResource("idle_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_1")
+}, {
+"duration": 3.0,
+"texture": SubResource("idle_2")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("run_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("run_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("run_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("run_3")
+}],
+"loop": true,
+"name": &"run",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("hurt_0")
+}],
+"loop": false,
+"name": &"hurt",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("sit_0")
+}],
+"loop": false,
+"name": &"sit",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("death_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("death_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("death_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("death_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("death_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("death_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("death_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("death_7")
+}, {
+"duration": 1.0,
+"texture": SubResource("death_8")
+}],
+"loop": false,
+"name": &"death",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("knockback_death_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("knockback_death_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("knockback_death_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("knockback_death_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("knockback_death_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("knockback_death_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("knockback_death_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("knockback_death_7")
+}, {
+"duration": 1.0,
+"texture": SubResource("knockback_death_8")
+}, {
+"duration": 1.0,
+"texture": SubResource("knockback_death_9")
+}],
+"loop": false,
+"name": &"knockback_death",
+"speed": 10.0
+}]
