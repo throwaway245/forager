@@ -4,10 +4,12 @@
 [ext_resource type="Resource" path="res://data/player_looks/original.tres" id="2_look"]
 [ext_resource type="Script" path="res://src/game/player/held_tool.gd" id="3_tool"]
 [ext_resource type="Resource" path="res://data/items/iron_axe.tres" id="4_axe"]
+[ext_resource type="Resource" path="res://data/items/iron_pickaxe.tres" id="5_pickaxe"]
 
 [node name="Villager" type="Node2D"]
 script = ExtResource("1_villager")
 look = ExtResource("2_look")
+pickaxe = ExtResource("5_pickaxe")
 
 [node name="Sprite" type="AnimatedSprite2D" parent="."]
 

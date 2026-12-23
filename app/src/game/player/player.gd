@@ -7,11 +7,18 @@ const IDLE_ANIMATION: StringName = &"idle"
 const RUN_ANIMATION: StringName = &"run"
 const CHOP_DAMAGE: int = 1
 const MINE_DAMAGE: int = 1
+const MAX_HEALTH: int = 10
 
 ## Movement speed in world pixels per second.
 @export var speed: float = 70.0
 @export var look: PlayerLook
 
+var health: Health = Health.new(MAX_HEALTH)
+
+## Tile direction the player last walked in.
+var facing: Vector2i = Vector2i.RIGHT
+
+var _is_tool_enabled: bool = true
 var _chop_target: WorldTree = null
 var _mine_target: WorldOre = null
 
@@ -32,6 +39,12 @@ func set_held_icon(icon: Texture2D) -> void:
 	axe.sprite.texture = icon if icon != null else axe.item.icon
 
 
+## Puts the tool away, for example while the player is building.
+func set_tool_enabled(enabled: bool) -> void:
+	_is_tool_enabled = enabled
+	axe.visible = enabled
+
+
 ## Switches the player's visual style. Safe to call while the game is running.
 func apply_look(new_look: PlayerLook) -> void:
 	look = new_look
@@ -42,11 +55,15 @@ func apply_look(new_look: PlayerLook) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if Input.is_action_pressed(&"use_tool") and not axe.is_swinging():
+	if _is_tool_enabled and Input.is_action_pressed(&"use_tool") and not axe.is_swinging():
 		_start_action()
 	var direction: Vector2 = Vector2.ZERO
 	if not axe.is_swinging():
 		direction = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+	if not direction.is_zero_approx():
+		facing = Vector2i(signi(roundi(direction.x * 2.0)), 0)
+		if absf(direction.y) > absf(direction.x):
+			facing = Vector2i(0, signi(roundi(direction.y * 2.0)))
 	velocity = direction * speed
 	move_and_slide()
 	_face(direction.x)
@@ -71,7 +88,7 @@ func _on_axe_struck() -> void:
 		_chop_target.chop(CHOP_DAMAGE, global_position)
 		_chop_target = null
 	elif _mine_target != null:
-		_mine_target.mine(MINE_DAMAGE, global_position)
+		_mine_target.mine(MINE_DAMAGE, global_position, self)
 		_mine_target = null
 
 

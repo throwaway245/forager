@@ -5,3 +5,6 @@ extends Resource
 @export var id: StringName
 @export var display_name: String
 @export var icon: Texture2D
+## Shown in the inventory. Tools and weapons are held by the player when selected.
+@export var category: String = "Item"
+@export var description: String = ""

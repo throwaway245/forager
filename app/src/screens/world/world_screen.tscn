@@ -70,7 +70,13 @@ y_sort_enabled = true
 [node name="Trees" type="Node2D" parent="."]
 y_sort_enabled = true
 
+[node name="WorkStations" type="Node2D" parent="."]
+y_sort_enabled = true
+
 [node name="Ores" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Bushes" type="Node2D" parent="."]
 y_sort_enabled = true
 
 [node name="StarterBase" parent="." instance=ExtResource("5_tent")]
