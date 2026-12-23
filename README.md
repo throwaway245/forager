@@ -35,28 +35,29 @@ The Godot project lives in `app/`. Run these commands from the repository root.
 
 The launcher scripts in `app/` auto-detect Godot 4 on `PATH`, in `app/` or the repo root, and in standard install folders (falling back to `GODOT_BIN` if set). The existing helper scripts in `app/tools/` remain available as well.
 
-### GPU preference (iGPU by default)
+### GPU selection (`mobile` + `--gpu-index 1`)
 
-The project uses `gl_compatibility` (OpenGL 3), so Godot does not force a dedicated GPU the way its Vulkan renderers do. On hybrid-graphics systems, the run scripts also steer rendering to the **integrated GPU** by default:
+The project uses Godot's **`mobile`** renderer (Vulkan/D3D12/Metal), which supports Godot's native `--gpu-index` flag. The run scripts pass `--gpu-index 1` by default.
 
-- **Windows:** sets `SHIM_MCCOMPAT=0x800000000` (NVIDIA Optimus override for integrated graphics).
-- **Linux:** sets `__NV_PRIME_RENDER_OFFLOAD=0`, `DRI_PRIME=0`, and clears `__GLX_VENDOR_LIBRARY_NAME=nvidia` if set.
-
-To run on the dedicated NVIDIA GPU instead, set `FORAGER_USE_DGPU=1`:
+To check which GPU indices your system exposes, run with `--verbose`:
 
 ```bat
-set "FORAGER_USE_DGPU=1" && app\run.bat
+app\run.bat --verbose
+```
+
+To override the GPU index for a single run, pass `--gpu-index` explicitly:
+
+```bat
+app\run.bat --gpu-index 0
 ```
 
 ```powershell
-$env:FORAGER_USE_DGPU = '1'; .\app\run.ps1
+.\app\run.ps1 --gpu-index 0
 ```
 
 ```bash
-FORAGER_USE_DGPU=1 ./app/run.sh
+./app/run.sh --gpu-index 0
 ```
-
-Note: Godot 4's `--gpu-index` flag only applies to the Forward+/Mobile renderers (Vulkan/D3D12) and is ignored under `gl_compatibility`. If a Windows driver ignores `SHIM_MCCOMPAT` (or on dual-GPU AMD laptops), you can also set the Godot `.exe` to **Power saving** in *Windows Settings → System → Display → Graphics*.
 
 The checks import the project, run the tests and boot the main scene, all headless. They fail on any error **or warning**.
 
