@@ -66,6 +66,14 @@ func _ready() -> void:
 	canopy.body_exited.connect(_on_canopy_body_exited)
 
 
+## Shows an impact from [param chopper_position] that does not cut any wood loose yet.
+func hit(chopper_position: Vector2) -> void:
+	if is_felled:
+		return
+	chips.restart()
+	_shake(1.0 if chopper_position.x <= global_position.x else -1.0)
+
+
 ## Applies [param damage] from a chopper standing at [param chopper_position].
 func chop(damage: int, chopper_position: Vector2) -> void:
 	if is_felled:

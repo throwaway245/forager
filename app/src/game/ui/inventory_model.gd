@@ -1,7 +1,7 @@
 class_name InventoryModel
 extends RefCounted
-## Backing data model for the 9-slot hotbar (indices 0..8) and 27-slot
-## inventory bag (indices 9..35). Pure RefCounted logic so it can be unit
+## Backing data model for the 9-slot hotbar (indices 0..8) and 45-slot
+## inventory bag (indices 9..53). Pure RefCounted logic so it can be unit
 ## tested without instantiating UI nodes.
 
 signal changed
@@ -9,7 +9,7 @@ signal hotbar_selection_changed(index: int)
 
 const HOTBAR_SIZE: int = 9
 const BAG_COLS: int = 9
-const BAG_ROWS: int = 3
+const BAG_ROWS: int = 5
 const BAG_SIZE: int = BAG_COLS * BAG_ROWS
 const TOTAL_SLOTS: int = HOTBAR_SIZE + BAG_SIZE
 const MAX_STACK: int = 99
@@ -153,6 +153,19 @@ func remove_item(item_id: StringName, amount: int) -> int:
 	return removed
 
 
+## Removes up to [param amount] items from one slot and returns how many it took.
+func remove_from_slot(index: int, amount: int) -> int:
+	var s: Slot = get_slot(index)
+	if s == null or s.is_empty() or amount <= 0:
+		return 0
+	var take: int = mini(s.count, amount)
+	s.count -= take
+	if s.count <= 0:
+		s.clear()
+	changed.emit()
+	return take
+
+
 func get_item_count(item_id: StringName) -> int:
 	var total: int = 0
 	for s: Slot in slots:
@@ -205,7 +218,7 @@ func swap_slots(a_idx: int, b_idx: int) -> void:
 	changed.emit()
 
 
-## Quick-moves a stack between hotbar (0..8) and bag (9..35).
+## Quick-moves a stack between hotbar (0..8) and bag (9..53).
 func quick_move(index: int) -> bool:
 	if not is_valid_index(index):
 		return false

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://src/game/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/machines/stranded/machines/conveyor_left_loop.png" id="2_sheet"]
+
+[sub_resource type="AtlasTexture" id="icon"]
+atlas = ExtResource("2_sheet")
+region = Rect2(0, 0, 16, 16)
+
+[resource]
+script = ExtResource("1_item")
+id = &"conveyor_belt"
+display_name = "Conveyor belt"
+icon = SubResource("icon")
+category = "Building"
+description = "Carries items in the direction of its arrow. A belt that ends at the tent unloads there."

@@ -7,14 +7,69 @@ extends Node2D
 
 const TREE_SCENE: PackedScene = preload("res://src/game/environment/world_tree.tscn")
 const ORE_SCENE: PackedScene = preload("res://src/game/environment/world_ore.tscn")
+const STATION_SCENE: PackedScene = preload("res://src/game/environment/work_station.tscn")
+const BUSH_SCENE: PackedScene = preload("res://src/game/environment/world_bush.tscn")
 const VILLAGER_SCENE: PackedScene = preload("res://src/game/villager/villager.tscn")
+## Ready-made belt from the camp's iron ore into the tent, in tiles relative to it.
+const CAMP_BELT: Dictionary[Vector2i, Vector2i] = {
+	Vector2i(2, -5): Vector2i.DOWN,
+	Vector2i(2, -4): Vector2i.DOWN,
+	Vector2i(2, -3): Vector2i.DOWN,
+	Vector2i(2, -2): Vector2i.DOWN,
+	Vector2i(2, -1): Vector2i.DOWN,
+	Vector2i(2, 0): Vector2i.DOWN,
+	Vector2i(2, 1): Vector2i.LEFT,
+	Vector2i(1, 1): Vector2i.LEFT,
+	Vector2i(0, 1): Vector2i.UP,
+}
+const STARTING_BELTS: int = 20
 const BIRCH_SPAWN_SEED: int = 4207
 const BIRCH_TARGET_COUNT: int = 38
 const BIRCH_MIN_SPACING: float = 68.0
+const CLOUD_SEED: int = 3
 const ORE_SPAWN_SEED: int = 9914
-const ORE_COPIES_PER_TYPE: int = 2
+const BUSH_SPAWN_SEED: int = 616
+## Ore sites per type spread over the island, on top of the one beside the camp.
+const SCATTERED_ORES_PER_TYPE: int = 5
 const ORE_MIN_SPACING: float = 52.0
+## Preferred gap between scattered sites. Shrinks when an island is too crowded.
+const ORE_SCATTER_SPACING: float = 224.0
 const ORE_TREE_CLEARANCE: float = 34.0
+## Camp ores stay inside the starting view; scattered ores stay outside it.
+const CAMP_COPPER_OFFSET: Vector2 = Vector2(-48, -86)
+const CAMP_IRON_OFFSET: Vector2 = Vector2(16, -86)
+## Birch trunks stay out of this area around a camp ore.
+const CAMP_ORE_TREE_CLEARANCE: Rect2 = Rect2(-47, -40, 94, 168)
+const CAMP_ORE_MIN_DISTANCE: float = 56.0
+const CAMP_ORE_MAX_DISTANCE: float = 128.0
+const SCATTERED_ORE_MIN_CAMP_DISTANCE: float = 160.0
+## Workshop layout on both sides of the camp, relative to the tent.
+const STATION_OFFSETS: Dictionary[WorkStation.Kind, Vector2] = {
+	WorkStation.Kind.SMITHY: Vector2(-60, -4),
+	WorkStation.Kind.STOVE: Vector2(-100, -4),
+	WorkStation.Kind.CARPENTRY: Vector2(-60, 44),
+	WorkStation.Kind.LOOM: Vector2(-100, 44),
+	WorkStation.Kind.STILL: Vector2(60, -4),
+	WorkStation.Kind.TAILOR: Vector2(100, -4),
+	WorkStation.Kind.ALCHEMY: Vector2(60, 44),
+	WorkStation.Kind.JEWELER: Vector2(100, 44),
+	WorkStation.Kind.BUTCHER: Vector2(-60, 88),
+}
+## Birch trunks stay out of this area around a station, so no treetop covers it.
+const STATION_TREE_CLEARANCE: Rect2 = Rect2(-52, -24, 104, 144)
+const TENT_FOOTPRINT: Rect2 = Rect2(-23, -20, 46, 18)
+const BUSH_COUNT: int = 10
+## One bush always grows in sight of the camp, behind the two camp ores.
+const CAMP_BUSH_OFFSET: Vector2 = Vector2(-16, -112)
+## Preferred gap between bushes. Shrinks when an island is too crowded.
+const BUSH_SPACING: float = 224.0
+const BUSH_MIN_SPACING: float = 72.0
+## Ores and stations stay out of this area around a bush, so neither hides the other.
+const BUSH_CLEARANCE: Rect2 = Rect2(-54, -48, 108, 104)
+## Tree trunks stay out of this area, which leaves room to stand and chop.
+const BUSH_TREE_CLEARANCE: Rect2 = Rect2(-52, -34, 104, 48)
+## Share of a bush that treetops in front of it may cover.
+const BUSH_MAX_COVERED: float = 0.35
 const PLAYER_CLEARING_RADIUS: float = 84.0
 const START_VISION_RADIUS: float = 8.5
 const PLAYER_VISION_RADIUS: float = 6.5
@@ -22,11 +77,16 @@ const VILLAGER_VISION_RADIUS: float = 4.5
 
 @export var show_clicky_overlay: bool = false
 @export var fog_enabled: bool = true
+@export var cloud_shadows_enabled: bool = true
+## Bushes are switched off for now.
+@export var bushes_enabled: bool = false
 
 @onready var ground: IslandMap = $Ground
 @onready var player: Player = $Player
 @onready var trees: Node2D = $Trees
 @onready var ores: Node2D = $Ores
+@onready var work_stations: Node2D = $WorkStations
+@onready var bushes: Node2D = $Bushes
 @onready var blossom_trees: Node2D = $BlossomTrees
 @onready var machines: Node2D = $Machines
 @onready var floor_tiles: Node2D = $FloorTiles
@@ -38,9 +98,13 @@ var clicky: ClickyState
 var hud: ClickyHUD
 var ship: ClickyShip
 var fog: FogOfWar
+var cloud_shadows: CloudShadows
 var villager: Villager
 var inventory: InventoryModel
 var inventory_hud: InventoryHUD
+var health_bar: HealthBar
+var conveyors: ConveyorNetwork
+var belt_builder: BeltBuilder
 var resource_nodes_root: Node2D
 var buildings_root: Node2D
 var workers_root: Node2D
@@ -99,11 +163,27 @@ func _ready() -> void:
 	hud.voyage_set_sail_requested.connect(func(seed_val: int) -> void: clicky.set_sail_to_new_island(seed_val))
 	hud.save_requested.connect(_on_save_requested)
 
+	conveyors = ConveyorNetwork.new()
+	conveyors.name = "Conveyors"
+	conveyors.is_open = _is_tile_open
+	conveyors.is_delivery_tile = _is_tent_tile
+	conveyors.deliver = _on_belt_delivery
+	add_child(conveyors)
+
 	var center: Vector2 = ground.get_center_world_pos()
 	starter_base.position = center + Vector2(0, -10)
 	player.position = center + Vector2(18, 16)
+	_place_work_stations()
+	_place_camp_belt()
 	_populate_birch_trees(BIRCH_SPAWN_SEED)
 	_populate_ores(ORE_SPAWN_SEED)
+	_populate_bushes(BUSH_SPAWN_SEED)
+
+	cloud_shadows = CloudShadows.new()
+	cloud_shadows.name = "CloudShadows"
+	cloud_shadows.visible = cloud_shadows_enabled
+	add_child(cloud_shadows)
+	_generate_clouds(CLOUD_SEED)
 
 	fog = FogOfWar.new()
 	fog.name = "FogOfWar"
@@ -117,16 +197,31 @@ func _ready() -> void:
 	villager = VILLAGER_SCENE.instantiate() as Villager
 	villager.name = "StarterVillager"
 	add_child(villager)
+	villager.conveyors = conveyors
 	villager.setup(
 		starter_base.position + Vector2(-18, 16),
 		starter_base.position + Vector2(0, 14),
 		trees,
 		fog,
 		ground,
-		clicky
+		clicky,
+		ores,
+		_get_walking_obstacles()
 	)
 	villager.wood_delivered.connect(_on_villager_wood_delivered)
+	villager.ore_delivered.connect(_on_villager_ore_delivered)
 	_setup_inventory()
+	health_bar = HealthBar.new()
+	health_bar.name = "HealthBar"
+	add_child(health_bar)
+	health_bar.setup(player.health)
+	belt_builder = BeltBuilder.new()
+	belt_builder.name = "BeltBuilder"
+	add_child(belt_builder)
+	belt_builder.setup(conveyors, player, inventory, inventory_hud)
+	belt_builder.notice.connect(func(text: String) -> void:
+		_spawn_floating_text(player.position + Vector2(0, -34), text, Color("#efeae0"))
+	)
 	_refresh_vision(false)
 
 
@@ -147,6 +242,8 @@ func _setup_inventory() -> void:
 		inventory.set_slot(1, iron_pickaxe.id, iron_pickaxe.display_name, iron_pickaxe.icon, 1, "Tool", "Sturdy pickaxe for stone and ore.")
 	if iron_shovel != null:
 		inventory.set_slot(2, iron_shovel.id, iron_shovel.display_name, iron_shovel.icon, 1, "Tool", "Handy shovel for clearing soil.")
+	var belt: ItemData = load("res://data/items/conveyor_belt.tres") as ItemData
+	inventory.set_slot(3, belt.id, belt.display_name, belt.icon, STARTING_BELTS, belt.category, belt.description)
 	if steel_sword != null:
 		inventory.set_slot(9, steel_sword.id, steel_sword.display_name, steel_sword.icon, 1, "Weapon", "Forged blade kept in reserve.")
 	if iron_ingot != null:
@@ -214,12 +311,104 @@ func load_saved_game() -> bool:
 	var center: Vector2 = ground.get_center_world_pos()
 	starter_base.position = center + Vector2(0, -10)
 	player.position = center + Vector2(0, 14)
+	_place_work_stations()
+	_place_camp_belt()
 	_populate_birch_trees(clicky.run_seed)
 	_populate_ores(clicky.run_seed + 5707)
+	_populate_bushes(clicky.run_seed + 8221)
+	_generate_clouds(clicky.run_seed)
 	if fog != null and fog_enabled:
 		fog.reset(ground.world_to_tile(starter_base.position), START_VISION_RADIUS)
 		_refresh_vision(false)
 	return true
+
+
+func _generate_clouds(seed_val: int) -> void:
+	cloud_shadows.setup(Vector2(IslandMap.MAP_SIZE * IslandMap.TILE_SIZE), seed_val)
+
+
+func _place_camp_belt() -> void:
+	conveyors.clear()
+	var tent: Vector2i = ground.world_to_tile(starter_base.position)
+	for offset: Vector2i in CAMP_BELT:
+		conveyors.set_belt(tent + offset, CAMP_BELT[offset])
+
+
+## Whether a belt or an item can lie on this tile.
+func _is_tile_open(tile: Vector2i) -> bool:
+	var center: Vector2 = ground.tile_to_world_center(tile)
+	if not ground.is_land(center) or _is_tent_tile(tile):
+		return false
+	var area := Rect2(Vector2(tile * IslandMap.TILE_SIZE), Vector2.ONE * IslandMap.TILE_SIZE)
+	for station: WorkStation in work_stations.get_children():
+		if area.intersects(Rect2(WorkStation.FOOTPRINT.position + station.position, WorkStation.FOOTPRINT.size)):
+			return false
+	for bush: WorldBush in bushes.get_children():
+		if area.intersects(Rect2(WorldBush.FOOTPRINT.position + bush.position, WorldBush.FOOTPRINT.size)):
+			return false
+	for tree: Node2D in trees.get_children():
+		if area.intersects(Rect2(tree.position + Vector2(-8, -7), Vector2(16, 8))):
+			return false
+	for ore: WorldOre in ores.get_children():
+		if not ore.is_depleted and area.has_point(ore.position + Vector2(0, -4)):
+			return false
+	return true
+
+
+func _is_tent_tile(tile: Vector2i) -> bool:
+	var area := Rect2(Vector2(tile * IslandMap.TILE_SIZE), Vector2.ONE * IslandMap.TILE_SIZE)
+	return area.intersects(Rect2(TENT_FOOTPRINT.position + starter_base.position, TENT_FOOTPRINT.size))
+
+
+## Unloads a belt that ends at the tent into the inventory.
+func _on_belt_delivery(item: ItemData) -> bool:
+	if not belt_builder.add_to_inventory(item):
+		return false
+	_spawn_floating_text(starter_base.position + Vector2(0, -24), "+1 %s" % item.display_name, Color("#efeae0"))
+	return true
+
+
+func _place_work_stations() -> void:
+	for child: Node in work_stations.get_children():
+		work_stations.remove_child(child)
+		child.queue_free()
+	for kind: WorkStation.Kind in STATION_OFFSETS:
+		var station: WorkStation = STATION_SCENE.instantiate() as WorkStation
+		var key: String = WorkStation.Kind.find_key(kind)
+		station.name = key.to_pascal_case()
+		station.kind = kind
+		station.position = starter_base.position + STATION_OFFSETS[kind]
+		work_stations.add_child(station)
+
+
+## Whether a birch here would hide or touch a station, a camp ore, the camp bush
+## or the pond.
+func _would_crowd_camp(tree_pos: Vector2) -> bool:
+	if ground.get_pond_rect(2).has_point(tree_pos):
+		return true
+	for canopy: Rect2 in WorldTree.CANOPIES.values():
+		if Rect2(canopy.position + tree_pos, canopy.size).intersects(ground.get_pond_rect()):
+			return true
+	if bushes_enabled and BUSH_TREE_CLEARANCE.has_point(tree_pos - starter_base.position - CAMP_BUSH_OFFSET):
+		return true
+	for offset: Vector2 in [CAMP_COPPER_OFFSET, CAMP_IRON_OFFSET]:
+		if CAMP_ORE_TREE_CLEARANCE.has_point(tree_pos - starter_base.position - offset):
+			return true
+	for station: WorkStation in work_stations.get_children():
+		if STATION_TREE_CLEARANCE.has_point(tree_pos - station.position):
+			return true
+	return false
+
+
+## Solid camp objects, the pond and the bushes, which the villager has to walk around.
+func _get_walking_obstacles() -> Array[Rect2]:
+	var obstacles: Array[Rect2] = [Rect2(TENT_FOOTPRINT.position + starter_base.position, TENT_FOOTPRINT.size)]
+	obstacles.append(ground.get_pond_rect(1))
+	for station: WorkStation in work_stations.get_children():
+		obstacles.append(Rect2(WorkStation.FOOTPRINT.position + station.position, WorkStation.FOOTPRINT.size))
+	for bush: WorldBush in bushes.get_children():
+		obstacles.append(Rect2(WorldBush.FOOTPRINT.position + bush.position, WorldBush.FOOTPRINT.size))
+	return obstacles
 
 
 func _populate_birch_trees(seed_val: int) -> void:
@@ -231,8 +420,8 @@ func _populate_birch_trees(seed_val: int) -> void:
 
 	# Guaranteed showcase birches near the center clearing for easy chopping & visual framing.
 	var center: Vector2 = ground.get_center_world_pos()
-	var anchor_green: Vector2 = _snap_to_land(center + Vector2(88, 8))
-	var anchor_bare: Vector2 = _snap_to_land(center + Vector2(-92, -36))
+	var anchor_green: Vector2 = _snap_to_land(center + Vector2(160, 0))
+	var anchor_bare: Vector2 = _snap_to_land(center + Vector2(-92, -52))
 	_spawn_birch(&"TallBirchGreen", anchor_green, WorldTree.Species.TALL_BIRCH, WorldTree.Foliage.GREEN)
 	placed.append(anchor_green)
 	_spawn_birch(&"TallBirchBare", anchor_bare, WorldTree.Species.TALL_BIRCH, WorldTree.Foliage.BARE)
@@ -254,6 +443,8 @@ func _populate_birch_trees(seed_val: int) -> void:
 		if spawned >= BIRCH_TARGET_COUNT:
 			break
 		if pos.distance_to(center) < PLAYER_CLEARING_RADIUS:
+			continue
+		if _would_crowd_camp(pos):
 			continue
 		# Keep the south lane below spawn clear so tall birch canopies never cover the player on boot.
 		if absf(pos.x - center.x) < 56.0 and pos.y >= center.y and pos.y < center.y + 132.0:
@@ -323,39 +514,25 @@ func _populate_ores(seed_val: int) -> void:
 		ores.remove_child(child)
 		child.queue_free()
 
-	var placed: Array[Vector2] = []
-	var counts: Dictionary[int, int] = {}
-	var center: Vector2 = ground.get_center_world_pos()
-
-	# Guaranteed showcase ores inside the open sunny grass around the tent so
-	# players can clearly see and mine distinct 7Soul ores immediately on boot.
-	var showcase_names: Array[StringName] = [
-		&"ShowcaseCopper", &"ShowcaseIron", &"ShowcaseGold", &"ShowcaseEmerald", &"ShowcaseSilver",
-	]
-	var showcase_offsets: Array[Vector2] = [
-		Vector2(-32, -74), Vector2(26, -74), Vector2(-50, -40), Vector2(-72, -12), Vector2(50, -34),
-	]
-	var showcase_types: Array[WorldOre.OreType] = [
-		WorldOre.OreType.COPPER,
-		WorldOre.OreType.IRON,
-		WorldOre.OreType.GOLD,
-		WorldOre.OreType.EMERALD,
-		WorldOre.OreType.SILVER,
-	]
-	for s_idx: int in range(showcase_names.size()):
-		var pos: Vector2 = _snap_to_land(center + showcase_offsets[s_idx])
-		var ore_type: WorldOre.OreType = showcase_types[s_idx]
-		_spawn_ore(showcase_names[s_idx], pos, ore_type)
-		placed.append(pos)
-		counts[int(ore_type)] = counts.get(int(ore_type), 0) + 1
-
 	var tree_positions: Array[Vector2] = []
 	for tree: Node in trees.get_children():
 		var t2d: Node2D = tree as Node2D
 		if t2d != null:
 			tree_positions.append(t2d.position)
-
 	var candidates: Array[Vector2] = ground.get_interior_land_positions(2)
+	var placed: Array[Vector2] = []
+	for station: WorkStation in work_stations.get_children():
+		placed.append(station.position)
+
+	# One copper and one iron site in sight of the camp.
+	var camp: Vector2 = starter_base.position
+	var copper_pos: Vector2 = _find_camp_ore_position(camp + CAMP_COPPER_OFFSET, candidates, placed, tree_positions)
+	_spawn_ore(&"CampCopper", copper_pos, WorldOre.OreType.COPPER)
+	placed.append(copper_pos)
+	var iron_pos: Vector2 = _find_camp_ore_position(camp + CAMP_IRON_OFFSET, candidates, placed, tree_positions)
+	_spawn_ore(&"CampIron", iron_pos, WorldOre.OreType.IRON)
+	placed.append(iron_pos)
+
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val
 	for i: int in range(candidates.size() - 1, 0, -1):
@@ -364,43 +541,154 @@ func _populate_ores(seed_val: int) -> void:
 		candidates[i] = candidates[j]
 		candidates[j] = tmp
 
-	var needed: Array[WorldOre.OreType] = []
-	for t: int in WorldOre.OreType.values():
-		var remaining: int = ORE_COPIES_PER_TYPE - counts.get(t, 0)
-		for _k: int in range(maxi(0, remaining)):
-			needed.append(t as WorldOre.OreType)
+	var scattered: Array[Vector2] = _pick_scattered_ore_positions(
+		SCATTERED_ORES_PER_TYPE * 2, candidates, placed, tree_positions
+	)
+	# Alternate the types while going around the camp, so both appear on every side.
+	scattered.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+		return (a - camp).angle() < (b - camp).angle()
+	)
+	for idx: int in range(scattered.size()):
+		var is_copper: bool = idx % 2 == 0
+		_spawn_ore(
+			&"%s_%d" % ["Copper" if is_copper else "Iron", floori(idx / 2.0) + 1],
+			scattered[idx],
+			WorldOre.OreType.COPPER if is_copper else WorldOre.OreType.IRON
+		)
 
-	var idx: int = 0
+
+## Returns the clear land tile closest to `target` that is visible from the tent
+## at the start, or `target` itself when trees cover all of them.
+func _find_camp_ore_position(
+		target: Vector2,
+		candidates: Array[Vector2],
+		placed: Array[Vector2],
+		tree_positions: Array[Vector2]
+) -> Vector2:
+	var best: Vector2 = _snap_to_land(target)
+	var best_distance: float = INF
 	for pos: Vector2 in candidates:
-		if idx >= needed.size():
-			break
-		if pos.distance_to(starter_base.position) < 58.0:
+		var distance: float = pos.distance_to(target)
+		var camp_distance: float = pos.distance_to(starter_base.position)
+		if distance >= best_distance:
 			continue
-		if pos.distance_to(player.position) < 36.0:
+		if camp_distance < CAMP_ORE_MIN_DISTANCE or camp_distance > CAMP_ORE_MAX_DISTANCE:
 			continue
-		var too_close: bool = false
-		for existing: Vector2 in placed:
-			if existing.distance_to(pos) < ORE_MIN_SPACING:
-				too_close = true
-				break
-		if too_close:
-			continue
-		for tpos: Vector2 in tree_positions:
-			if tpos.distance_to(pos) < ORE_TREE_CLEARANCE:
-				too_close = true
-				break
-			# Keep ores out from underneath birch canopies (canopy extends upward from trunk).
-			if absf(pos.x - tpos.x) < 34.0 and pos.y < tpos.y + 8.0 and pos.y > tpos.y - 96.0:
-				too_close = true
-				break
-		if too_close:
-			continue
+		if _is_ore_position_clear(pos, placed, tree_positions):
+			best = pos
+			best_distance = distance
+	return best
 
-		var ore_type: WorldOre.OreType = needed[idx]
-		var ore_label: String = String(WorldOre.ITEM_IDS[ore_type])
-		_spawn_ore(&"Ore_%s_%d" % [ore_label, idx], pos, ore_type)
-		placed.append(pos)
-		idx += 1
+
+## Picks up to `count` clear positions, as evenly spread as the island allows.
+func _pick_scattered_ore_positions(
+		count: int,
+		candidates: Array[Vector2],
+		placed: Array[Vector2],
+		tree_positions: Array[Vector2]
+) -> Array[Vector2]:
+	var clear: Array[Vector2] = []
+	for pos: Vector2 in candidates:
+		if pos.distance_to(starter_base.position) < SCATTERED_ORE_MIN_CAMP_DISTANCE:
+			continue
+		if _is_ore_position_clear(pos, placed, tree_positions):
+			clear.append(pos)
+	return _pick_spread_positions(count, clear, ORE_SCATTER_SPACING, ORE_MIN_SPACING)
+
+
+## Picks up to `count` positions, preferring those listed first, with the widest
+## gap that still fits them all.
+func _pick_spread_positions(
+		count: int,
+		clear: Array[Vector2],
+		max_spacing: float,
+		min_spacing: float
+) -> Array[Vector2]:
+	var picked: Array[Vector2] = []
+	var spacing: float = max_spacing
+	while spacing >= min_spacing:
+		picked.clear()
+		for pos: Vector2 in clear:
+			var too_close: bool = false
+			for existing: Vector2 in picked:
+				if existing.distance_to(pos) < spacing:
+					too_close = true
+					break
+			if too_close:
+				continue
+			picked.append(pos)
+			if picked.size() == count:
+				return picked
+		spacing -= 8.0
+	return picked
+
+
+func _is_ore_position_clear(pos: Vector2, placed: Array[Vector2], tree_positions: Array[Vector2]) -> bool:
+	if ground.get_pond_rect(2).has_point(pos) or conveyors.has_belt(ground.world_to_tile(pos)):
+		return false
+	for existing: Vector2 in placed:
+		if existing.distance_to(pos) < ORE_MIN_SPACING:
+			return false
+	for tpos: Vector2 in tree_positions:
+		if tpos.distance_to(pos) < ORE_TREE_CLEARANCE:
+			return false
+		# Keep ores out from underneath birch canopies (canopy extends upward from trunk).
+		if absf(pos.x - tpos.x) < 40.0 and pos.y < tpos.y + 8.0 and pos.y > tpos.y - 120.0:
+			return false
+	return true
+
+
+func _populate_bushes(seed_val: int) -> void:
+	for child: Node in bushes.get_children():
+		bushes.remove_child(child)
+		child.queue_free()
+	if not bushes_enabled:
+		return
+
+	var clear: Array[Vector2] = []
+	for pos: Vector2 in ground.get_interior_land_positions(2):
+		if _is_bush_position_clear(pos):
+			clear.append(pos)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	for i: int in range(clear.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: Vector2 = clear[i]
+		clear[i] = clear[j]
+		clear[j] = tmp
+	clear.push_front(starter_base.position + CAMP_BUSH_OFFSET)
+
+	for pos: Vector2 in _pick_spread_positions(BUSH_COUNT, clear, BUSH_SPACING, BUSH_MIN_SPACING):
+		var bush: WorldBush = BUSH_SCENE.instantiate() as WorldBush
+		bush.name = "Bush_%d" % (bushes.get_child_count() + 1)
+		bush.position = pos
+		bush.mirrored = rng.randf() < 0.5
+		bushes.add_child(bush)
+
+
+func _is_bush_position_clear(pos: Vector2) -> bool:
+	var leaves := Rect2(WorldBush.LEAVES.position + pos, WorldBush.LEAVES.size)
+	if leaves.grow(8.0).intersects(ground.get_pond_rect(1)):
+		return false
+	# Keep the tent and the ground in front of it open.
+	var camp := Rect2(starter_base.position + Vector2(-40, -70), Vector2(80, 130))
+	if leaves.intersects(camp):
+		return false
+	for solid: Node2D in work_stations.get_children() + ores.get_children():
+		if BUSH_CLEARANCE.has_point(solid.position - pos):
+			return false
+	for corner: Vector2 in [leaves.position, leaves.end, Vector2(leaves.position.x, pos.y), Vector2(leaves.end.x, leaves.position.y)]:
+		if not ground.is_land(corner):
+			return false
+	var covered: float = 0.0
+	for tree: WorldTree in trees.get_children():
+		if BUSH_TREE_CLEARANCE.has_point(tree.position - pos):
+			return false
+		if tree.position.y > pos.y:
+			var canopy: Rect2 = WorldTree.CANOPIES[tree.species]
+			canopy.position += tree.position
+			covered += canopy.intersection(leaves).get_area()
+	return covered <= BUSH_MAX_COVERED * leaves.get_area()
 
 
 func _spawn_ore(node_name: StringName, pos: Vector2, ore_type: WorldOre.OreType) -> WorldOre:
@@ -413,22 +701,29 @@ func _spawn_ore(node_name: StringName, pos: Vector2, ore_type: WorldOre.OreType)
 	return ore
 
 
-func _on_ore_mined(ore: WorldOre, damage: int) -> void:
-	if inventory != null and damage > 0:
-		var icon: AtlasTexture = WorldOre.get_icon_texture(ore.ore_type)
+func _on_ore_mined(ore: WorldOre, damage: int, miner: Node2D) -> void:
+	# The villager's ore only counts once it has reached the tent.
+	if miner is Villager:
+		return
+	_collect_ore(ore.ore_type, damage, ore.global_position + Vector2(0, -24))
+
+
+func _on_villager_ore_delivered(ore_type: WorldOre.OreType, amount: int) -> void:
+	_collect_ore(ore_type, amount, villager.home_position + Vector2(0, -24))
+
+
+func _collect_ore(ore_type: WorldOre.OreType, amount: int, text_position: Vector2) -> void:
+	var display_name: String = WorldOre.DISPLAY_NAMES[ore_type]
+	if inventory != null and amount > 0:
 		inventory.add_item(
-			ore.get_item_id(),
-			ore.get_display_name(),
-			icon,
-			damage,
-			"Ore",
-			ore.get_description()
+			WorldOre.ITEM_IDS[ore_type],
+			display_name,
+			WorldOre.get_icon_texture(ore_type),
+			amount,
+			WorldOre.ITEM_CATEGORY,
+			WorldOre.DESCRIPTIONS[ore_type]
 		)
-	_spawn_floating_text(
-		ore.global_position + Vector2(0, -24),
-		"+%d %s" % [damage, ore.get_display_name()],
-		ore.get_text_color()
-	)
+	_spawn_floating_text(text_position, "+%d %s" % [amount, display_name], WorldOre.TEXT_COLORS[ore_type])
 
 
 func _on_island_regenerated(seed_val: int, size_tier: int) -> void:
@@ -436,8 +731,12 @@ func _on_island_regenerated(seed_val: int, size_tier: int) -> void:
 	var center: Vector2 = ground.get_center_world_pos()
 	starter_base.position = center + Vector2(0, -10)
 	player.position = center + Vector2(0, 14)
+	_place_work_stations()
+	_place_camp_belt()
 	_populate_birch_trees(seed_val)
 	_populate_ores(seed_val + 5707)
+	_populate_bushes(seed_val + 8221)
+	_generate_clouds(seed_val)
 	if fog != null and fog_enabled:
 		fog.reset(ground.world_to_tile(starter_base.position), START_VISION_RADIUS)
 	if villager != null:
@@ -447,7 +746,9 @@ func _on_island_regenerated(seed_val: int, size_tier: int) -> void:
 			trees,
 			fog,
 			ground,
-			clicky
+			clicky,
+			ores,
+			_get_walking_obstacles()
 		)
 	_refresh_vision(false)
 

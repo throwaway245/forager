@@ -2,9 +2,11 @@
 
 A Godot 4 game written in typed GDScript with a code-first workflow. You never need the Godot editor: scenes, scripts and settings are text files, and everything runs from the command line.
 
-**Status:** a playable character can run around a small field and cut down trees with an axe.
+**Status:** a playable character can run around an island, cut down trees and mine copper and iron. A villager gathers ore (pickaxe) and wood (axe) and brings each load back to the tent, past nine animated (not yet usable) crafting stations and a small pond. Conveyor belts carry items; one runs from the camp's iron ore into the tent. The villager puts ore on a belt that leads to the tent whenever that is a shorter walk. Bushes are ready but switched off (`bushes_enabled` in `world_screen.gd`). Hearts in the top left corner show the player's health (nothing causes damage yet). Shadows of procedurally generated clouds drift over the island.
 
 **Controls:** WASD, arrow keys or the left gamepad stick to move. Hold space, the left mouse button or the left gamepad face button (X on Xbox) to chop.
+
+**Conveyor belts:** select the belts in the hotbar, then click to place one, or hold and drag to lay a line. R turns, right-click or X removes. Q puts one of the selected item on the nearest belt within reach, or on the ground. Belts that end at the tent unload into the inventory; elsewhere the item drops onto the ground, where walking over it picks it up. Placed belts are not saved.
 
 **Player look:** the slightly taller character is the default. To use the original, point `look` in `app/src/game/player/player.tscn` to `res://data/player_looks/original.tres`.
 
@@ -123,7 +125,11 @@ Tree sprites by [Zed](https://zedpxl.itch.io/). **No licence was found for them*
 
 Item sprites by [Saiko Chan](https://twitter.com/SaikoChanArt). **No licence was found for them** either. See the [asset credits](app/assets/items/saiko_tools/CREDITS.md).
 
+More item sprites and the heart by "Pit". **No licence was found for them** either. See the [asset credits](app/assets/items/pit_items/CREDITS.md).
+
 Machine and prop sprites by [Penusbmic](https://penusbmic.itch.io/stranded-factory-pack), extracted from `stranded_sprites.zip`. **This is a paid pack**, so check the licence before publishing. See the [machine credits](app/assets/machines/stranded/CREDITS.md) and [prop credits](app/assets/environment/stranded_props/CREDITS.md).
+
+Bush sprite from [Vecteezy](https://www.vecteezy.com/vector-art/66914960-simple-bush-in-pixel-art-style). **This is paid artwork**, so get the licence or replace it before publishing. See the [bush credits](app/assets/environment/vecteezy_bush/CREDITS.md).
 
 Modular island tiles and blossom tree sprite by **h4rd3r** (from [Pinterest pin 52846995619811345](https://de.pinterest.com/pin/52846995619811345/)). **No licence was found for it**, so get permission or replace it before publishing. See the [island credits](app/assets/environment/h4rd3r_tiles/CREDITS.md).
 

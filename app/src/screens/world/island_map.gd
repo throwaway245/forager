@@ -37,6 +37,19 @@ const T_LILY_LOTUS := Vector2i(5, 3)
 const T_GRASS_FLOWER_LG := Vector2i(6, 3)
 const T_LILY_PLAIN_B := Vector2i(7, 3)
 
+## Small pond south-east of the camp: open water cells relative to the map centre.
+## Rounded by leaving out the corners; the land around it becomes its shore.
+const POND_CELLS: Dictionary[Vector2i, Vector2i] = {
+	Vector2i(3, 4): T_WATER_PLAIN,
+	Vector2i(4, 4): T_WATER_SHIMMER_A,
+	Vector2i(2, 5): T_LILY_PLAIN_A,
+	Vector2i(3, 5): T_WATER_SHIMMER_B,
+	Vector2i(4, 5): T_WATER_PLAIN,
+	Vector2i(5, 5): T_WATER_SHIMMER_A,
+	Vector2i(3, 6): T_WATER_PLAIN,
+	Vector2i(4, 6): T_LILY_LOTUS,
+}
+
 @onready var ocean: TileMapLayer = $Ocean
 @onready var island: TileMapLayer = $Island
 
@@ -56,7 +69,22 @@ func tile_to_world_center(tile: Vector2i) -> Vector2:
 
 
 func get_center_world_pos() -> Vector2:
-	return tile_to_world_center(Vector2i(floori(float(MAP_SIZE.x) * 0.5), floori(float(MAP_SIZE.y) * 0.5)))
+	return tile_to_world_center(get_center_tile())
+
+
+func get_center_tile() -> Vector2i:
+	return Vector2i(floori(float(MAP_SIZE.x) * 0.5), floori(float(MAP_SIZE.y) * 0.5))
+
+
+## World area of the pond's open water, grown by `shore_tiles` on every side.
+func get_pond_rect(shore_tiles: int = 0) -> Rect2:
+	var first: Vector2i = POND_CELLS.keys()[0]
+	var cells := Rect2i(first, Vector2i.ONE)
+	for offset: Vector2i in POND_CELLS:
+		cells = cells.merge(Rect2i(offset, Vector2i.ONE))
+	cells = cells.grow(shore_tiles)
+	var top_left: Vector2 = tile_to_world_center(get_center_tile() + cells.position)
+	return Rect2(top_left - Vector2.ONE * TILE_SIZE * 0.5, cells.size * TILE_SIZE)
 
 
 func is_land(world_pos: Vector2) -> bool:
@@ -67,6 +95,7 @@ func is_land(world_pos: Vector2) -> bool:
 	return data.get_custom_data("is_land") == true
 
 
+## Inland tile centres, including the pond. Use `get_pond_rect` to keep clear of it.
 func get_interior_land_positions(margin: int = 1) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for cell_var: Variant in _current_land_mask.keys():
@@ -133,7 +162,10 @@ func _build_map(seed_value: int, size_tier: int) -> void:
 			elif count >= 3:
 				smoothed[cell] = true
 
-	_current_land_mask = smoothed
+	# The mask keeps the pond cells, so the pond does not reshuffle seeded placement.
+	_current_land_mask = smoothed.duplicate()
+	for offset: Vector2i in POND_CELLS:
+		smoothed.erase(get_center_tile() + offset)
 
 	var lotus_cells: Dictionary = {}
 	var lily_cells: Dictionary = {}
@@ -164,6 +196,8 @@ func _build_map(seed_value: int, size_tier: int) -> void:
 			ocean.set_cell(cell, 0, T_WATER_PLAIN)
 			if smoothed.has(cell):
 				island.set_cell(cell, 0, _pick_land_tile(cell, smoothed))
+			elif POND_CELLS.has(cell - get_center_tile()):
+				island.set_cell(cell, 0, POND_CELLS[cell - get_center_tile()])
 			elif lotus_cells.has(cell):
 				island.set_cell(cell, 0, T_LILY_LOTUS)
 			elif lily_cells.has(cell):

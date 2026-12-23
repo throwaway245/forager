@@ -60,6 +60,8 @@ const DESCRIPTIONS: Dictionary[OreType, String] = {
 	OreType.EMERALD: "Tall verdant crystal spires pulsing with light.",
 }
 
+const ITEM_CATEGORY: String = "Ore"
+
 const CHIP_COLORS: Dictionary[OreType, Color] = {
 	OreType.COPPER: Color("#c46936"),
 	OreType.IRON: Color("#8b7f6b"),
@@ -84,7 +86,8 @@ const TEXT_COLORS: Dictionary[OreType, Color] = {
 	OreType.EMERALD: Color("#70f2a8"),
 }
 
-signal mined(ore: WorldOre, damage: int)
+## [param miner] is null when the miner is unknown.
+signal mined(ore: WorldOre, damage: int, miner: Node2D)
 signal depleted(ore: WorldOre)
 
 @export var ore_type: OreType = OreType.COPPER
@@ -134,14 +137,22 @@ func get_text_color() -> Color:
 	return TEXT_COLORS[ore_type]
 
 
+## Shows an impact from [param miner_position] that does not break any ore loose yet.
+func hit(miner_position: Vector2) -> void:
+	if is_depleted:
+		return
+	chips.restart()
+	_shake(1.0 if miner_position.x <= global_position.x else -1.0)
+
+
 ## Applies mining damage from a miner standing at [param miner_position].
-func mine(damage: int, miner_position: Vector2) -> void:
+func mine(damage: int, miner_position: Vector2, miner: Node2D = null) -> void:
 	if is_depleted or damage <= 0:
 		return
 	var dealt: int = mini(damage, health)
 	health -= dealt
 	chips.restart()
-	mined.emit(self, dealt)
+	mined.emit(self, dealt, miner)
 	var away: float = 1.0 if miner_position.x <= global_position.x else -1.0
 	if health > 0:
 		stage = _stage_for_health(health, max_health)
@@ -189,3 +200,14 @@ func _restart_motion() -> void:
 	if _motion != null:
 		_motion.kill()
 	_motion = create_tween()
+
+
+## One piece of ore as an item, for example to put on a conveyor belt.
+static func make_item(type: OreType) -> ItemData:
+	var data := ItemData.new()
+	data.id = ITEM_IDS[type]
+	data.display_name = DISPLAY_NAMES[type]
+	data.icon = get_icon_texture(type)
+	data.category = ITEM_CATEGORY
+	data.description = DESCRIPTIONS[type]
+	return data

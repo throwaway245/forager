@@ -17,18 +17,44 @@ func after_each() -> void:
 	await _physics_frames(1)
 
 
-func test_all_9_ore_types_spawn_on_land_inside_ores_container() -> void:
-	assert_true(_world.ores != null, "expected Ores container")
-	var seen: Dictionary[int, int] = {}
+func test_only_copper_and_iron_spawn_with_one_of_each_in_sight_of_camp() -> void:
+	_assert_ore_layout("default island")
+	for seed_val: int in [1, 2, 3, 77, 512, 4242, 31337, 90210]:
+		for tier: int in [0, 3]:
+			_world._on_island_regenerated(seed_val, tier)
+			_assert_ore_layout("seed %d tier %d" % [seed_val, tier])
+
+
+func _assert_ore_layout(label: String) -> void:
+	var totals: Dictionary[int, int] = {}
+	var in_sight: Dictionary[int, int] = {}
+	var quadrants: Dictionary[Vector2, bool] = {}
+	var camp: Vector2 = _world.starter_base.position
 	for node: Node in _world.ores.get_children():
 		var ore: WorldOre = node as WorldOre
-		assert_true(ore != null, "%s is not a WorldOre" % node.name)
-		assert_true(_world.ground.is_land(ore.position), "%s is in water" % ore.name)
-		var t: int = int(ore.ore_type)
-		seen[t] = seen.get(t, 0) + 1
-	for t: int in WorldOre.OreType.values():
-		var count: int = seen.get(t, 0)
-		assert_true(count >= 1, "expected at least one ore of type %d" % t)
+		var type: int = int(ore.ore_type)
+		totals[type] = totals.get(type, 0) + 1
+		assert_true(_world.ground.is_land(ore.position), "%s is in water on %s" % [ore.name, label])
+		if _world.fog.is_visible_tile(_world.ground.world_to_tile(ore.position)):
+			in_sight[type] = in_sight.get(type, 0) + 1
+		else:
+			quadrants[(ore.position - camp).sign()] = true
+		for tree: Node in _world.trees.get_children():
+			assert_true(
+				(tree as Node2D).position.distance_to(ore.position) >= WorldScreen.ORE_TREE_CLEARANCE,
+				"%s overlaps a tree on %s" % [ore.name, label]
+			)
+			var wt: WorldTree = tree as WorldTree
+			var canopy: Rect2 = WorldTree.CANOPIES[wt.species]
+			canopy.position += wt.position
+			assert_false(
+				canopy.has_point(ore.position + Vector2(0, -11)),
+				"%s is hidden behind a treetop on %s" % [ore.name, label]
+			)
+	var expected: int = WorldScreen.SCATTERED_ORES_PER_TYPE + 1
+	assert_eq(totals, {WorldOre.OreType.COPPER: expected, WorldOre.OreType.IRON: expected} as Dictionary[int, int])
+	assert_eq(in_sight, {WorldOre.OreType.COPPER: 1, WorldOre.OreType.IRON: 1} as Dictionary[int, int])
+	assert_true(quadrants.size() >= 4, "ores miss a side of the island on %s" % label)
 
 
 func test_mining_ore_advances_depletion_stages_and_depletes() -> void:
@@ -61,8 +87,8 @@ func test_mining_ore_advances_depletion_stages_and_depletes() -> void:
 
 
 func test_player_can_mine_nearby_ore_and_adds_to_inventory() -> void:
-	var ore: WorldOre = _world.ores.get_node("ShowcaseCopper") as WorldOre
-	assert_true(ore != null, "expected ShowcaseCopper ore")
+	var ore: WorldOre = _world.ores.get_node("CampCopper") as WorldOre
+	assert_true(ore != null, "expected CampCopper ore")
 	var start_health: int = ore.health
 	var item_id: StringName = ore.get_item_id()
 	var before_count: int = _world.inventory.get_item_count(item_id)
@@ -74,7 +100,7 @@ func test_player_can_mine_nearby_ore_and_adds_to_inventory() -> void:
 	_hold_space(false)
 	await _physics_frames(6)
 
-	assert_true(ore.health < start_health, "expected player swing to mine ShowcaseCopper")
+	assert_true(ore.health < start_health, "expected player swing to mine CampCopper")
 	assert_true(_world.inventory.get_item_count(item_id) > before_count, "expected copper ore in inventory")
 
 

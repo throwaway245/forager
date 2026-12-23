@@ -1,7 +1,7 @@
 class_name InventoryHUD
 extends CanvasLayer
 ## Clicky Islands-styled 9-slot hotbar (always visible along the bottom edge)
-## and toggleable 27-slot inventory panel (Tab / I / E to toggle, Esc to close).
+## and toggleable 45-slot inventory panel (Tab / I / E to toggle, Esc to close).
 ## Palette & layout mirror the dark matte speckled charcoal aesthetic, crisp
 ## rounded-square slot frames, warm brass/gold active highlights, lavender swap
 ## cursor, and right-hand inspector sidebar.
@@ -166,7 +166,7 @@ func _build_ui() -> void:
 	speckle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_backdrop.add_child(speckle)
 
-	# Initialize slot node arrays for indices 0..35 (0..8 = hotbar, 9..35 = bag).
+	# Initialize slot node arrays for indices 0..53 (0..8 = hotbar, 9..53 = bag).
 	_slot_buttons.resize(InventoryModel.TOTAL_SLOTS)
 	_slot_icons.resize(InventoryModel.TOTAL_SLOTS)
 	_slot_counts.resize(InventoryModel.TOTAL_SLOTS)
@@ -188,7 +188,7 @@ func _build_ui() -> void:
 	# Left slim tab rail (inspired by the "Tab" vertical icon strip in reference).
 	main_hbox.add_child(_build_left_rail())
 
-	# Center Inventory Grid Panel (9x3 = 27 slots).
+	# Center Inventory Grid Panel (9x5 = 45 slots).
 	main_hbox.add_child(_build_bag_panel())
 
 	# Right Inspector Sidebar (Selected item + Hotbar summary).
@@ -293,7 +293,7 @@ func _build_bag_panel() -> Control:
 	header_v.add_child(title)
 
 	_title_sub = Label.new()
-	_title_sub.text = "Used Slots 0/27"
+	_title_sub.text = "Used Slots 0/45"
 	_title_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_sub.add_theme_font_size_override(&"font_size", 11)
 	_title_sub.add_theme_color_override(&"font_color", COL_TEXT_MUTED)
