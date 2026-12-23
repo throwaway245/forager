@@ -1,0 +1,98 @@
+; Engine configuration file. Maintained by hand: this project is code-first.
+; Every setting left out here uses the Godot default.
+
+config_version=5
+
+[application]
+
+config/name="Forager"
+config/version="0.1.0"
+run/main_scene="res://src/main/main.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[debug]
+
+; Warnings are compile errors, so no script with a warning can load.
+; `unused_signal` keeps its default: signals are often emitted by other classes.
+gdscript/warnings/unassigned_variable=2
+gdscript/warnings/unassigned_variable_op_assign=2
+gdscript/warnings/unused_variable=2
+gdscript/warnings/unused_local_constant=2
+gdscript/warnings/unused_private_class_variable=2
+gdscript/warnings/unused_parameter=2
+gdscript/warnings/shadowed_variable=2
+gdscript/warnings/shadowed_variable_base_class=2
+gdscript/warnings/shadowed_global_identifier=2
+gdscript/warnings/unreachable_code=2
+gdscript/warnings/unreachable_pattern=2
+gdscript/warnings/standalone_expression=2
+gdscript/warnings/standalone_ternary=2
+gdscript/warnings/incompatible_ternary=2
+gdscript/warnings/untyped_declaration=2
+gdscript/warnings/unsafe_property_access=2
+gdscript/warnings/unsafe_method_access=2
+gdscript/warnings/unsafe_cast=2
+gdscript/warnings/unsafe_call_argument=2
+gdscript/warnings/unsafe_void_return=2
+gdscript/warnings/static_called_on_instance=2
+gdscript/warnings/missing_tool=2
+gdscript/warnings/redundant_static_unload=2
+gdscript/warnings/redundant_await=2
+gdscript/warnings/missing_await=2
+gdscript/warnings/assert_always_true=2
+gdscript/warnings/assert_always_false=2
+gdscript/warnings/integer_division=2
+gdscript/warnings/narrowing_conversion=2
+gdscript/warnings/int_as_enum_without_cast=2
+gdscript/warnings/int_as_enum_without_match=2
+gdscript/warnings/enum_variable_without_default=2
+gdscript/warnings/empty_file=2
+gdscript/warnings/deprecated_keyword=2
+gdscript/warnings/confusable_identifier=2
+gdscript/warnings/confusable_local_declaration=2
+gdscript/warnings/confusable_local_usage=2
+gdscript/warnings/confusable_capture_reassignment=2
+gdscript/warnings/confusable_temporary_modification=2
+gdscript/warnings/onready_with_cast=2
+gdscript/warnings/property_used_as_function=2
+gdscript/warnings/constant_used_as_function=2
+gdscript/warnings/function_used_as_property=2
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[input]
+
+; Physical keys: WASD (by position, so it works on any layout) and arrows, plus the left stick.
+; Tool: space, left mouse button or the gamepad's left face button.
+move_left={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":65,"script":null), Object(InputEventKey,"device":-1,"physical_keycode":4194319,"script":null), Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":-1.0,"script":null)]
+}
+move_right={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":68,"script":null), Object(InputEventKey,"device":-1,"physical_keycode":4194321,"script":null), Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":1.0,"script":null)]
+}
+move_up={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":87,"script":null), Object(InputEventKey,"device":-1,"physical_keycode":4194320,"script":null), Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":-1.0,"script":null)]
+}
+move_down={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":83,"script":null), Object(InputEventKey,"device":-1,"physical_keycode":4194322,"script":null), Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":1.0,"script":null)]
+}
+use_tool={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":32,"script":null), Object(InputEventMouseButton,"device":-1,"button_index":1,"script":null), Object(InputEventJoypadButton,"device":-1,"button_index":2,"script":null)]
+}
+
+[rendering]
+
+; Nearest filtering keeps pixel art sharp.
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

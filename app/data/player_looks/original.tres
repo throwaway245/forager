@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PlayerLook" format=3]
+
+[ext_resource type="Script" path="res://src/game/player/player_look.gd" id="1_look"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/pixel_plains/character_frames.tres" id="2_frames"]
+
+[resource]
+script = ExtResource("1_look")
+frames = ExtResource("2_frames")
+sprite_position = Vector2(0, -10)
+grip_position = Vector2(4, -4)
