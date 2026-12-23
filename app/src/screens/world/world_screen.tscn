@@ -1,33 +1,15 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/screens/world/world_screen.gd" id="1_world"]
-[ext_resource type="Script" path="res://src/screens/world/placeholder_ground.gd" id="2_ground"]
-[ext_resource type="PackedScene" path="res://src/game/player/player.tscn" id="3_player"]
-[ext_resource type="PackedScene" path="res://src/game/environment/world_tree.tscn" id="4_tree"]
-[ext_resource type="PackedScene" path="res://src/game/items/world_item.tscn" id="5_item"]
-[ext_resource type="Resource" path="res://data/items/iron_sword.tres" id="item_iron_sword"]
-[ext_resource type="Resource" path="res://data/items/iron_pickaxe.tres" id="item_iron_pickaxe"]
-[ext_resource type="Resource" path="res://data/items/iron_axe.tres" id="item_iron_axe"]
-[ext_resource type="Resource" path="res://data/items/iron_shovel.tres" id="item_iron_shovel"]
-[ext_resource type="Resource" path="res://data/items/iron_hoe.tres" id="item_iron_hoe"]
-[ext_resource type="Resource" path="res://data/items/iron_ingot.tres" id="item_iron_ingot"]
-[ext_resource type="Resource" path="res://data/items/silver_sword.tres" id="item_silver_sword"]
-[ext_resource type="Resource" path="res://data/items/silver_pickaxe.tres" id="item_silver_pickaxe"]
-[ext_resource type="Resource" path="res://data/items/silver_axe.tres" id="item_silver_axe"]
-[ext_resource type="Resource" path="res://data/items/silver_shovel.tres" id="item_silver_shovel"]
-[ext_resource type="Resource" path="res://data/items/silver_hoe.tres" id="item_silver_hoe"]
-[ext_resource type="Resource" path="res://data/items/silver_nugget.tres" id="item_silver_nugget"]
-[ext_resource type="Resource" path="res://data/items/steel_sword.tres" id="item_steel_sword"]
-[ext_resource type="Resource" path="res://data/items/steel_pickaxe.tres" id="item_steel_pickaxe"]
-[ext_resource type="Resource" path="res://data/items/steel_axe.tres" id="item_steel_axe"]
-[ext_resource type="Resource" path="res://data/items/steel_scythe.tres" id="item_steel_scythe"]
-[ext_resource type="Resource" path="res://data/items/steel_ingot.tres" id="item_steel_ingot"]
-[ext_resource type="Resource" path="res://data/items/dark_sword.tres" id="item_dark_sword"]
-[ext_resource type="Resource" path="res://data/items/dark_pickaxe.tres" id="item_dark_pickaxe"]
-[ext_resource type="Resource" path="res://data/items/dark_axe.tres" id="item_dark_axe"]
-[ext_resource type="Resource" path="res://data/items/dark_scythe.tres" id="item_dark_scythe"]
-[ext_resource type="Resource" path="res://data/items/dark_hammer.tres" id="item_dark_hammer"]
-[ext_resource type="Resource" path="res://data/items/dark_ingot.tres" id="item_dark_ingot"]
+[ext_resource type="Script" path="res://src/screens/world/island_map.gd" id="2_island_map"]
+[ext_resource type="TileSet" path="res://assets/environment/h4rd3r_tiles/terrain_tileset.tres" id="3_tileset"]
+[ext_resource type="PackedScene" path="res://src/game/player/player.tscn" id="4_player"]
+[ext_resource type="PackedScene" path="res://src/game/environment/world_tree.tscn" id="5_tree"]
+[ext_resource type="PackedScene" path="res://src/game/environment/blossom_tree.tscn" id="6_blossom"]
+[ext_resource type="PackedScene" path="res://src/game/machines/world_machine.tscn" id="7_machine"]
+[ext_resource type="PackedScene" path="res://src/game/machines/floor_tile_anim.tscn" id="8_floor"]
+[ext_resource type="PackedScene" path="res://src/game/environment/world_rock.tscn" id="9_rock"]
+[ext_resource type="PackedScene" path="res://src/game/environment/grass_tuft.tscn" id="10_tuft"]
 
 [sub_resource type="WorldBoundaryShape2D" id="left"]
 normal = Vector2(1, 0)
@@ -51,7 +33,69 @@ script = ExtResource("1_world")
 
 [node name="Ground" type="Node2D" parent="."]
 z_index = -2
-script = ExtResource("2_ground")
+script = ExtResource("2_island_map")
+
+[node name="Ocean" type="TileMapLayer" parent="Ground"]
+z_index = -1
+tile_set = ExtResource("3_tileset")
+collision_enabled = false
+
+[node name="Island" type="TileMapLayer" parent="Ground"]
+tile_set = ExtResource("3_tileset")
+
+[node name="GrassTufts" type="Node2D" parent="."]
+z_index = -1
+
+[node name="Tuft0" parent="GrassTufts" instance=ExtResource("10_tuft")]
+position = Vector2(392, 328)
+variant = 0
+
+[node name="Tuft1" parent="GrassTufts" instance=ExtResource("10_tuft")]
+position = Vector2(440, 328)
+variant = 1
+
+[node name="Tuft2" parent="GrassTufts" instance=ExtResource("10_tuft")]
+position = Vector2(472, 360)
+variant = 2
+
+[node name="Tuft3" parent="GrassTufts" instance=ExtResource("10_tuft")]
+position = Vector2(504, 360)
+variant = 3
+
+[node name="Tuft4" parent="GrassTufts" instance=ExtResource("10_tuft")]
+position = Vector2(520, 328)
+variant = 4
+
+[node name="Tuft5" parent="GrassTufts" instance=ExtResource("10_tuft")]
+position = Vector2(376, 264)
+variant = 5
+
+[node name="Tuft6" parent="GrassTufts" instance=ExtResource("10_tuft")]
+position = Vector2(600, 264)
+variant = 6
+
+[node name="FloorTiles" type="Node2D" parent="."]
+z_index = -1
+
+[node name="ConveyorUp1" parent="FloorTiles" instance=ExtResource("8_floor")]
+position = Vector2(552, 312)
+kind = 0
+
+[node name="ConveyorUp2" parent="FloorTiles" instance=ExtResource("8_floor")]
+position = Vector2(552, 296)
+kind = 0
+
+[node name="ConveyorLeft1" parent="FloorTiles" instance=ExtResource("8_floor")]
+position = Vector2(536, 296)
+kind = 1
+
+[node name="ConveyorLeft2" parent="FloorTiles" instance=ExtResource("8_floor")]
+position = Vector2(520, 296)
+kind = 1
+
+[node name="TransporterPad" parent="FloorTiles" instance=ExtResource("8_floor")]
+position = Vector2(424, 312)
+kind = 2
 
 [node name="Walls" type="StaticBody2D" parent="."]
 
@@ -67,164 +111,161 @@ shape = SubResource("top")
 [node name="Bottom" type="CollisionShape2D" parent="Walls"]
 shape = SubResource("bottom")
 
-[node name="Items" type="Node2D" parent="."]
-z_index = -1
-position = Vector2(506, 284)
+[node name="Machines" type="Node2D" parent="."]
+y_sort_enabled = true
 
-[node name="IronSword" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(0, 0)
-item = ExtResource("item_iron_sword")
+[node name="CraftingTableGreen" parent="Machines" instance=ExtResource("7_machine")]
+position = Vector2(408, 280)
+kind = 0
+play_build_on_ready = true
 
-[node name="IronPickaxe" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(20, 0)
-item = ExtResource("item_iron_pickaxe")
+[node name="CraftingTableYellow" parent="Machines" instance=ExtResource("7_machine")]
+position = Vector2(440, 280)
+kind = 1
 
-[node name="IronAxe" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(40, 0)
-item = ExtResource("item_iron_axe")
+[node name="BioLab" parent="Machines" instance=ExtResource("7_machine")]
+position = Vector2(536, 280)
+kind = 2
+play_build_on_ready = true
 
-[node name="IronShovel" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(60, 0)
-item = ExtResource("item_iron_shovel")
+[node name="Greenhouse" parent="Machines" instance=ExtResource("7_machine")]
+position = Vector2(568, 280)
+kind = 3
 
-[node name="IronHoe" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(80, 0)
-item = ExtResource("item_iron_hoe")
+[node name="QuarryGold" parent="Machines" instance=ExtResource("7_machine")]
+position = Vector2(568, 328)
+kind = 4
 
-[node name="IronIngot" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(100, 0)
-item = ExtResource("item_iron_ingot")
+[node name="QuarryGreen" parent="Machines" instance=ExtResource("7_machine")]
+position = Vector2(568, 360)
+kind = 5
 
-[node name="SilverSword" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(0, 20)
-item = ExtResource("item_silver_sword")
+[node name="QuarryGreenBlocked" parent="Machines" instance=ExtResource("7_machine")]
+position = Vector2(536, 360)
+kind = 6
 
-[node name="SilverPickaxe" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(20, 20)
-item = ExtResource("item_silver_pickaxe")
+[node name="Rocks" type="Node2D" parent="."]
+y_sort_enabled = true
 
-[node name="SilverAxe" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(40, 20)
-item = ExtResource("item_silver_axe")
+[node name="GreyBoulder" parent="Rocks" instance=ExtResource("9_rock")]
+position = Vector2(344, 296)
+palette = 0
+shape = 0
+shade = 0
 
-[node name="SilverShovel" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(60, 20)
-item = ExtResource("item_silver_shovel")
+[node name="GreyPillar" parent="Rocks" instance=ExtResource("9_rock")]
+position = Vector2(344, 328)
+palette = 0
+shape = 1
+shade = 1
 
-[node name="SilverHoe" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(80, 20)
-item = ExtResource("item_silver_hoe")
+[node name="GreyCluster" parent="Rocks" instance=ExtResource("9_rock")]
+position = Vector2(376, 360)
+palette = 0
+shape = 2
+shade = 0
 
-[node name="SilverNugget" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(100, 20)
-item = ExtResource("item_silver_nugget")
+[node name="GreyStack" parent="Rocks" instance=ExtResource("9_rock")]
+position = Vector2(408, 360)
+palette = 0
+shape = 3
+shade = 2
 
-[node name="SteelSword" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(0, 40)
-item = ExtResource("item_steel_sword")
+[node name="PurpleBoulder" parent="Rocks" instance=ExtResource("9_rock")]
+position = Vector2(616, 296)
+palette = 1
+shape = 0
+shade = 0
 
-[node name="SteelPickaxe" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(20, 40)
-item = ExtResource("item_steel_pickaxe")
+[node name="PurplePillar" parent="Rocks" instance=ExtResource("9_rock")]
+position = Vector2(616, 328)
+palette = 1
+shape = 1
+shade = 1
 
-[node name="SteelAxe" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(40, 40)
-item = ExtResource("item_steel_axe")
+[node name="PurpleCluster" parent="Rocks" instance=ExtResource("9_rock")]
+position = Vector2(600, 360)
+palette = 1
+shape = 2
+shade = 0
 
-[node name="SteelScythe" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(60, 40)
-item = ExtResource("item_steel_scythe")
+[node name="PurpleStack" parent="Rocks" instance=ExtResource("9_rock")]
+position = Vector2(440, 360)
+palette = 1
+shape = 3
+shade = 2
 
-[node name="SteelIngot" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(80, 40)
-item = ExtResource("item_steel_ingot")
+[node name="BlossomTrees" type="Node2D" parent="."]
+y_sort_enabled = true
 
-[node name="DarkSword" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(0, 60)
-item = ExtResource("item_dark_sword")
+[node name="BlossomWest" parent="BlossomTrees" instance=ExtResource("6_blossom")]
+position = Vector2(376, 232)
 
-[node name="DarkPickaxe" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(20, 60)
-item = ExtResource("item_dark_pickaxe")
-
-[node name="DarkAxe" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(40, 60)
-item = ExtResource("item_dark_axe")
-
-[node name="DarkScythe" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(60, 60)
-item = ExtResource("item_dark_scythe")
-
-[node name="DarkHammer" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(80, 60)
-item = ExtResource("item_dark_hammer")
-
-[node name="DarkIngot" parent="Items" instance=ExtResource("5_item")]
-position = Vector2(100, 60)
-item = ExtResource("item_dark_ingot")
+[node name="BlossomEast" parent="BlossomTrees" instance=ExtResource("6_blossom")]
+position = Vector2(584, 232)
 
 [node name="Trees" type="Node2D" parent="."]
 y_sort_enabled = true
 
-[node name="TallBirchGreen" parent="Trees" instance=ExtResource("4_tree")]
-position = Vector2(380, 276)
+[node name="TallBirchGreen" parent="Trees" instance=ExtResource("5_tree")]
+position = Vector2(488, 392)
 
-[node name="TallBirchOlive" parent="Trees" instance=ExtResource("4_tree")]
-position = Vector2(160, 200)
+[node name="TallBirchOlive" parent="Trees" instance=ExtResource("5_tree")]
+position = Vector2(424, 168)
 foliage = 1
 
-[node name="TallBirchAutumn" parent="Trees" instance=ExtResource("4_tree")]
-position = Vector2(604, 262)
+[node name="TallBirchAutumn" parent="Trees" instance=ExtResource("5_tree")]
+position = Vector2(552, 168)
 foliage = 2
 
-[node name="TallBirchBare" parent="Trees" instance=ExtResource("4_tree")]
-position = Vector2(830, 190)
+[node name="TallBirchBare" parent="Trees" instance=ExtResource("5_tree")]
+position = Vector2(456, 168)
 foliage = 3
 
-[node name="OakGreen" parent="Trees" instance=ExtResource("4_tree")]
-position = Vector2(250, 350)
+[node name="OakGreen" parent="Trees" instance=ExtResource("5_tree")]
+position = Vector2(520, 168)
 species = 1
 
-[node name="OakOlive" parent="Trees" instance=ExtResource("4_tree")]
-position = Vector2(715, 370)
+[node name="OakOlive" parent="Trees" instance=ExtResource("5_tree")]
+position = Vector2(600, 184)
 species = 1
 foliage = 1
 
-[node name="OakAutumn" parent="Trees" instance=ExtResource("4_tree")]
-position = Vector2(425, 410)
+[node name="OakAutumn" parent="Trees" instance=ExtResource("5_tree")]
+position = Vector2(344, 200)
 species = 1
 foliage = 2
 
-[node name="OakBare" parent="Trees" instance=ExtResource("4_tree")]
-position = Vector2(570, 440)
+[node name="OakBare" parent="Trees" instance=ExtResource("5_tree")]
+position = Vector2(616, 200)
 species = 1
 foliage = 3
 
-[node name="RoundBirchGreen" parent="Trees" instance=ExtResource("4_tree")]
-position = Vector2(520, 218)
+[node name="RoundBirchGreen" parent="Trees" instance=ExtResource("5_tree")]
+position = Vector2(376, 168)
 species = 2
 
-[node name="RoundBirchOlive" parent="Trees" instance=ExtResource("4_tree")]
-position = Vector2(320, 520)
+[node name="RoundBirchOlive" parent="Trees" instance=ExtResource("5_tree")]
+position = Vector2(328, 280)
 species = 2
 foliage = 1
 
-[node name="RoundBirchAutumn" parent="Trees" instance=ExtResource("4_tree")]
-position = Vector2(860, 440)
+[node name="RoundBirchAutumn" parent="Trees" instance=ExtResource("5_tree")]
+position = Vector2(632, 280)
 species = 2
 foliage = 2
 
-[node name="RoundBirchBare" parent="Trees" instance=ExtResource("4_tree")]
-position = Vector2(110, 470)
+[node name="RoundBirchBare" parent="Trees" instance=ExtResource("5_tree")]
+position = Vector2(488, 184)
 species = 2
 foliage = 3
 
-[node name="Player" parent="." instance=ExtResource("3_player")]
-position = Vector2(480, 288)
+[node name="Player" parent="." instance=ExtResource("4_player")]
+position = Vector2(488, 296)
 
 [node name="Camera" type="Camera2D" parent="Player"]
-position = Vector2(0, -8)
-zoom = Vector2(4, 4)
+position = Vector2(0, -16)
+zoom = Vector2(2.5, 2.5)
 process_callback = 0
 limit_left = 0
 limit_top = 0

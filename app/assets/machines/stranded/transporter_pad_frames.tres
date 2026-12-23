@@ -1,0 +1,18 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/machines/stranded/machines/transporter_pad_static.png" id="1_transporter_pad_static"]
+
+[sub_resource type="AtlasTexture" id="static_0"]
+atlas = ExtResource("1_transporter_pad_static")
+region = Rect2(0, 0, 16, 16)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("static_0")
+}],
+"loop": false,
+"name": &"static",
+"speed": 16.6667
+}]

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/machines/floor_tile_anim.gd" id="1_tile"]
+
+[node name="FloorTileAnim" type="AnimatedSprite2D"]
+script = ExtResource("1_tile")

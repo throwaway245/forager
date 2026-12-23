@@ -1,0 +1,225 @@
+class_name ClickyCatalog
+extends RefCounted
+## Static data definitions for the full Clicky Islands gameplay loop:
+## resources, 10 island stages, 12 buildings, gold upgrades, 18 meta-tree perks,
+## 12 artifacts, 8 cauldron blessings, and 6 run challenges.
+
+const RESOURCE_ORDER: Array[StringName] = [
+	&"wood", &"stone", &"berries", &"wheat", &"fish", &"iron_ore", &"amber", &"pearls",
+	&"planks", &"bricks", &"flour", &"bread", &"berry_pie", &"cider", &"iron_ingots", &"tools", &"fossils",
+]
+
+const RESOURCES: Dictionary = {
+	&"wood": {"name": "Wood", "sell": 1, "layer": "raw", "color": Color("#b88342"), "stage": 1},
+	&"stone": {"name": "Stone", "sell": 2, "layer": "raw", "color": Color("#91887c"), "stage": 1},
+	&"berries": {"name": "Berries", "sell": 2, "layer": "raw", "color": Color("#e05a6d"), "stage": 1},
+	&"wheat": {"name": "Wheat", "sell": 2, "layer": "raw", "color": Color("#f0c850"), "stage": 2},
+	&"fish": {"name": "Fish", "sell": 4, "layer": "raw", "color": Color("#6cb8d8"), "stage": 2},
+	&"iron_ore": {"name": "Iron Ore", "sell": 5, "layer": "raw", "color": Color("#7c8796"), "stage": 4},
+	&"amber": {"name": "Amber", "sell": 12, "layer": "raw", "color": Color("#f29d38"), "stage": 5},
+	&"pearls": {"name": "Pearls", "sell": 25, "layer": "raw", "color": Color("#eef2f5"), "stage": 7},
+	&"planks": {"name": "Planks", "sell": 4, "layer": "processed", "color": Color("#d49b57"), "stage": 1},
+	&"bricks": {"name": "Bricks", "sell": 6, "layer": "processed", "color": Color("#b86b52"), "stage": 2},
+	&"flour": {"name": "Flour", "sell": 5, "layer": "processed", "color": Color("#f5edd6"), "stage": 2},
+	&"bread": {"name": "Bread", "sell": 10, "layer": "export", "color": Color("#d68e42"), "stage": 2},
+	&"berry_pie": {"name": "Berry Pie", "sell": 16, "layer": "export", "color": Color("#c94f7c"), "stage": 3},
+	&"cider": {"name": "Cider", "sell": 18, "layer": "export", "color": Color("#e8a838"), "stage": 3},
+	&"iron_ingots": {"name": "Ingots", "sell": 14, "layer": "processed", "color": Color("#b6c0cc"), "stage": 5},
+	&"tools": {"name": "Tools", "sell": 32, "layer": "export", "color": Color("#6da2d9"), "stage": 6},
+	&"fossils": {"name": "Fossils", "sell": 0, "layer": "meta", "color": Color("#d7ccb8"), "stage": 1},
+}
+
+const STAGES: Array[Dictionary] = [
+	{"id": 1, "name": "Camp", "gold": 0, "cost": {}, "rep": 0, "unlock": "Gathering, Hut, Lumber Mill, Ship"},
+	{"id": 2, "name": "Hamlet", "gold": 40, "cost": {&"wood": 15, &"stone": 10}, "rep": 10, "unlock": "Farm, Bakery, Masonry, Watchtower"},
+	{"id": 3, "name": "Village I", "gold": 110, "cost": {&"planks": 15, &"berries": 20}, "rep": 15, "unlock": "Cottage, Brewery, Cauldron"},
+	{"id": 4, "name": "Village II", "gold": 260, "cost": {&"bricks": 12, &"bread": 10}, "rep": 22, "unlock": "Market (Auto-Sell!), Iron Ore"},
+	{"id": 5, "name": "Town I", "gold": 550, "cost": {&"berry_pie": 10, &"cider": 8}, "rep": 30, "unlock": "Smeltery, Amber"},
+	{"id": 6, "name": "Town II", "gold": 1100, "cost": {&"iron_ingots": 12, &"planks": 35}, "rep": 45, "unlock": "Jeweler & Tools"},
+	{"id": 7, "name": "City I", "gold": 2200, "cost": {&"tools": 10, &"bricks": 25}, "rep": 65, "unlock": "Pearl Oysters & Grand Exports"},
+	{"id": 8, "name": "City II", "gold": 4500, "cost": {&"pearls": 8, &"tools": 16}, "rep": 90, "unlock": "+25% Export Value & Extra Ruin"},
+	{"id": 9, "name": "Capital", "gold": 9000, "cost": {&"amber": 15, &"berry_pie": 25}, "rep": 125, "unlock": "Royal Bonus (+40% All Output)"},
+	{"id": 10, "name": "Kingdom", "gold": 18000, "cost": {&"tools": 25, &"pearls": 18, &"cider": 25}, "rep": 200, "unlock": "Victory! Endless Mode Unlocked"},
+]
+
+const BUILDING_ORDER: Array[StringName] = [
+	&"hut", &"cottage", &"lumber_mill", &"masonry", &"farm", &"bakery",
+	&"brewery", &"smeltery", &"jeweler", &"market", &"cauldron", &"watchtower",
+]
+
+const BUILDINGS: Dictionary = {
+	&"hut": {
+		"name": "Hut", "stage": 1, "gold": 12, "cost": {&"wood": 8},
+		"housing": 2, "comfort": 1.0, "rep": 2, "cycle": 0.0, "in": {}, "out": {},
+		"desc": "+2 Housing, +1 Comfort", "color": Color("#b88342"),
+	},
+	&"lumber_mill": {
+		"name": "Lumber Mill", "stage": 1, "gold": 20, "cost": {&"wood": 12, &"stone": 4},
+		"housing": 0, "comfort": 0.0, "rep": 3, "cycle": 3.5, "in": {&"wood": 2}, "out": {&"planks": 1},
+		"desc": "2 Wood -> 1 Plank", "color": Color("#9c6b36"),
+	},
+	&"masonry": {
+		"name": "Masonry", "stage": 2, "gold": 35, "cost": {&"wood": 10, &"stone": 12},
+		"housing": 0, "comfort": 0.0, "rep": 4, "cycle": 4.0, "in": {&"stone": 2}, "out": {&"bricks": 1},
+		"desc": "2 Stone -> 1 Brick", "color": Color("#8b7f76"),
+	},
+	&"farm": {
+		"name": "Farm", "stage": 2, "gold": 30, "cost": {&"wood": 12, &"berries": 6},
+		"housing": 0, "comfort": 0.5, "rep": 4, "cycle": 3.2, "in": {}, "out": {&"wheat": 2},
+		"desc": "Produces 2 Wheat", "color": Color("#e0ba45"),
+	},
+	&"bakery": {
+		"name": "Bakery", "stage": 2, "gold": 50, "cost": {&"planks": 8, &"stone": 10},
+		"housing": 0, "comfort": 1.0, "rep": 5, "cycle": 4.2, "in": {&"wheat": 2, &"berries": 1}, "out": {&"bread": 1, &"berry_pie": 1},
+		"desc": "2 Wheat + 1 Berry -> Bread & Pie", "color": Color("#d67a5c"),
+	},
+	&"watchtower": {
+		"name": "Watchtower", "stage": 2, "gold": 45, "cost": {&"planks": 10, &"stone": 10},
+		"housing": 0, "comfort": 0.5, "rep": 12, "cycle": 0.0, "in": {}, "out": {},
+		"desc": "+12 Rep & spawns a new Ruin", "color": Color("#6a7d8f"),
+	},
+	&"cottage": {
+		"name": "Cottage", "stage": 3, "gold": 70, "cost": {&"planks": 12, &"bricks": 6},
+		"housing": 4, "comfort": 2.5, "rep": 6, "cycle": 0.0, "in": {}, "out": {},
+		"desc": "+4 Housing, +2.5 Comfort", "color": Color("#c8935b"),
+	},
+	&"brewery": {
+		"name": "Brewery", "stage": 3, "gold": 85, "cost": {&"planks": 14, &"bricks": 6},
+		"housing": 0, "comfort": 1.0, "rep": 7, "cycle": 4.5, "in": {&"berries": 2, &"wheat": 1}, "out": {&"cider": 1},
+		"desc": "2 Berries + 1 Wheat -> 1 Cider", "color": Color("#d99834"),
+	},
+	&"cauldron": {
+		"name": "Cauldron", "stage": 3, "gold": 90, "cost": {&"stone": 18, &"berries": 15},
+		"housing": 0, "comfort": 0.0, "rep": 8, "cycle": 0.0, "in": {}, "out": {},
+		"desc": "Brew surplus for 1 of 3 Blessings", "color": Color("#8b5ec4"),
+	},
+	&"market": {
+		"name": "Market", "stage": 4, "gold": 120, "cost": {&"planks": 18, &"bricks": 10},
+		"housing": 0, "comfort": 1.0, "rep": 10, "cycle": 2.5, "in": {}, "out": {},
+		"desc": "Auto-sells chosen resource for Gold", "color": Color("#46a87a"),
+	},
+	&"smeltery": {
+		"name": "Smeltery", "stage": 5, "gold": 180, "cost": {&"bricks": 16, &"iron_ore": 6},
+		"housing": 0, "comfort": 0.0, "rep": 12, "cycle": 4.6, "in": {&"iron_ore": 2}, "out": {&"iron_ingots": 1},
+		"desc": "2 Iron Ore -> 1 Ingot", "color": Color("#7c8796"),
+	},
+	&"jeweler": {
+		"name": "Jeweler", "stage": 6, "gold": 280, "cost": {&"bricks": 20, &"iron_ingots": 8},
+		"housing": 0, "comfort": 2.0, "rep": 16, "cycle": 5.0, "in": {&"iron_ingots": 1, &"amber": 1}, "out": {&"tools": 2},
+		"desc": "1 Ingot + 1 Amber -> 2 Tools", "color": Color("#e0a63b"),
+	},
+}
+
+const GOLD_UPGRADES: Array[Dictionary] = [
+	{"id": &"click_power", "name": "Click Power", "base_gold": 15, "mult": 1.85, "max": 12, "desc": "+1 resource per click"},
+	{"id": &"worker_speed", "name": "Worker Speed", "base_gold": 25, "mult": 1.9, "max": 12, "desc": "+20% worker output speed"},
+	{"id": &"ship_capacity", "name": "Ship Cargo", "base_gold": 30, "mult": 1.95, "max": 10, "desc": "+20 ship cargo slots"},
+	{"id": &"ship_speed", "name": "Ship Sails", "base_gold": 35, "mult": 1.9, "max": 8, "desc": "-12% voyage cooldown"},
+	{"id": &"double_drop", "name": "Lucky Harvest", "base_gold": 40, "mult": 2.0, "max": 8, "desc": "+10% chance for 2x yield"},
+	{"id": &"export_value", "name": "Trade Bargain", "base_gold": 50, "mult": 2.1, "max": 10, "desc": "+18% gold sell value"},
+]
+
+const META_PERKS: Array[Dictionary] = [
+	{"id": &"island_size_1", "name": "Island Size I", "cost": 15, "req": [], "desc": "Larger procedural islands (+2 width)"},
+	{"id": &"initial_units_1", "name": "Initial Units I", "cost": 20, "req": [], "desc": "Start every island with +1 Worker"},
+	{"id": &"click_boost_1", "name": "Click Mastery I", "cost": 18, "req": [], "desc": "+1 base click power permanently"},
+	{"id": &"worker_boost_1", "name": "Work Ethic I", "cost": 22, "req": [&"initial_units_1"], "desc": "+25% permanent worker speed"},
+	{"id": &"ship_boost", "name": "Fleet Rigging", "cost": 25, "req": [&"island_size_1"], "desc": "+25 ship cargo & -15% cooldown"},
+	{"id": &"extra_ruins", "name": "Ruin Cartography", "cost": 30, "req": [&"island_size_1"], "desc": "+2 Ancient Ruins on every island"},
+	{"id": &"island_size_2", "name": "Island Size II", "cost": 45, "req": [&"island_size_1"], "desc": "Even bigger islands (+2 width)"},
+	{"id": &"double_challenge", "name": "Twin Decrees", "cost": 55, "req": [&"island_size_2"], "desc": "Equip 2 Challenges per run"},
+	{"id": &"initial_units_2", "name": "Initial Units II", "cost": 70, "req": [&"worker_boost_1", &"island_size_2"], "desc": "Start every island with +2 Workers"},
+	{"id": &"artifact_slot_1", "name": "Relic Pouch I", "cost": 40, "req": [&"extra_ruins"], "desc": "+1 Artifact equip slot"},
+	{"id": &"comfort_mastery", "name": "Royal Comfort", "cost": 45, "req": [&"worker_boost_1"], "desc": "+50% Comfort speed bonus"},
+	{"id": &"click_boost_2", "name": "Click Mastery II", "cost": 50, "req": [&"click_boost_1"], "desc": "+2 more base click power"},
+	{"id": &"market_boost", "name": "Guild Charter", "cost": 60, "req": [&"ship_boost"], "desc": "Markets sell 45% faster"},
+	{"id": &"export_mastery", "name": "Royal Tariff", "cost": 75, "req": [&"market_boost"], "desc": "+30% sell value on all goods"},
+	{"id": &"pearl_amber_value", "name": "Jewel Monopoly", "cost": 80, "req": [&"export_mastery"], "desc": "+50% Amber & Pearl value"},
+	{"id": &"starting_blessing", "name": "Elder Favor", "cost": 65, "req": [&"comfort_mastery"], "desc": "Start each island with 1 Blessing"},
+	{"id": &"artifact_slot_2", "name": "Relic Pouch II", "cost": 95, "req": [&"artifact_slot_1"], "desc": "+1 more Artifact equip slot"},
+	{"id": &"starting_stage", "name": "Royal Charter", "cost": 120, "req": [&"island_size_2", &"export_mastery"], "desc": "Start new islands at Stage 2 (Hamlet)"},
+]
+
+const ARTIFACTS: Array[Dictionary] = [
+	{"id": &"lazy_coin_jar", "name": "Lazy Coin Jar", "rarity": "Common", "desc": "Idle workers earn +3 gold every 5s"},
+	{"id": &"broken_fossil", "name": "Broken Fossil", "rarity": "Common", "desc": "+1 Ancient Ruin per island"},
+	{"id": &"iron_compass", "name": "Iron Compass", "rarity": "Common", "desc": "+25% Ship cargo value"},
+	{"id": &"lucky_dice", "name": "Lucky Dice", "rarity": "Common", "desc": "+20% chance for double yield"},
+	{"id": &"borrowed_sugar", "name": "Borrowed Sugar", "rarity": "Rare", "desc": "Each Hut/Cottage gives +1 extra Housing"},
+	{"id": &"no_trespassing", "name": "No Trespassing", "rarity": "Rare", "desc": "Each Hut/Cottage gives +1.5 Comfort"},
+	{"id": &"gloves_of_midas", "name": "Gloves of Midas", "rarity": "Rare", "desc": "Every manual click grants +2 Gold"},
+	{"id": &"swift_boots", "name": "Swift Boots", "rarity": "Rare", "desc": "+35% Worker speed"},
+	{"id": &"treasure_map", "name": "Treasure Map", "rarity": "Epic", "desc": "Spawns a gold Treasure Chest every 45s"},
+	{"id": &"grand_cookie", "name": "The Grand Cookie", "rarity": "Epic", "desc": "2x manual click power"},
+	{"id": &"ace_card", "name": "Ace Card", "rarity": "Epic", "desc": "Start each island with a free Blessing draft"},
+	{"id": &"golem_heart", "name": "Golem Heart", "rarity": "Legendary", "desc": "Start each island with a 2x-speed Golem worker"},
+]
+
+const BLESSINGS: Array[Dictionary] = [
+	{"id": &"bountiful_harvest", "name": "Bountiful Harvest", "rarity": "Common", "desc": "+30% resource gathering yield"},
+	{"id": &"golden_tide", "name": "Golden Tide", "rarity": "Common", "desc": "+25% gold from Ship & Markets"},
+	{"id": &"swift_hands", "name": "Swift Hands", "rarity": "Common", "desc": "+35% click power"},
+	{"id": &"cozy_village", "name": "Cozy Village", "rarity": "Rare", "desc": "+4 Island Comfort instantly"},
+	{"id": &"merchant_favor", "name": "Merchant's Favor", "rarity": "Rare", "desc": "-30% Ship voyage cooldown"},
+	{"id": &"double_yield", "name": "Midwinter Luck", "rarity": "Rare", "desc": "+25% double-drop chance"},
+	{"id": &"extra_settlers", "name": "Fleet of Settlers", "rarity": "Epic", "desc": "+3 free Workers & +4 Housing"},
+	{"id": &"summon_golem", "name": "Ancient Golem", "rarity": "Legendary", "desc": "Summon a Golem (2x work speed!)"},
+]
+
+const CHALLENGES: Array[Dictionary] = [
+	{"id": &"taskmaster", "name": "Taskmaster", "rep": 35, "desc": "Have 6 workers assigned at once"},
+	{"id": &"five_star_resort", "name": "Five-Star Resort", "rep": 45, "desc": "Reach 10 Island Comfort"},
+	{"id": &"petrified", "name": "Petrified", "rep": 50, "desc": "Dig 3 Fossils in a single run"},
+	{"id": &"idle_god", "name": "Idle God", "rep": 70, "desc": "Reach Village I with 0 manual clicks"},
+	{"id": &"one_man_army", "name": "One-Man Army", "rep": 85, "desc": "Reach Village II with <= 1 hired worker"},
+	{"id": &"kingdom_rush", "name": "Royal Governor", "rep": 120, "desc": "Upgrade the island to Kingdom (Stage 10)"},
+]
+
+
+static func get_stage(stage_num: int) -> Dictionary:
+	var idx: int = clampi(stage_num - 1, 0, STAGES.size() - 1)
+	return STAGES[idx]
+
+
+static func get_meta_perk(perk_id: StringName) -> Dictionary:
+	for p: Dictionary in META_PERKS:
+		if p["id"] == perk_id:
+			return p
+	return {}
+
+
+static func get_artifact(artifact_id: StringName) -> Dictionary:
+	for a: Dictionary in ARTIFACTS:
+		if a["id"] == artifact_id:
+			return a
+	return {}
+
+
+static func get_blessing(blessing_id: StringName) -> Dictionary:
+	for b: Dictionary in BLESSINGS:
+		if b["id"] == blessing_id:
+			return b
+	return {}
+
+
+static func get_challenge(challenge_id: StringName) -> Dictionary:
+	for c: Dictionary in CHALLENGES:
+		if c["id"] == challenge_id:
+			return c
+	return {}
+
+
+static func get_gold_upgrade(upgrade_id: StringName) -> Dictionary:
+	for u: Dictionary in GOLD_UPGRADES:
+		if u["id"] == upgrade_id:
+			return u
+	return {}
+
+
+static func upgrade_cost(upgrade_id: StringName, current_level: int) -> int:
+	var def: Dictionary = get_gold_upgrade(upgrade_id)
+	if def.is_empty():
+		return 999999
+	var base_g: float = def["base_gold"]
+	var mult_g: float = def["mult"]
+	return roundi(base_g * pow(mult_g, float(current_level)))

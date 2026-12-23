@@ -1,0 +1,276 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/machines/stranded/machines/crafting_table_yellow_build.png" id="1_crafting_table_yellow_build"]
+[ext_resource type="Texture2D" path="res://assets/machines/stranded/machines/crafting_table_yellow_idle.png" id="2_crafting_table_yellow_idle"]
+
+[sub_resource type="AtlasTexture" id="build_0"]
+atlas = ExtResource("1_crafting_table_yellow_build")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_1"]
+atlas = ExtResource("1_crafting_table_yellow_build")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_2"]
+atlas = ExtResource("1_crafting_table_yellow_build")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_3"]
+atlas = ExtResource("1_crafting_table_yellow_build")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_4"]
+atlas = ExtResource("1_crafting_table_yellow_build")
+region = Rect2(128, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_5"]
+atlas = ExtResource("1_crafting_table_yellow_build")
+region = Rect2(160, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_6"]
+atlas = ExtResource("1_crafting_table_yellow_build")
+region = Rect2(192, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_7"]
+atlas = ExtResource("1_crafting_table_yellow_build")
+region = Rect2(224, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_8"]
+atlas = ExtResource("1_crafting_table_yellow_build")
+region = Rect2(256, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_9"]
+atlas = ExtResource("1_crafting_table_yellow_build")
+region = Rect2(288, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_10"]
+atlas = ExtResource("1_crafting_table_yellow_build")
+region = Rect2(320, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_0"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_1"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_2"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_3"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_4"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(128, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_5"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(160, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_6"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(192, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_7"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(224, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_8"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(256, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_9"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(288, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_10"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(320, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_11"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(352, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_12"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(384, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_13"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(416, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_14"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(448, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_15"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(480, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_16"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(512, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_17"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(544, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_18"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(576, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_19"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(608, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_20"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(640, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_21"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(672, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_22"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(704, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_23"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(736, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_24"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(768, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_25"]
+atlas = ExtResource("2_crafting_table_yellow_idle")
+region = Rect2(800, 0, 32, 32)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("build_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_7")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_8")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_9")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_10")
+}],
+"loop": false,
+"name": &"build",
+"speed": 16.6667
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("idle_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_7")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_8")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_9")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_10")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_11")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_12")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_13")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_14")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_15")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_16")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_17")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_18")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_19")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_20")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_21")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_22")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_23")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_24")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_25")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 16.6667
+}]

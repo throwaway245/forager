@@ -96,3 +96,18 @@ Character sprites by [SnowHex](https://snowhex.itch.io/pixel-plains), from Pixel
 Tree sprites by [Zed](https://zedpxl.itch.io/). **No licence was found for them**, so get permission or replace them before publishing. See the [asset credits](app/assets/environment/zed_trees/CREDITS.md).
 
 Item sprites by [Saiko Chan](https://twitter.com/SaikoChanArt). **No licence was found for them** either. See the [asset credits](app/assets/items/saiko_tools/CREDITS.md).
+
+Machine and prop sprites by [Penusbmic](https://penusbmic.itch.io/stranded-factory-pack), extracted from `stranded_sprites.zip`. **This is a paid pack**, so check the licence before publishing. See the [machine credits](app/assets/machines/stranded/CREDITS.md) and [prop credits](app/assets/environment/stranded_props/CREDITS.md).
+
+Modular island tiles and blossom tree sprite by **h4rd3r** (from [Pinterest pin 52846995619811345](https://de.pinterest.com/pin/52846995619811345/)). **No licence was found for it**, so get permission or replace it before publishing. See the [island credits](app/assets/environment/h4rd3r_tiles/CREDITS.md).
+
+### Clicky Islands Gameplay Loop
+
+The world includes the complete Clicky Islands incremental city-builder loop alongside movement and axe chopping:
+
+- **Click & Hover-Click Gathering:** Left-click berries, wheat, fish, iron ore, amber, pearl oysters, ancient ruins, or coastal chests (plus optional **Hover: ON** auto-click toggle). Chopping trees with the axe (`Space`) also yields Wood.
+- **Workers & Automation:** Hire villagers (capped by Hut/Cottage housing, boosted by Island Comfort), then **right-click** any resource node or building to assign/unassign an idle worker.
+- **Production Chains & 12 Buildings:** Snap-place `Hut`, `Cottage`, `Lumber Mill`, `Masonry`, `Farm`, `Bakery`, `Brewery`, `Smeltery`, `Jeweler`, `Market` (auto-sell at Stage 4), `Cauldron` (brew blessings at Stage 3), and `Watchtower` (Reputation + discovers Ancient Ruins).
+- **Shipping Boat:** Click the moored wooden ship (or use the **Ship** tab) to load goods and sail for Gold; unlock Markets at Village II to automate sales.
+- **10 Island Stages (`Camp` → `Kingdom`):** Upgrade stage by stage for new buildings, resources, bonuses, and Victory/Endless mode.
+- **Voyage / Meta Progression (`Set Sail`):** Spend permanent **Reputation** on an 18-perk **Meta Tree** (right-click owned leaf perks to refund), crack **Fossils** from Ancient Ruins at the **Researcher's Table** for 12 permanent **Artifacts**, toggle run **Challenges**, and regenerate larger procedural modular islands with autosave + manual Save (`user://clicky_save.json`).
