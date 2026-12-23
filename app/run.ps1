@@ -6,7 +6,7 @@ $ProjectDir = $Root
 
 function Find-Godot {
     if ($env:GODOT_BIN) {
-        if (Test-Path $env:GODOT_BIN) { return $env:GODOT_BIN }
+        if (Test-Path $env:GODOT_BIN) { return (Resolve-Path $env:GODOT_BIN).Path }
         $cmd = Get-Command $env:GODOT_BIN -ErrorAction SilentlyContinue
         if ($cmd) { return $cmd.Source }
     }
@@ -52,17 +52,41 @@ if (-not $Godot) {
 }
 
 # Default to the integrated GPU (set FORAGER_USE_DGPU=1 to use the dedicated GPU).
+# Modern Windows 10/11 + NVIDIA 5xx drivers ignore SHIM_MCCOMPAT for native OpenGL,
+# so we also set UserGpuPreferences (GpuPreference=1;) and default to opengl3_angle
+# (OpenGL over D3D11/DXGI), which strictly honors the Windows GPU preference.
+$regPath = 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences'
 if ($env:FORAGER_USE_DGPU -eq '1') {
     $env:SHIM_MCCOMPAT = '0x800000001'
+    $gpuPref = 'GpuPreference=2;'
     Write-Host 'GPU preference: dedicated (FORAGER_USE_DGPU=1)'
 } else {
     $env:SHIM_MCCOMPAT = '0x800000000'
+    $gpuPref = 'GpuPreference=1;'
     Write-Host 'GPU preference: integrated / iGPU (set FORAGER_USE_DGPU=1 for NVIDIA/dGPU)'
 }
 
+try {
+    if (-not (Test-Path $regPath)) { New-Item -Path $regPath -Force | Out-Null }
+    Set-ItemProperty -Path $regPath -Name $Godot -Value $gpuPref -Type String
+    Write-Host "Windows GPU preference set: $gpuPref for `"$Godot`""
+} catch {
+    Write-Host "[WARN] Could not update Windows GPU preference for `"$Godot`"." -ForegroundColor Yellow
+}
+
+$driverArgs = @()
+if (-not ($args -contains '--rendering-driver')) {
+    if ($env:FORAGER_RENDER_DRIVER) {
+        $driverArgs = @('--rendering-driver', $env:FORAGER_RENDER_DRIVER)
+    } elseif ($env:FORAGER_USE_DGPU -ne '1') {
+        $driverArgs = @('--rendering-driver', 'opengl3_angle')
+    }
+}
+
 Write-Host "Using Godot: $Godot"
+if ($driverArgs.Count -gt 0) { Write-Host "Rendering driver: $($driverArgs -join ' ')" }
 & $Godot --headless --path $ProjectDir --import
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-& $Godot --path $ProjectDir @args
+& $Godot --path $ProjectDir @driverArgs @args
 exit $LASTEXITCODE
