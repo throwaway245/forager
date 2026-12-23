@@ -9,4 +9,7 @@ extends Node
 
 
 func _ready() -> void:
-	screen_host.show_screen(initial_screen)
+	var shown: Node = screen_host.show_screen(initial_screen)
+	var world: WorldScreen = shown as WorldScreen
+	if world != null and FileAccess.file_exists(ClickyState.DEFAULT_SAVE_PATH):
+		world.load_saved_game()

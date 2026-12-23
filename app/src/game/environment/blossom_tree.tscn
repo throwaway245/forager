@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/environment/blossom_tree.gd" id="1_blossom"]
+[ext_resource type="Texture2D" path="res://assets/environment/h4rd3r_tiles/blossom_tree.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="trunk"]
+size = Vector2(22, 10)
+
+[sub_resource type="RectangleShape2D" id="canopy_box"]
+size = Vector2(96, 86)
+
+[node name="BlossomTree" type="StaticBody2D"]
+script = ExtResource("1_blossom")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")
+centered = false
+offset = Vector2(-42, -122)
+
+[node name="Trunk" type="CollisionShape2D" parent="."]
+position = Vector2(0, -4)
+shape = SubResource("trunk")
+
+[node name="Canopy" type="Area2D" parent="."]
+
+[node name="Shape" type="CollisionShape2D" parent="Canopy"]
+position = Vector2(10, -76)
+shape = SubResource("canopy_box")

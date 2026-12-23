@@ -30,6 +30,8 @@ const CANOPIES: Dictionary[Species, Rect2] = {
 	Species.ROUND_BIRCH: Rect2(-30, -114, 58, 74),
 }
 
+signal chopped(tree: WorldTree, damage: int)
+
 @export var species: Species = Species.TALL_BIRCH
 @export var foliage: Foliage = Foliage.GREEN
 ## Chop damage the tree takes before it falls.
@@ -66,6 +68,7 @@ func chop(damage: int, chopper_position: Vector2) -> void:
 		return
 	health -= damage
 	chips.restart()
+	chopped.emit(self, damage)
 	var away: float = 1.0 if chopper_position.x <= global_position.x else -1.0
 	if health > 0:
 		_shake(away)

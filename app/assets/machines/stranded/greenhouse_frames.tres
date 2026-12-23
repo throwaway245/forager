@@ -1,0 +1,115 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/machines/stranded/machines/greenhouse_build.png" id="1_greenhouse_build"]
+[ext_resource type="Texture2D" path="res://assets/machines/stranded/machines/greenhouse_idle.png" id="2_greenhouse_idle"]
+
+[sub_resource type="AtlasTexture" id="build_0"]
+atlas = ExtResource("1_greenhouse_build")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_1"]
+atlas = ExtResource("1_greenhouse_build")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_2"]
+atlas = ExtResource("1_greenhouse_build")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_3"]
+atlas = ExtResource("1_greenhouse_build")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_4"]
+atlas = ExtResource("1_greenhouse_build")
+region = Rect2(128, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_5"]
+atlas = ExtResource("1_greenhouse_build")
+region = Rect2(160, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_6"]
+atlas = ExtResource("1_greenhouse_build")
+region = Rect2(192, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_7"]
+atlas = ExtResource("1_greenhouse_build")
+region = Rect2(224, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_8"]
+atlas = ExtResource("1_greenhouse_build")
+region = Rect2(256, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_9"]
+atlas = ExtResource("1_greenhouse_build")
+region = Rect2(288, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_10"]
+atlas = ExtResource("1_greenhouse_build")
+region = Rect2(320, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_11"]
+atlas = ExtResource("1_greenhouse_build")
+region = Rect2(352, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="build_12"]
+atlas = ExtResource("1_greenhouse_build")
+region = Rect2(384, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="idle_0"]
+atlas = ExtResource("2_greenhouse_idle")
+region = Rect2(0, 0, 32, 32)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("build_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_7")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_8")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_9")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_10")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_11")
+}, {
+"duration": 1.0,
+"texture": SubResource("build_12")
+}],
+"loop": false,
+"name": &"build",
+"speed": 16.6667
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("idle_0")
+}],
+"loop": false,
+"name": &"idle",
+"speed": 16.6667
+}]
