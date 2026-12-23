@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$ProjectDir = Join-Path $Root 'app'
+$ProjectDir = $Root
 
 function Find-Godot {
     if ($env:GODOT_BIN) {
@@ -18,6 +18,7 @@ function Find-Godot {
 
     $dirs = @(
         $Root,
+        (Split-Path -Parent $Root),
         (Join-Path $Root 'tools'),
         'C:\Tools',
         'C:\Godot',
@@ -48,6 +49,15 @@ if (-not $Godot) {
     Write-Host '  https://godotengine.org/download/archive/4.8-stable/'
     Write-Host 'Or set $env:GODOT_BIN to the full path of your Godot executable.'
     exit 1
+}
+
+# Default to the integrated GPU (set FORAGER_USE_DGPU=1 to use the dedicated GPU).
+if ($env:FORAGER_USE_DGPU -eq '1') {
+    $env:SHIM_MCCOMPAT = '0x800000001'
+    Write-Host 'GPU preference: dedicated (FORAGER_USE_DGPU=1)'
+} else {
+    $env:SHIM_MCCOMPAT = '0x800000000'
+    Write-Host 'GPU preference: integrated / iGPU (set FORAGER_USE_DGPU=1 for NVIDIA/dGPU)'
 }
 
 Write-Host "Using Godot: $Godot"
