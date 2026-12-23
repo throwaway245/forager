@@ -58,6 +58,32 @@ func test_reveal_circle_is_idempotent_and_reset_re_shrouds() -> void:
 	assert_false(fog.is_revealed(target))
 
 
+func test_revealed_tiles_outside_vision_become_explored_shroud() -> void:
+	var fog: FogOfWar = _world.fog
+	var far_a := Vector2i(12, 12)
+	var far_b := Vector2i(30, 30)
+	fog.update_vision([Vector3(float(far_a.x), float(far_a.y), 3.0)], false)
+	assert_true(fog.is_revealed(far_a))
+	assert_true(fog.is_visible_tile(far_a))
+	assert_false(fog.is_explored_only(far_a))
+	assert_eq(fog.get_tile_mask_target(far_a), FogOfWar.MASK_VISIBLE)
+
+	# Move the vision source elsewhere: far_a stays revealed but dims to Stage 1 shroud.
+	fog.update_vision([Vector3(float(far_b.x), float(far_b.y), 3.0)], false)
+	assert_true(fog.is_revealed(far_a), "previously seen tile remains revealed")
+	assert_false(fog.is_visible_tile(far_a), "tile left vision so it is no longer live-visible")
+	assert_true(fog.is_explored_only(far_a), "tile should enter second translucent fog stage")
+	assert_eq(fog.get_tile_mask_target(far_a), FogOfWar.MASK_EXPLORED)
+	assert_true(fog.get_explored_only_count() > 0)
+	assert_true(fog.is_visible_tile(far_b))
+
+	# Moving back restores Stage 2 full visibility.
+	fog.update_vision([Vector3(float(far_a.x), float(far_a.y), 3.0)], false)
+	assert_true(fog.is_visible_tile(far_a))
+	assert_false(fog.is_explored_only(far_a))
+	assert_eq(fog.get_tile_mask_target(far_a), FogOfWar.MASK_VISIBLE)
+
+
 func _physics_frames(count: int) -> void:
 	for _frame: int in count:
 		await get_tree().physics_frame

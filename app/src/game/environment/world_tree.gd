@@ -22,6 +22,10 @@ const HIDING_ALPHA: float = 0.45
 const FADE_SECONDS: float = 0.15
 const SHAKE_ANGLE: float = 0.035
 const FALL_SECONDS: float = 0.8
+## Rotate slightly past horizontal (90 deg + ~20 deg) so the crown tips downward.
+const FALL_ANGLE: float = PI / 2.0 + 0.34
+## Gentle horizontal slide outward as the cut trunk clears the stump.
+const FALL_SLIDE_PX: float = 8.0
 const VANISH_SECONDS: float = 0.5
 ## Area in which the player is covered, relative to the origin.
 const CANOPIES: Dictionary[Species, Rect2] = {
@@ -96,10 +100,13 @@ func _fall(away: float) -> void:
 	sprite.rotation = 0.0
 
 	_restart_motion()
-	_motion.tween_property(sprite, ^"rotation", PI / 2.0 * away, FALL_SECONDS) \
+	_motion.set_parallel(true)
+	_motion.tween_property(sprite, ^"rotation", FALL_ANGLE * away, FALL_SECONDS) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_motion.tween_property(sprite, ^"self_modulate:a", 0.0, VANISH_SECONDS).set_delay(0.3)
-	_motion.tween_callback(sprite.hide)
+	_motion.tween_property(sprite, ^"position:x", FALL_SLIDE_PX * away, FALL_SECONDS) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_motion.chain().tween_property(sprite, ^"self_modulate:a", 0.0, VANISH_SECONDS).set_delay(0.3)
+	_motion.chain().tween_callback(sprite.hide)
 
 
 func _restart_motion() -> void:

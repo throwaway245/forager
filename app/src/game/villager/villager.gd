@@ -2,8 +2,8 @@ class_name Villager
 extends Node2D
 ## Autonomous woodcutter villager using the smaller/original player model.
 ## Spawns in front of the starter tent, walks to the nearest standing birch
-## tree, chops it down with an axe, carries the wood back to the tent, and
-## repeats until the island is cleared.
+## tree, harvests wood from it one trip at a time until it falls, carries
+## each load back to the tent, and repeats until the island is cleared.
 
 signal wood_delivered(amount: int)
 
@@ -11,7 +11,7 @@ enum State { IDLE, WALK_TO_TREE, CHOP, RETURN_HOME, DROP_OFF }
 
 const IDLE_ANIMATION: StringName = &"idle"
 const RUN_ANIMATION: StringName = &"run"
-const WOOD_PER_TREE: int = 4
+const WOOD_PER_TRIP: int = 1
 const CHOP_DAMAGE: int = 1
 const DROP_OFF_PAUSE: float = 0.45
 const ARRIVE_DISTANCE: float = 4.0
@@ -29,6 +29,7 @@ var _trees_root: Node2D = null
 var _fog: FogOfWar = null
 var _ground: IslandMap = null
 var _clicky: ClickyState = null
+var _preferred_tree: WorldTree = null
 var _stand_point: Vector2 = Vector2.ZERO
 var _pause_timer: float = 0.0
 var _chop_cooldown: float = 0.0
@@ -63,6 +64,13 @@ func setup(
 	_fog = fog
 	_ground = ground
 	_clicky = clicky
+	target_tree = null
+	_preferred_tree = null
+	carrying_wood = 0
+	if carry_sprite != null:
+		carry_sprite.visible = false
+	if axe != null:
+		axe.visible = true
 	state = State.IDLE
 	_pause_timer = 0.25
 
@@ -101,25 +109,30 @@ func _pick_next_tree() -> void:
 		_pause_timer = 0.5
 		return
 
-	var best_revealed: WorldTree = null
-	var best_revealed_dist: float = INF
-	var best_any: WorldTree = null
-	var best_any_dist: float = INF
+	# Keep harvesting the same standing tree until it finally falls.
+	if _preferred_tree != null and is_instance_valid(_preferred_tree) and not _preferred_tree.is_felled and not _preferred_tree.is_queued_for_deletion():
+		target_tree = _preferred_tree
+	else:
+		_preferred_tree = null
+		var best_revealed: WorldTree = null
+		var best_revealed_dist: float = INF
+		var best_any: WorldTree = null
+		var best_any_dist: float = INF
 
-	for child: Node in _trees_root.get_children():
-		var wt: WorldTree = child as WorldTree
-		if wt == null or wt.is_felled or wt.is_queued_for_deletion():
-			continue
-		var d: float = global_position.distance_squared_to(wt.global_position)
-		if d < best_any_dist:
-			best_any = wt
-			best_any_dist = d
-		if _fog != null and _ground != null:
-			if _fog.is_revealed(_ground.world_to_tile(wt.global_position)) and d < best_revealed_dist:
-				best_revealed = wt
-				best_revealed_dist = d
+		for child: Node in _trees_root.get_children():
+			var wt: WorldTree = child as WorldTree
+			if wt == null or wt.is_felled or wt.is_queued_for_deletion():
+				continue
+			var d: float = global_position.distance_squared_to(wt.global_position)
+			if d < best_any_dist:
+				best_any = wt
+				best_any_dist = d
+			if _fog != null and _ground != null:
+				if _fog.is_revealed(_ground.world_to_tile(wt.global_position)) and d < best_revealed_dist:
+					best_revealed = wt
+					best_revealed_dist = d
 
-	target_tree = best_revealed if best_revealed != null else best_any
+		target_tree = best_revealed if best_revealed != null else best_any
 	if target_tree == null:
 		state = State.IDLE
 		_pause_timer = 1.0
@@ -163,15 +176,16 @@ func _on_axe_struck() -> void:
 	if state != State.CHOP:
 		return
 	if target_tree == null or not is_instance_valid(target_tree) or target_tree.is_felled:
-		_start_returning_with_wood()
+		_preferred_tree = null
+		_pick_next_tree()
 		return
 	target_tree.chop(CHOP_DAMAGE, global_position)
-	if target_tree.is_felled:
-		_start_returning_with_wood()
+	_preferred_tree = null if target_tree.is_felled else target_tree
+	_start_returning_with_wood()
 
 
 func _start_returning_with_wood() -> void:
-	carrying_wood = WOOD_PER_TREE
+	carrying_wood = WOOD_PER_TRIP
 	carry_sprite.visible = true
 	axe.visible = false
 	target_tree = null
