@@ -6,6 +6,8 @@ A Godot 4 game written in typed GDScript with a code-first workflow. You never n
 
 **Controls:** WASD, arrow keys or the left gamepad stick to move. Hold space, the left mouse button or the left gamepad face button (X on Xbox) to chop.
 
+**Mouse:** the tile under the cursor gets a border, and the view leans slightly towards the cursor. Set how far and how fast with `max_lean` and `lean_speed` on the `Camera` node in `app/src/screens/world/world_screen.tscn`.
+
 **Conveyor belts:** select the belts in the hotbar, then click to place one, or hold and drag to lay a line. R turns, right-click or X removes. Q puts one of the selected item on the nearest belt within reach, or on the ground. Belts that end at the tent unload into the inventory; elsewhere the item drops onto the ground, where walking over it picks it up. Placed belts are not saved.
 
 **Player look:** the slightly taller character is the default. To use the original, point `look` in `app/src/game/player/player.tscn` to `res://data/player_looks/original.tres`.

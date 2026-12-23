@@ -83,6 +83,7 @@ const VILLAGER_VISION_RADIUS: float = 4.5
 
 @onready var ground: IslandMap = $Ground
 @onready var player: Player = $Player
+@onready var camera: WorldCamera = $Player/Camera
 @onready var trees: Node2D = $Trees
 @onready var ores: Node2D = $Ores
 @onready var work_stations: Node2D = $WorkStations
@@ -105,6 +106,7 @@ var inventory_hud: InventoryHUD
 var health_bar: HealthBar
 var conveyors: ConveyorNetwork
 var belt_builder: BeltBuilder
+var tile_highlight: TileHighlight
 var resource_nodes_root: Node2D
 var buildings_root: Node2D
 var workers_root: Node2D
@@ -222,6 +224,12 @@ func _ready() -> void:
 	belt_builder.notice.connect(func(text: String) -> void:
 		_spawn_floating_text(player.position + Vector2(0, -34), text, Color("#efeae0"))
 	)
+	tile_highlight = TileHighlight.new()
+	tile_highlight.name = "TileHighlight"
+	add_child(tile_highlight)
+	tile_highlight.setup(ground)
+	camera.is_lean_paused = func() -> bool:
+		return belt_builder.is_laying() or inventory_hud.is_inventory_open()
 	_refresh_vision(false)
 
 
