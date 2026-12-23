@@ -64,14 +64,8 @@ if not defined GODOT (
     exit /b 1
 )
 
-rem Default to the integrated GPU (set FORAGER_USE_DGPU=1 to use the dedicated GPU).
-if "%FORAGER_USE_DGPU%"=="1" (
-    set "SHIM_MCCOMPAT=0x800000001"
-    echo GPU preference: dedicated ^(FORAGER_USE_DGPU=1^)
-) else (
-    set "SHIM_MCCOMPAT=0x800000000"
-    echo GPU preference: integrated / iGPU ^(set FORAGER_USE_DGPU=1 for NVIDIA/dGPU^)
-)
+set "GPU_ARGS=--gpu-index 1"
+echo.%* | findstr /i /c:"--gpu-index" >nul 2>&1 && set "GPU_ARGS="
 
 echo Using Godot: %GODOT%
 echo Importing project assets...
@@ -84,7 +78,7 @@ if errorlevel 1 (
 )
 
 echo Launching Forager...
-"%GODOT%" --path "%PROJECT_DIR%" %*
+"%GODOT%" --path "%PROJECT_DIR%" %GPU_ARGS% %*
 set "EXIT_CODE=%errorlevel%"
 if not "%EXIT_CODE%"=="0" (
     echo.
