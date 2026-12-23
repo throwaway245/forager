@@ -6,6 +6,7 @@ extends Node2D
 ## resource nodes, HUD, and export ship are cleared for now.
 
 const TREE_SCENE: PackedScene = preload("res://src/game/environment/world_tree.tscn")
+const VILLAGER_SCENE: PackedScene = preload("res://src/game/villager/villager.tscn")
 const BIRCH_SPAWN_SEED: int = 4207
 const BIRCH_TARGET_COUNT: int = 38
 const BIRCH_MIN_SPACING: float = 68.0
@@ -30,6 +31,7 @@ var clicky: ClickyState
 var hud: ClickyHUD
 var ship: ClickyShip
 var fog: FogOfWar
+var villager: Villager
 var resource_nodes_root: Node2D
 var buildings_root: Node2D
 var workers_root: Node2D
@@ -87,7 +89,7 @@ func _ready() -> void:
 
 	var center: Vector2 = ground.get_center_world_pos()
 	starter_base.position = center + Vector2(0, -10)
-	player.position = center + Vector2(0, 14)
+	player.position = center + Vector2(18, 16)
 	_populate_birch_trees(BIRCH_SPAWN_SEED)
 
 	fog = FogOfWar.new()
@@ -98,6 +100,18 @@ func _ready() -> void:
 	if fog_enabled:
 		fog.reset(ground.world_to_tile(starter_base.position), START_VISION_RADIUS)
 	_last_player_tile = ground.world_to_tile(player.position)
+
+	villager = VILLAGER_SCENE.instantiate() as Villager
+	villager.name = "StarterVillager"
+	add_child(villager)
+	villager.setup(
+		starter_base.position + Vector2(-18, 16),
+		starter_base.position + Vector2(0, 14),
+		trees,
+		fog,
+		ground,
+		clicky
+	)
 
 
 func _process(_delta: float) -> void:
@@ -225,6 +239,15 @@ func _on_island_regenerated(seed_val: int, size_tier: int) -> void:
 	if fog != null and fog_enabled:
 		fog.reset(ground.world_to_tile(starter_base.position), START_VISION_RADIUS)
 	_last_player_tile = ground.world_to_tile(player.position)
+	if villager != null:
+		villager.setup(
+			starter_base.position + Vector2(-18, 16),
+			starter_base.position + Vector2(0, 14),
+			trees,
+			fog,
+			ground,
+			clicky
+		)
 
 
 func _sync_workers() -> void:

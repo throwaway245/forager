@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/villager/villager.gd" id="1_villager"]
+[ext_resource type="Resource" path="res://data/player_looks/original.tres" id="2_look"]
+[ext_resource type="Script" path="res://src/game/player/held_tool.gd" id="3_tool"]
+[ext_resource type="Resource" path="res://data/items/iron_axe.tres" id="4_axe"]
+
+[node name="Villager" type="Node2D"]
+script = ExtResource("1_villager")
+look = ExtResource("2_look")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+
+[node name="Axe" type="Node2D" parent="."]
+script = ExtResource("3_tool")
+item = ExtResource("4_axe")
+
+[node name="Pivot" type="Node2D" parent="Axe"]
+
+[node name="Sprite" type="Sprite2D" parent="Axe/Pivot"]
+position = Vector2(6, -6)
+rotation = 1.5707964
+flip_h = true
+
+[node name="CarrySprite" type="Sprite2D" parent="."]
+position = Vector2(0, -24)
+scale = Vector2(0.85, 0.85)
+visible = false
