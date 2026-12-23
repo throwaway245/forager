@@ -11,15 +11,18 @@ func before_each() -> void:
 	await _physics_frames(2)
 
 
-func test_world_contains_every_tree_variant_once() -> void:
-	var regions: Array[Rect2] = []
+func test_world_contains_only_valid_birch_trees() -> void:
+	var count: int = 0
 	for child: Node in _world.trees.get_children():
 		var tree: WorldTree = child as WorldTree
 		var sheet: Rect2 = Rect2(Vector2.ZERO, tree.sprite.texture.get_size())
 		assert_true(sheet.encloses(tree.sprite.region_rect), "%s is off the sheet" % tree.name)
-		assert_false(regions.has(tree.sprite.region_rect), "%s is a duplicate" % tree.name)
-		regions.append(tree.sprite.region_rect)
-	assert_eq(regions.size(), WorldTree.Species.size() * WorldTree.Foliage.size())
+		assert_true(
+			tree.species == WorldTree.Species.TALL_BIRCH or tree.species == WorldTree.Species.ROUND_BIRCH,
+			"%s is not a birch tree" % tree.name
+		)
+		count += 1
+	assert_true(count >= 30, "expected at least 30 birch trees, got %d" % count)
 
 
 func test_trunk_blocks_the_player() -> void:
@@ -34,7 +37,7 @@ func test_trunk_blocks_the_player() -> void:
 
 
 func test_tree_fades_only_while_the_player_is_behind_it() -> void:
-	var tree: WorldTree = _get_tree_named("OakGreen")
+	var tree: WorldTree = _get_tree_named("TallBirchGreen")
 	_world.player.position = tree.position + Vector2(0, -30)
 	await _wait_for_fade()
 	assert_true(is_equal_approx(tree.sprite.modulate.a, WorldTree.HIDING_ALPHA), "did not fade")
@@ -44,7 +47,7 @@ func test_tree_fades_only_while_the_player_is_behind_it() -> void:
 
 
 func test_bare_tree_never_fades() -> void:
-	var tree: WorldTree = _get_tree_named("OakBare")
+	var tree: WorldTree = _get_tree_named("TallBirchBare")
 	_world.player.position = tree.position + Vector2(0, -30)
 	await _wait_for_fade()
 	assert_eq(tree.sprite.modulate.a, 1.0)

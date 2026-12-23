@@ -19,34 +19,40 @@ func after_each() -> void:
 func test_island_is_tile_based_and_surrounded_by_water() -> void:
 	assert_eq(_world.ground.island.tile_set.tile_size, Vector2i(16, 16))
 	assert_eq(_world.ground.ocean.tile_set.tile_size, Vector2i(16, 16))
-	assert_true(_world.ground.is_land(Vector2(488, 296)))
-	assert_false(_world.ground.is_land(Vector2(240, 40)))
-	assert_false(_world.ground.is_land(Vector2(720, 40)))
-	assert_false(_world.ground.is_land(Vector2(488, 520)))
-	assert_false(_world.ground.is_land(Vector2(160, 288)))
-	assert_false(_world.ground.is_land(Vector2(820, 288)))
+	assert_true(_world.ground.is_land(_world.ground.get_center_world_pos()))
+	assert_false(_world.ground.is_land(Vector2(64, 32)))
+	assert_false(_world.ground.is_land(Vector2(1280, 32)))
+	assert_false(_world.ground.is_land(Vector2(680, 832)))
+	assert_false(_world.ground.is_land(Vector2(32, 432)))
+	assert_false(_world.ground.is_land(Vector2(1312, 432)))
 
 
-func test_every_tree_machine_and_rock_sits_on_land() -> void:
+func test_island_is_cleared_and_only_birch_trees_sit_on_land() -> void:
+	assert_eq(_world.machines.get_child_count(), 0)
+	assert_eq(_world.rocks.get_child_count(), 0)
+	assert_eq(_world.floor_tiles.get_child_count(), 0)
+	assert_eq(_world.grass_tufts.get_child_count(), 0)
+	assert_eq(_world.blossom_trees.get_child_count(), 0)
+	assert_true(_world.trees.get_child_count() >= 30, "expected a grove of birch trees")
 	for tree: Node in _world.trees.get_children():
-		var node: Node2D = tree as Node2D
-		assert_true(_world.ground.is_land(node.position), "%s is in water" % node.name)
-	for blossom: Node in _world.blossom_trees.get_children():
-		var node: Node2D = blossom as Node2D
-		assert_true(_world.ground.is_land(node.position), "%s is in water" % node.name)
-	for machine: Node in _world.machines.get_children():
-		var node: Node2D = machine as Node2D
-		assert_true(_world.ground.is_land(node.position), "%s is in water" % node.name)
-	for rock: Node in _world.rocks.get_children():
-		var node: Node2D = rock as Node2D
-		assert_true(_world.ground.is_land(node.position), "%s is in water" % node.name)
+		var wt: WorldTree = tree as WorldTree
+		assert_true(wt != null, "%s is not a WorldTree" % tree.name)
+		assert_true(
+			wt.species == WorldTree.Species.TALL_BIRCH or wt.species == WorldTree.Species.ROUND_BIRCH,
+			"%s is not a birch tree" % tree.name
+		)
+		assert_true(_world.ground.is_land(wt.position), "%s is in water" % tree.name)
 
 
 func test_shoreline_tiles_block_player_from_walking_into_water() -> void:
 	var player: Player = _world.player
-	player.position = Vector2(360, 296)
+	var start: Vector2 = _world.ground.get_center_world_pos()
+	var probe: Vector2 = start
+	while _world.ground.is_land(probe + Vector2(-16, 0)):
+		probe.x -= 16.0
+	player.position = probe + Vector2(32, 0)
 	Input.action_press(&"move_left")
-	await _physics_frames(60)
+	await _physics_frames(90)
 	Input.action_release(&"move_left")
 	assert_true(_world.ground.is_land(player.position), "player walked into water at %s" % player.position)
 
