@@ -24,6 +24,7 @@ const PLAYER_VISION_RADIUS: float = 6.5
 @onready var floor_tiles: Node2D = $FloorTiles
 @onready var rocks: Node2D = $Rocks
 @onready var grass_tufts: Node2D = $GrassTufts
+@onready var starter_base: StarterTent = $StarterBase
 
 var clicky: ClickyState
 var hud: ClickyHUD
@@ -84,7 +85,9 @@ func _ready() -> void:
 	hud.voyage_set_sail_requested.connect(func(seed_val: int) -> void: clicky.set_sail_to_new_island(seed_val))
 	hud.save_requested.connect(_on_save_requested)
 
-	player.position = ground.get_center_world_pos()
+	var center: Vector2 = ground.get_center_world_pos()
+	starter_base.position = center + Vector2(0, -10)
+	player.position = center + Vector2(0, 14)
 	_populate_birch_trees(BIRCH_SPAWN_SEED)
 
 	fog = FogOfWar.new()
@@ -93,7 +96,7 @@ func _ready() -> void:
 	fog.setup(IslandMap.MAP_SIZE, IslandMap.TILE_SIZE)
 	fog.visible = fog_enabled
 	if fog_enabled:
-		fog.reset(ground.world_to_tile(player.position), START_VISION_RADIUS)
+		fog.reset(ground.world_to_tile(starter_base.position), START_VISION_RADIUS)
 	_last_player_tile = ground.world_to_tile(player.position)
 
 
@@ -110,8 +113,12 @@ func load_saved_game() -> bool:
 	if not clicky.load_from_disk():
 		return false
 	ground.regenerate(clicky.run_seed, clicky.get_island_size_tier())
-	player.position = ground.get_center_world_pos()
+	var center: Vector2 = ground.get_center_world_pos()
+	starter_base.position = center + Vector2(0, -10)
+	player.position = center + Vector2(0, 14)
 	_populate_birch_trees(clicky.run_seed)
+	if fog != null and fog_enabled:
+		fog.reset(ground.world_to_tile(starter_base.position), START_VISION_RADIUS)
 	return true
 
 
@@ -211,10 +218,12 @@ func _on_tree_chopped(tree: WorldTree, damage: int) -> void:
 
 func _on_island_regenerated(seed_val: int, size_tier: int) -> void:
 	ground.regenerate(seed_val, size_tier)
-	player.position = ground.get_center_world_pos()
+	var center: Vector2 = ground.get_center_world_pos()
+	starter_base.position = center + Vector2(0, -10)
+	player.position = center + Vector2(0, 14)
 	_populate_birch_trees(seed_val)
 	if fog != null and fog_enabled:
-		fog.reset(ground.world_to_tile(player.position), START_VISION_RADIUS)
+		fog.reset(ground.world_to_tile(starter_base.position), START_VISION_RADIUS)
 	_last_player_tile = ground.world_to_tile(player.position)
 
 

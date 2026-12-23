@@ -115,6 +115,7 @@ func _set_key(key: Key, pressed: bool) -> void:
 	event.physical_keycode = key
 	event.pressed = pressed
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func _physics_frames(count: int) -> void:

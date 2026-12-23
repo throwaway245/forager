@@ -33,6 +33,9 @@ func test_island_is_cleared_and_only_birch_trees_sit_on_land() -> void:
 	assert_eq(_world.floor_tiles.get_child_count(), 0)
 	assert_eq(_world.grass_tufts.get_child_count(), 0)
 	assert_eq(_world.blossom_trees.get_child_count(), 0)
+	assert_true(_world.starter_base != null, "expected StarterBase tent")
+	assert_true(_world.ground.is_land(_world.starter_base.position), "starter tent is in water")
+	assert_true(_world.fog.is_revealed(_world.ground.world_to_tile(_world.starter_base.position)))
 	assert_true(_world.trees.get_child_count() >= 30, "expected a grove of birch trees")
 	for tree: Node in _world.trees.get_children():
 		var wt: WorldTree = tree as WorldTree

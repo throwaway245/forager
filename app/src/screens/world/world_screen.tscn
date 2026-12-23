@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://src/screens/world/island_map.gd" id="2_island_map"]
 [ext_resource type="TileSet" path="res://assets/environment/h4rd3r_tiles/terrain_tileset.tres" id="3_tileset"]
 [ext_resource type="PackedScene" path="res://src/game/player/player.tscn" id="4_player"]
+[ext_resource type="PackedScene" path="res://src/game/environment/starter_tent.tscn" id="5_tent"]
 
 [sub_resource type="WorldBoundaryShape2D" id="left"]
 normal = Vector2(1, 0)
@@ -69,8 +70,11 @@ y_sort_enabled = true
 [node name="Trees" type="Node2D" parent="."]
 y_sort_enabled = true
 
+[node name="StarterBase" parent="." instance=ExtResource("5_tent")]
+position = Vector2(680, 428)
+
 [node name="Player" parent="." instance=ExtResource("4_player")]
-position = Vector2(680, 440)
+position = Vector2(680, 452)
 
 [node name="Camera" type="Camera2D" parent="Player"]
 position = Vector2(0, -16)
