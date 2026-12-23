@@ -5,6 +5,9 @@ extends Node2D
 ## remains wired up on `clicky` for later re-enablement, while island props,
 ## resource nodes, HUD, and export ship are cleared for now.
 
+## The player wants to leave for the next island.
+signal voyage_requested
+
 const TREE_SCENE: PackedScene = preload("res://src/game/environment/world_tree.tscn")
 const ORE_SCENE: PackedScene = preload("res://src/game/environment/world_ore.tscn")
 const STATION_SCENE: PackedScene = preload("res://src/game/environment/work_station.tscn")
@@ -58,6 +61,17 @@ const STATION_OFFSETS: Dictionary[WorkStation.Kind, Vector2] = {
 ## Birch trunks stay out of this area around a station, so no treetop covers it.
 const STATION_TREE_CLEARANCE: Rect2 = Rect2(-52, -24, 104, 144)
 const TENT_FOOTPRINT: Rect2 = Rect2(-23, -20, 46, 18)
+## Gatherable materials: one of each in sight of the camp, the rest spread out.
+const DEPOSIT_SEED: int = 2718
+const SCATTERED_DEPOSITS_PER_KIND: int = 3
+const DEPOSIT_SPACING: float = 160.0
+const DEPOSIT_MIN_SPACING: float = 28.0
+const CAMP_DEPOSIT_OFFSETS: Dictionary[StringName, Vector2] = {
+	&"stone": Vector2(-104, -56),
+	&"berries": Vector2(100, -56),
+	&"wood": Vector2(-20, 64),
+}
+const WATCHTOWER_VISION_RADIUS: float = 10.0
 const BUSH_COUNT: int = 10
 ## One bush always grows in sight of the camp, behind the two camp ores.
 const CAMP_BUSH_OFFSET: Vector2 = Vector2(-16, -112)
@@ -106,6 +120,9 @@ var inventory_hud: InventoryHUD
 var health_bar: HealthBar
 var conveyors: ConveyorNetwork
 var belt_builder: BeltBuilder
+var deposits: Node2D
+var town_panel: TownPanel
+var town_builder: TownBuilder
 var tile_highlight: TileHighlight
 var resource_nodes_root: Node2D
 var buildings_root: Node2D
@@ -143,8 +160,10 @@ func _ready() -> void:
 	clicky = ClickyState.new()
 	clicky.name = "ClickyState"
 	add_child(clicky)
+	# There is no way to assign workers in this world yet.
+	clicky.buildings_need_workers = false
 	clicky.floating_text.connect(_spawn_floating_text)
-	clicky.state_changed.connect(_sync_workers)
+	clicky.state_changed.connect(_sync_town)
 	clicky.island_regenerated.connect(_on_island_regenerated)
 
 	_build_ghost = Sprite2D.new()
@@ -162,7 +181,7 @@ func _ready() -> void:
 	hud.build_cancelled.connect(_cancel_build_placement)
 	hud.ship_sail_requested.connect(func() -> void: clicky.launch_ship())
 	hud.ship_fill_requested.connect(func() -> void: clicky.auto_fill_ship())
-	hud.voyage_set_sail_requested.connect(func(seed_val: int) -> void: clicky.set_sail_to_new_island(seed_val))
+	hud.voyage_requested.connect(func() -> void: voyage_requested.emit())
 	hud.save_requested.connect(_on_save_requested)
 
 	conveyors = ConveyorNetwork.new()
@@ -180,6 +199,11 @@ func _ready() -> void:
 	_populate_birch_trees(BIRCH_SPAWN_SEED)
 	_populate_ores(ORE_SPAWN_SEED)
 	_populate_bushes(BUSH_SPAWN_SEED)
+	deposits = Node2D.new()
+	deposits.name = "Deposits"
+	deposits.y_sort_enabled = true
+	add_child(deposits)
+	_populate_deposits(clicky.run_seed + DEPOSIT_SEED)
 
 	cloud_shadows = CloudShadows.new()
 	cloud_shadows.name = "CloudShadows"
@@ -230,6 +254,7 @@ func _ready() -> void:
 	tile_highlight.setup(ground)
 	camera.is_lean_paused = func() -> bool:
 		return belt_builder.is_laying() or inventory_hud.is_inventory_open()
+	_setup_town()
 	_refresh_vision(false)
 
 
@@ -309,25 +334,35 @@ func _refresh_vision(animate: bool) -> void:
 	if villager != null:
 		_last_villager_tile = ground.world_to_tile(villager.position)
 		sources.append(Vector3(float(_last_villager_tile.x), float(_last_villager_tile.y), VILLAGER_VISION_RADIUS))
+	for building: TownBuilding in buildings_root.get_children():
+		if building.kind == &"watchtower":
+			var tile: Vector2i = ground.world_to_tile(building.position)
+			sources.append(Vector3(float(tile.x), float(tile.y), WATCHTOWER_VISION_RADIUS))
 	fog.update_vision(sources, animate)
+
+
+## Resource sites a new island is populated with, for the voyage screen.
+func get_next_island_resources() -> Dictionary[StringName, int]:
+	return {
+		&"trees": BIRCH_TARGET_COUNT,
+		&"stone": SCATTERED_DEPOSITS_PER_KIND + 1,
+		&"berries": SCATTERED_DEPOSITS_PER_KIND + 1,
+		&"copper": SCATTERED_ORES_PER_TYPE + 1,
+		&"iron": SCATTERED_ORES_PER_TYPE + 1,
+	}
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"open_voyage"):
+		get_viewport().set_input_as_handled()
+		town_builder.cancel()
+		voyage_requested.emit()
 
 
 func load_saved_game() -> bool:
 	if not clicky.load_from_disk():
 		return false
-	ground.regenerate(clicky.run_seed, clicky.get_island_size_tier())
-	var center: Vector2 = ground.get_center_world_pos()
-	starter_base.position = center + Vector2(0, -10)
-	player.position = center + Vector2(0, 14)
-	_place_work_stations()
-	_place_camp_belt()
-	_populate_birch_trees(clicky.run_seed)
-	_populate_ores(clicky.run_seed + 5707)
-	_populate_bushes(clicky.run_seed + 8221)
-	_generate_clouds(clicky.run_seed)
-	if fog != null and fog_enabled:
-		fog.reset(ground.world_to_tile(starter_base.position), START_VISION_RADIUS)
-		_refresh_vision(false)
+	_on_island_regenerated(clicky.run_seed, clicky.run_size_tier)
 	return true
 
 
@@ -345,7 +380,7 @@ func _place_camp_belt() -> void:
 ## Whether a belt or an item can lie on this tile.
 func _is_tile_open(tile: Vector2i) -> bool:
 	var center: Vector2 = ground.tile_to_world_center(tile)
-	if not ground.is_land(center) or _is_tent_tile(tile):
+	if not ground.is_land(center) or _is_under_building(center + Vector2(0, IslandMap.TILE_SIZE * 0.5)) or _is_tent_tile(tile):
 		return false
 	var area := Rect2(Vector2(tile * IslandMap.TILE_SIZE), Vector2.ONE * IslandMap.TILE_SIZE)
 	for station: WorkStation in work_stations.get_children():
@@ -416,6 +451,11 @@ func _get_walking_obstacles() -> Array[Rect2]:
 		obstacles.append(Rect2(WorkStation.FOOTPRINT.position + station.position, WorkStation.FOOTPRINT.size))
 	for bush: WorldBush in bushes.get_children():
 		obstacles.append(Rect2(WorldBush.FOOTPRINT.position + bush.position, WorldBush.FOOTPRINT.size))
+	if deposits != null:
+		for deposit: WorldDeposit in deposits.get_children():
+			obstacles.append(Rect2(WorldDeposit.FOOTPRINT.position + deposit.position, WorldDeposit.FOOTPRINT.size))
+	for building: TownBuilding in buildings_root.get_children():
+		obstacles.append(Rect2(TownBuilding.FOOTPRINT.position + building.position, TownBuilding.FOOTPRINT.size))
 	return obstacles
 
 
@@ -722,6 +762,8 @@ func _on_villager_ore_delivered(ore_type: WorldOre.OreType, amount: int) -> void
 
 func _collect_ore(ore_type: WorldOre.OreType, amount: int, text_position: Vector2) -> void:
 	var display_name: String = WorldOre.DISPLAY_NAMES[ore_type]
+	if ore_type == WorldOre.OreType.IRON:
+		clicky.add_resource(&"iron_ore", amount)
 	if inventory != null and amount > 0:
 		inventory.add_item(
 			WorldOre.ITEM_IDS[ore_type],
@@ -735,6 +777,7 @@ func _collect_ore(ore_type: WorldOre.OreType, amount: int, text_position: Vector
 
 
 func _on_island_regenerated(seed_val: int, size_tier: int) -> void:
+	town_builder.cancel()
 	ground.regenerate(seed_val, size_tier)
 	var center: Vector2 = ground.get_center_world_pos()
 	starter_base.position = center + Vector2(0, -10)
@@ -744,6 +787,8 @@ func _on_island_regenerated(seed_val: int, size_tier: int) -> void:
 	_populate_birch_trees(seed_val)
 	_populate_ores(seed_val + 5707)
 	_populate_bushes(seed_val + 8221)
+	_spawn_buildings()
+	_populate_deposits(seed_val + DEPOSIT_SEED)
 	_generate_clouds(seed_val)
 	if fog != null and fog_enabled:
 		fog.reset(ground.world_to_tile(starter_base.position), START_VISION_RADIUS)
@@ -761,8 +806,158 @@ func _on_island_regenerated(seed_val: int, size_tier: int) -> void:
 	_refresh_vision(false)
 
 
-func _sync_workers() -> void:
-	pass
+## Puts a node on the island for every building that has been paid for.
+func _sync_town() -> void:
+	if villager == null or buildings_root.get_child_count() == clicky.buildings.size():
+		return
+	_spawn_buildings()
+	villager.set_obstacles(_get_walking_obstacles())
+	_refresh_vision(true)
+
+
+func _spawn_buildings() -> void:
+	for child: Node in buildings_root.get_children():
+		buildings_root.remove_child(child)
+		child.queue_free()
+	for record: Dictionary in clicky.buildings:
+		var kind: StringName = record["kind"]
+		var id: int = record["id"]
+		var building := TownBuilding.new(kind, id)
+		var x: float = record["pos_x"]
+		var y: float = record["pos_y"]
+		building.position = Vector2(x, y)
+		buildings_root.add_child(building)
+
+
+## Spreads the materials the island's stage has unlocked.
+func _populate_deposits(seed_val: int) -> void:
+	for child: Node in deposits.get_children():
+		deposits.remove_child(child)
+		child.queue_free()
+
+	var tree_positions: Array[Vector2] = []
+	for tree: Node2D in trees.get_children():
+		tree_positions.append(tree.position)
+	var placed: Array[Vector2] = []
+	for solid: Node2D in work_stations.get_children() + ores.get_children():
+		placed.append(solid.position)
+	var candidates: Array[Vector2] = ground.get_interior_land_positions(2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	for i: int in range(candidates.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: Vector2 = candidates[i]
+		candidates[i] = candidates[j]
+		candidates[j] = tmp
+
+	# Every kind gets its spots, locked or not, so that none move when one unlocks.
+	for kind: StringName in WorldDeposit.UNLOCK_STAGES:
+		var spots: Array[Vector2] = []
+		if CAMP_DEPOSIT_OFFSETS.has(kind):
+			var near_camp: Vector2 = _find_camp_ore_position(
+				starter_base.position + CAMP_DEPOSIT_OFFSETS[kind], candidates, placed, tree_positions
+			)
+			spots.append(near_camp)
+			placed.append(near_camp)
+		var scattered: Array[Vector2] = _pick_spread_positions(
+			SCATTERED_DEPOSITS_PER_KIND,
+			candidates.filter(_is_deposit_position_clear.bind(placed, tree_positions)),
+			DEPOSIT_SPACING,
+			DEPOSIT_MIN_SPACING
+		)
+		spots.append_array(scattered)
+		placed.append_array(scattered)
+		if clicky.stage < WorldDeposit.UNLOCK_STAGES[kind]:
+			continue
+		for spot: Vector2 in spots:
+			if _is_under_building(spot):
+				continue
+			var deposit := WorldDeposit.new(kind)
+			deposit.name = "%s_%d" % [String(kind).capitalize(), deposits.get_child_count() + 1]
+			deposit.position = spot
+			deposit.gathered.connect(_on_deposit_gathered)
+			deposits.add_child(deposit)
+
+
+func _is_deposit_position_clear(spot: Vector2, placed: Array[Vector2], tree_positions: Array[Vector2]) -> bool:
+	if spot.distance_to(starter_base.position) < SCATTERED_ORE_MIN_CAMP_DISTANCE:
+		return false
+	if ground.get_pond_rect(2).has_point(spot) or conveyors.has_belt(ground.world_to_tile(spot)):
+		return false
+	for other: Vector2 in placed:
+		if other.distance_to(spot) < DEPOSIT_MIN_SPACING:
+			return false
+	for tree: Vector2 in tree_positions:
+		if tree.distance_to(spot) < 24.0:
+			return false
+	return true
+
+
+func _is_under_building(spot: Vector2) -> bool:
+	for building: TownBuilding in buildings_root.get_children():
+		if building.position.distance_to(spot) < 24.0:
+			return true
+	return false
+
+
+func _on_deposit_gathered(deposit: WorldDeposit) -> void:
+	clicky.manual_gather(deposit.kind, deposit.global_position + Vector2(0, -16))
+
+
+func _on_stage_upgraded(_new_stage: int) -> void:
+	_populate_deposits(clicky.run_seed + DEPOSIT_SEED)
+	villager.set_obstacles(_get_walking_obstacles())
+
+
+## The spot a building near `world_position` would stand on: the bottom of a tile.
+func snap_building(world_position: Vector2) -> Vector2:
+	var tile: Vector2i = ground.world_to_tile(world_position)
+	return ground.tile_to_world_center(tile) + Vector2(0, IslandMap.TILE_SIZE * 0.5)
+
+
+func is_building_spot_free(spot: Vector2) -> bool:
+	var area := Rect2(TownBuilding.FOOTPRINT.position + spot, TownBuilding.FOOTPRINT.size)
+	if fog != null and fog_enabled and not fog.is_revealed(ground.world_to_tile(area.get_center())):
+		return false
+	for corner: Vector2 in [area.position, area.end, Vector2(area.position.x, area.end.y - 1.0), Vector2(area.end.x, area.position.y)]:
+		if not ground.is_land(corner) or conveyors.has_belt(ground.world_to_tile(corner - Vector2(0, 1))):
+			return false
+	if area.intersects(ground.get_pond_rect(1)):
+		return false
+	for solid: Rect2 in _get_walking_obstacles():
+		if area.grow(3.0).intersects(solid):
+			return false
+	for harvest: Node2D in trees.get_children() + ores.get_children():
+		if harvest.position.distance_to(spot) < 24.0:
+			return false
+	for walker: Node2D in [player, villager]:
+		if area.grow(6.0).has_point(walker.position):
+			return false
+	return true
+
+
+func _build(kind: StringName, spot: Vector2) -> bool:
+	return not clicky.place_building(kind, spot).is_empty()
+
+
+func _setup_town() -> void:
+	town_builder = TownBuilder.new()
+	town_builder.name = "TownBuilder"
+	town_builder.snap = snap_building
+	town_builder.is_free = is_building_spot_free
+	town_builder.build = _build
+	add_child(town_builder)
+	town_builder.started.connect(func() -> void:
+		belt_builder.is_suspended = true
+		player.set_tool_enabled(false)
+	)
+	town_builder.finished.connect(func() -> void: belt_builder.is_suspended = false)
+	town_panel = TownPanel.new()
+	town_panel.name = "TownPanel"
+	add_child(town_panel)
+	town_panel.setup(clicky)
+	town_panel.build_requested.connect(town_builder.start)
+	clicky.stage_upgraded.connect(_on_stage_upgraded)
 
 
 func _start_build_placement(kind: StringName) -> void:

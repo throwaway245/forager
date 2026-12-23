@@ -113,6 +113,15 @@ func get_interior_land_positions(margin: int = 1) -> Array[Vector2]:
 	return out
 
 
+## Approximate width and height of the island in tiles.
+static func land_size_for_tier(size_tier: int) -> Vector2i:
+	return _half_extent_for_tier(size_tier) * 2
+
+
+static func _half_extent_for_tier(size_tier: int) -> Vector2i:
+	return Vector2i(mini(28 + size_tier * 2, 34), mini(18 + size_tier, 22))
+
+
 func regenerate(seed_value: int, size_tier: int = 0) -> void:
 	_build_map(seed_value, size_tier)
 
@@ -125,8 +134,9 @@ func _build_map(seed_value: int, size_tier: int) -> void:
 	rng.seed = seed_value
 
 	var land_mask: Dictionary = {}
-	var half_w_base: float = float(mini(28 + size_tier * 2, 34))
-	var half_h_base: float = float(mini(18 + size_tier, 22))
+	var half: Vector2i = _half_extent_for_tier(size_tier)
+	var half_w_base: float = float(half.x)
+	var half_h_base: float = float(half.y)
 	var cx: float = float(MAP_SIZE.x) * 0.5
 	var cy: float = float(MAP_SIZE.y) * 0.5
 	var p1: float = rng.randf_range(0.0, TAU)

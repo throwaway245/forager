@@ -31,15 +31,15 @@ const RESOURCES: Dictionary = {
 
 const STAGES: Array[Dictionary] = [
 	{"id": 1, "name": "Camp", "gold": 0, "cost": {}, "rep": 0, "unlock": "Gathering, Hut, Lumber Mill, Ship"},
-	{"id": 2, "name": "Hamlet", "gold": 40, "cost": {&"wood": 15, &"stone": 10}, "rep": 10, "unlock": "Farm, Bakery, Masonry, Watchtower"},
-	{"id": 3, "name": "Village I", "gold": 110, "cost": {&"planks": 15, &"berries": 20}, "rep": 15, "unlock": "Cottage, Brewery, Cauldron"},
-	{"id": 4, "name": "Village II", "gold": 260, "cost": {&"bricks": 12, &"bread": 10}, "rep": 22, "unlock": "Market (Auto-Sell!), Iron Ore"},
-	{"id": 5, "name": "Town I", "gold": 550, "cost": {&"berry_pie": 10, &"cider": 8}, "rep": 30, "unlock": "Smeltery, Amber"},
-	{"id": 6, "name": "Town II", "gold": 1100, "cost": {&"iron_ingots": 12, &"planks": 35}, "rep": 45, "unlock": "Jeweler & Tools"},
-	{"id": 7, "name": "City I", "gold": 2200, "cost": {&"tools": 10, &"bricks": 25}, "rep": 65, "unlock": "Pearl Oysters & Grand Exports"},
-	{"id": 8, "name": "City II", "gold": 4500, "cost": {&"pearls": 8, &"tools": 16}, "rep": 90, "unlock": "+25% Export Value & Extra Ruin"},
-	{"id": 9, "name": "Capital", "gold": 9000, "cost": {&"amber": 15, &"berry_pie": 25}, "rep": 125, "unlock": "Royal Bonus (+40% All Output)"},
-	{"id": 10, "name": "Kingdom", "gold": 18000, "cost": {&"tools": 25, &"pearls": 18, &"cider": 25}, "rep": 200, "unlock": "Victory! Endless Mode Unlocked"},
+	{"id": 2, "name": "Hamlet", "gold": 40, "cost": {&"wood": 15, &"stone": 10}, "rep": 12, "unlock": "Farm, Bakery, Masonry, Watchtower"},
+	{"id": 3, "name": "Village I", "gold": 110, "cost": {&"planks": 15, &"berries": 20}, "rep": 18, "unlock": "Cottage, Brewery, Cauldron"},
+	{"id": 4, "name": "Village II", "gold": 260, "cost": {&"bricks": 12, &"bread": 10}, "rep": 25, "unlock": "Market (Auto-Sell!), Iron Ore"},
+	{"id": 5, "name": "Town I", "gold": 550, "cost": {&"berry_pie": 10, &"cider": 8}, "rep": 32, "unlock": "Smeltery, Amber"},
+	{"id": 6, "name": "Town II", "gold": 1100, "cost": {&"iron_ingots": 12, &"planks": 35}, "rep": 40, "unlock": "Jeweler & Tools"},
+	{"id": 7, "name": "City I", "gold": 2200, "cost": {&"tools": 10, &"bricks": 25}, "rep": 55, "unlock": "Pearl Oysters & Grand Exports"},
+	{"id": 8, "name": "City II", "gold": 4500, "cost": {&"pearls": 8, &"tools": 16}, "rep": 70, "unlock": "+25% Export Value & Extra Ruin"},
+	{"id": 9, "name": "Capital", "gold": 9000, "cost": {&"amber": 15, &"berry_pie": 25}, "rep": 95, "unlock": "Royal Bonus (+40% All Output)"},
+	{"id": 10, "name": "Kingdom", "gold": 18000, "cost": {&"tools": 25, &"pearls": 18, &"cider": 25}, "rep": 150, "unlock": "Victory! Endless Mode Unlocked"},
 ]
 
 const BUILDING_ORDER: Array[StringName] = [
@@ -50,62 +50,62 @@ const BUILDING_ORDER: Array[StringName] = [
 const BUILDINGS: Dictionary = {
 	&"hut": {
 		"name": "Hut", "stage": 1, "gold": 12, "cost": {&"wood": 8},
-		"housing": 2, "comfort": 1.0, "rep": 2, "cycle": 0.0, "in": {}, "out": {},
+		"housing": 2, "comfort": 1.0, "rep": 3, "cycle": 0.0, "in": {}, "out": {},
 		"desc": "+2 Housing, +1 Comfort", "color": Color("#b88342"),
 	},
 	&"lumber_mill": {
 		"name": "Lumber Mill", "stage": 1, "gold": 20, "cost": {&"wood": 12, &"stone": 4},
-		"housing": 0, "comfort": 0.0, "rep": 3, "cycle": 3.5, "in": {&"wood": 2}, "out": {&"planks": 1},
+		"housing": 0, "comfort": 0.0, "rep": 4, "cycle": 3.5, "in": {&"wood": 2}, "out": {&"planks": 1},
 		"desc": "2 Wood -> 1 Plank", "color": Color("#9c6b36"),
 	},
 	&"masonry": {
 		"name": "Masonry", "stage": 2, "gold": 35, "cost": {&"wood": 10, &"stone": 12},
-		"housing": 0, "comfort": 0.0, "rep": 4, "cycle": 4.0, "in": {&"stone": 2}, "out": {&"bricks": 1},
+		"housing": 0, "comfort": 0.0, "rep": 5, "cycle": 4.0, "in": {&"stone": 2}, "out": {&"bricks": 1},
 		"desc": "2 Stone -> 1 Brick", "color": Color("#8b7f76"),
 	},
 	&"farm": {
 		"name": "Farm", "stage": 2, "gold": 30, "cost": {&"wood": 12, &"berries": 6},
-		"housing": 0, "comfort": 0.5, "rep": 4, "cycle": 3.2, "in": {}, "out": {&"wheat": 2},
+		"housing": 0, "comfort": 0.5, "rep": 3, "cycle": 3.2, "in": {}, "out": {&"wheat": 2},
 		"desc": "Produces 2 Wheat", "color": Color("#e0ba45"),
 	},
 	&"bakery": {
 		"name": "Bakery", "stage": 2, "gold": 50, "cost": {&"planks": 8, &"stone": 10},
-		"housing": 0, "comfort": 1.0, "rep": 5, "cycle": 4.2, "in": {&"wheat": 2, &"berries": 1}, "out": {&"bread": 1, &"berry_pie": 1},
+		"housing": 0, "comfort": 1.0, "rep": 6, "cycle": 4.2, "in": {&"wheat": 2, &"berries": 1}, "out": {&"bread": 1, &"berry_pie": 1},
 		"desc": "2 Wheat + 1 Berry -> Bread & Pie", "color": Color("#d67a5c"),
 	},
 	&"watchtower": {
 		"name": "Watchtower", "stage": 2, "gold": 45, "cost": {&"planks": 10, &"stone": 10},
-		"housing": 0, "comfort": 0.5, "rep": 12, "cycle": 0.0, "in": {}, "out": {},
-		"desc": "+12 Rep & spawns a new Ruin", "color": Color("#6a7d8f"),
+		"housing": 0, "comfort": 0.5, "rep": 10, "cycle": 0.0, "in": {}, "out": {},
+		"desc": "Lifts the fog around it", "color": Color("#6a7d8f"),
 	},
 	&"cottage": {
 		"name": "Cottage", "stage": 3, "gold": 70, "cost": {&"planks": 12, &"bricks": 6},
-		"housing": 4, "comfort": 2.5, "rep": 6, "cycle": 0.0, "in": {}, "out": {},
+		"housing": 4, "comfort": 2.5, "rep": 7, "cycle": 0.0, "in": {}, "out": {},
 		"desc": "+4 Housing, +2.5 Comfort", "color": Color("#c8935b"),
 	},
 	&"brewery": {
 		"name": "Brewery", "stage": 3, "gold": 85, "cost": {&"planks": 14, &"bricks": 6},
-		"housing": 0, "comfort": 1.0, "rep": 7, "cycle": 4.5, "in": {&"berries": 2, &"wheat": 1}, "out": {&"cider": 1},
+		"housing": 0, "comfort": 1.0, "rep": 8, "cycle": 4.5, "in": {&"berries": 2, &"wheat": 1}, "out": {&"cider": 1},
 		"desc": "2 Berries + 1 Wheat -> 1 Cider", "color": Color("#d99834"),
 	},
 	&"cauldron": {
 		"name": "Cauldron", "stage": 3, "gold": 90, "cost": {&"stone": 18, &"berries": 15},
-		"housing": 0, "comfort": 0.0, "rep": 8, "cycle": 0.0, "in": {}, "out": {},
+		"housing": 0, "comfort": 0.0, "rep": 6, "cycle": 0.0, "in": {}, "out": {},
 		"desc": "Brew surplus for 1 of 3 Blessings", "color": Color("#8b5ec4"),
 	},
 	&"market": {
 		"name": "Market", "stage": 4, "gold": 120, "cost": {&"planks": 18, &"bricks": 10},
-		"housing": 0, "comfort": 1.0, "rep": 10, "cycle": 2.5, "in": {}, "out": {},
+		"housing": 0, "comfort": 1.0, "rep": 9, "cycle": 2.5, "in": {}, "out": {},
 		"desc": "Auto-sells chosen resource for Gold", "color": Color("#46a87a"),
 	},
 	&"smeltery": {
 		"name": "Smeltery", "stage": 5, "gold": 180, "cost": {&"bricks": 16, &"iron_ore": 6},
-		"housing": 0, "comfort": 0.0, "rep": 12, "cycle": 4.6, "in": {&"iron_ore": 2}, "out": {&"iron_ingots": 1},
+		"housing": 0, "comfort": 0.0, "rep": 11, "cycle": 4.6, "in": {&"iron_ore": 2}, "out": {&"iron_ingots": 1},
 		"desc": "2 Iron Ore -> 1 Ingot", "color": Color("#7c8796"),
 	},
 	&"jeweler": {
 		"name": "Jeweler", "stage": 6, "gold": 280, "cost": {&"bricks": 20, &"iron_ingots": 8},
-		"housing": 0, "comfort": 2.0, "rep": 16, "cycle": 5.0, "in": {&"iron_ingots": 1, &"amber": 1}, "out": {&"tools": 2},
+		"housing": 0, "comfort": 2.0, "rep": 14, "cycle": 5.0, "in": {&"iron_ingots": 1, &"amber": 1}, "out": {&"tools": 2},
 		"desc": "1 Ingot + 1 Amber -> 2 Tools", "color": Color("#e0a63b"),
 	},
 }
@@ -167,12 +167,12 @@ const BLESSINGS: Array[Dictionary] = [
 ]
 
 const CHALLENGES: Array[Dictionary] = [
-	{"id": &"taskmaster", "name": "Taskmaster", "rep": 35, "desc": "Have 6 workers assigned at once"},
-	{"id": &"five_star_resort", "name": "Five-Star Resort", "rep": 45, "desc": "Reach 10 Island Comfort"},
-	{"id": &"petrified", "name": "Petrified", "rep": 50, "desc": "Dig 3 Fossils in a single run"},
-	{"id": &"idle_god", "name": "Idle God", "rep": 70, "desc": "Reach Village I with 0 manual clicks"},
-	{"id": &"one_man_army", "name": "One-Man Army", "rep": 85, "desc": "Reach Village II with <= 1 hired worker"},
-	{"id": &"kingdom_rush", "name": "Royal Governor", "rep": 120, "desc": "Upgrade the island to Kingdom (Stage 10)"},
+	{"id": &"taskmaster", "name": "Taskmaster", "rep": 30, "desc": "Have 6 workers assigned at once", "available": false},
+	{"id": &"five_star_resort", "name": "Five-Star Resort", "rep": 40, "desc": "Reach 10 Island Comfort"},
+	{"id": &"petrified", "name": "Petrified", "rep": 55, "desc": "Dig 3 Fossils in a single run", "available": false},
+	{"id": &"idle_god", "name": "Idle God", "rep": 65, "desc": "Reach Village I with 0 manual clicks", "available": false},
+	{"id": &"one_man_army", "name": "One-Man Army", "rep": 80, "desc": "Reach Village II with <= 1 hired worker", "available": false},
+	{"id": &"kingdom_rush", "name": "Royal Governor", "rep": 130, "desc": "Upgrade the island to Kingdom (Stage 10)"},
 ]
 
 

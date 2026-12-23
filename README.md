@@ -8,6 +8,10 @@ A Godot 4 game written in typed GDScript with a code-first workflow. You never n
 
 **Mouse:** the tile under the cursor gets a border, and the view leans slightly towards the cursor. Set how far and how fast with `max_lean` and `lean_speed` on the `Camera` node in `app/src/screens/world/world_screen.tscn`.
 
+**Town:** press B (or the Town button) to upgrade the island's stage, construct buildings and ship goods for gold. Stone, driftwood, berries and later iron, amber and pearls are gathered from deposits with the tool button. Click a building's Build button, then click a free spot (right-click or Esc cancels). Stage upgrades, buildings and challenges pay Reputation. Buildings produce by themselves for now, as there is no way to assign workers yet.
+
+**Voyage screen:** press V (or the gamepad's back button) to leave the island for the screen between worlds. Spend Reputation on the perk tree (click to unlock, right-click to refund, drag to move), choose Artifacts and Challenges, then Set Sail to a new island. Tab switches pages and Esc goes back; the island is paused meanwhile. Reputation is earned by growing the island (below).
+
 **Conveyor belts:** select the belts in the hotbar, then click to place one, or hold and drag to lay a line. R turns, right-click or X removes. Q puts one of the selected item on the nearest belt within reach, or on the ground. Belts that end at the tent unload into the inventory; elsewhere the item drops onto the ground, where walking over it picks it up. Placed belts are not saved.
 
 **Player look:** the slightly taller character is the default. To use the original, point `look` in `app/src/game/player/player.tscn` to `res://data/player_looks/original.tres`.
@@ -111,7 +115,6 @@ Add a `test_*.gd` file under `app/tests/unit/` or `app/tests/integration/`. The 
 
 ```gdscript
 extends TestCase
-
 
 func test_addition() -> void:
 	assert_eq(1 + 1, 2)

@@ -12,6 +12,8 @@ static func get_node_texture(kind: StringName) -> ImageTexture:
 		return _cache[key]
 	var tex: ImageTexture
 	match kind:
+		&"wood":
+			tex = _make_driftwood()
 		&"berries":
 			tex = _make_berry_bush()
 		&"wheat":
@@ -320,6 +322,16 @@ static func _blob(img: Image, cx: int, cy: int, rx: int, ry: int, color: Color) 
 			var dy: float = float(py - cy) / float(maxi(1, ry))
 			if dx * dx + dy * dy <= 1.0:
 				img.set_pixel(px, py, color)
+
+
+static func _make_driftwood() -> ImageTexture:
+	var img: Image = Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	for log_origin: Vector2i in [Vector2i(1, 11), Vector2i(3, 7)]:
+		img.fill_rect(Rect2i(log_origin, Vector2i(12, 4)), Color("#8a5b34"))
+		img.fill_rect(Rect2i(log_origin, Vector2i(12, 1)), Color("#a9743f"))
+		img.fill_rect(Rect2i(log_origin + Vector2i(9, 0), Vector2i(3, 4)), Color("#d8ab6c"))
+		img.set_pixelv(log_origin + Vector2i(10, 1), Color("#8a5b34"))
+	return ImageTexture.create_from_image(img)
 
 
 static func _add_outline(tex: ImageTexture) -> ImageTexture:

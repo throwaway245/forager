@@ -132,7 +132,8 @@ func test_meta_tree_buy_and_refund_and_challenge_completion() -> void:
 	_state.extra_comfort_bonus = 12.0
 	_state.step(0.1)
 	assert_true(&"five_star_resort" in _state.completed_challenges)
-	assert_eq(_state.reputation, 95)
+	var reward: int = ClickyCatalog.get_challenge(&"five_star_resort")["rep"]
+	assert_eq(_state.reputation, 50 + reward)
 
 
 func test_save_load_and_set_sail_preserves_meta_resets_run() -> void:
