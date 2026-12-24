@@ -736,9 +736,9 @@ func _refresh() -> void:
 		_prestige_bar_button.text = "Voyage +%d" % pending_rep if pending_rep > 0 else "Voyage (V)"
 	if not is_open():
 		return
-	_stage_title.text = "Base Lv.%d/10: %s" % [_state.stage, stage_name]
+	_stage_title.text = "Base Lv.%d/%d: %s" % [_state.stage, ClickyCatalog.STAGES.size(), stage_name]
 	if _state.stage >= ClickyCatalog.STAGES.size():
-		_stage_next.text = "Kingdom reached! Ascend in Meta tab."
+		_stage_next.text = "Eternal glory reached! Ascend in Meta tab."
 		_stage_cost.text = "Wave %d best · Prestige or Ascend for huge multipliers!" % _state.highest_wave
 		upgrade_button.disabled = true
 	else:

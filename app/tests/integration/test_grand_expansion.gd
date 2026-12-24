@@ -110,7 +110,7 @@ func test_six_towers_target_modes_rally_and_eight_raiders() -> void:
 
 
 func test_gear_tiers_synergies_and_automation_chain() -> void:
-	assert_eq(GrandCatalog.GEAR_TIERS.size(), 6)
+	assert_eq(GrandCatalog.GEAR_TIERS.size(), 8)
 	_state.add_gold(200)
 	_state.add_resource(&"wood", 50)
 	_state.add_resource(&"stone", 50)

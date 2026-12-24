@@ -389,6 +389,8 @@ func get_worker_speed_multiplier() -> float:
 	mult *= (1.0 + _f(GrandCatalog.get_comfort_tier(get_comfort()).get("speed_bonus", 0.0)))
 	if stage >= 9:
 		mult *= 1.40
+	if stage >= 12:
+		mult *= 1.15
 	if has_lore(&"auto_1"):
 		mult *= 1.20
 	if feast_timer > 0.0:
@@ -414,6 +416,10 @@ func get_export_value_multiplier() -> float:
 	if has_blessing(&"golden_tide"):
 		mult *= 1.25
 	if stage >= 8:
+		mult *= 1.25
+	if stage >= 11:
+		mult *= 1.40
+	if stage >= 12:
 		mult *= 1.25
 	if get_current_season() == &"summer":
 		mult *= 1.20
@@ -505,6 +511,10 @@ func get_ruin_spawn_count() -> int:
 	if has_artifact(&"broken_fossil"):
 		count += 1
 	if stage >= 8:
+		count += 1
+	if stage >= 11:
+		count += 1
+	if has_perk(&"grand_surveyor"):
 		count += 1
 	return count
 

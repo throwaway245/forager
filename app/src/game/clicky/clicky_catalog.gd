@@ -43,6 +43,8 @@ const STAGES: Array[Dictionary] = [
 	{"id": 8, "name": "City II", "gold": 4500, "cost": {&"pearls": 8, &"tools": 16}, "rep": 70, "unlock": "+25% Export Value & Extra Ruin"},
 	{"id": 9, "name": "Capital", "gold": 9000, "cost": {&"amber": 15, &"berry_pie": 25}, "rep": 95, "unlock": "Royal Bonus (+40% All Output)"},
 	{"id": 10, "name": "Kingdom", "gold": 18000, "cost": {&"tools": 25, &"pearls": 18, &"cider": 25}, "rep": 150, "unlock": "Victory! Endless Mode Unlocked"},
+	{"id": 11, "name": "Empire", "gold": 32000, "cost": {&"tools": 30, &"mead": 20, &"pearls": 24}, "rep": 220, "unlock": "+40% Export Value, +1 Ruin"},
+	{"id": 12, "name": "Eternal Realm", "gold": 60000, "cost": {&"tools": 50, &"mead": 40, &"pearls": 40}, "rep": 350, "unlock": "Eternal Glory (+25% Exports, +15% Speed)"},
 ]
 
 const MAX_BUILDING_LEVEL: int = 3
