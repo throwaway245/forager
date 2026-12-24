@@ -764,6 +764,8 @@ func _damage_enemy(idx: int, raw_dmg: float, armor_pierce: bool = false) -> void
 				spawned.pos = epos + Vector2(float(s_i * 10 - 5), 0.0)
 				spawned.wp = ewp
 		state.register_hit(false)
+		if e.kind == &"elder_kraken":
+			state.elder_kills += 1
 		state.record_kill(is_boss, g, xp, gems)
 		spawn_burst(epos, Color("#ffe85c") if is_boss else col, 18 if is_boss else 7)
 		floating_text_requested.emit(

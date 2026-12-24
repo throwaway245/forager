@@ -160,4 +160,4 @@ func test_hearth_achievements_unlock_from_counters() -> void:
 	_state.check_achievements()
 	for aid: StringName in [&"x_1", &"x_2", &"x_3", &"x_4", &"x_5", &"x_6", &"x_7", &"x_8"]:
 		assert_true(aid in _state.unlocked_achievements)
-	assert_eq(EndgameCatalog.ACHIEVEMENTS.size(), 44)
+	assert_eq(EndgameCatalog.ACHIEVEMENTS.size(), 46)

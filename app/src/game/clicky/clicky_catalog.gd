@@ -56,7 +56,7 @@ const BUILDING_UPGRADE_COST_MULT: Array[float] = [1.5, 3.0]
 const BUILDING_ORDER: Array[StringName] = [
 	&"hut", &"cottage", &"lumber_mill", &"masonry", &"farm", &"bakery",
 	&"brewery", &"smeltery", &"jeweler", &"market", &"cauldron", &"watchtower",
-	&"apiary", &"meadery", &"windmill", &"smokehouse",
+	&"apiary", &"meadery", &"windmill", &"smokehouse", &"fishing_pier",
 	&"flower_bed", &"park_bench", &"lantern_post", &"banner_pole", &"stone_statue",
 ]
 
@@ -140,6 +140,11 @@ const BUILDINGS: Dictionary = {
 		"name": "Smokehouse", "stage": 4, "gold": 110, "cost": {"planks": 10, "wood": 10},
 		"housing": 0, "comfort": 0.5, "rep": 8, "cycle": 4.5, "in": {"fish": 2, "wood": 1}, "out": {"smoked_fish": 1},
 		"desc": "2 Fish + 1 Wood -> Smoked Fish", "color": Color("#8a5a3c"),
+	},
+	&"fishing_pier": {
+		"name": "Fishing Pier", "stage": 2, "gold": 40, "cost": {"planks": 8, "wood": 8},
+		"housing": 0, "comfort": 0.5, "rep": 5, "cycle": 4.5, "in": {}, "out": {"fish": 2},
+		"desc": "Casts nets: 2 Fish", "color": Color("#5b8a72"),
 	},
 	&"flower_bed": {
 		"name": "Flower Bed", "stage": 2, "gold": 15, "cost": {"berries": 4, "wheat": 2},

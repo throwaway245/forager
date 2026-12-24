@@ -76,6 +76,7 @@ var best_combo: int = 0
 var total_resources_lifetime: int = 0
 var total_kills: int = 0
 var bosses_defeated: int = 0
+var elder_kills: int = 0
 var highest_wave: int = 0
 var contracts_completed: int = 0
 var events_collected: int = 0
@@ -133,6 +134,7 @@ var best_gear_tier: int = 0
 var highest_year: int = 1
 var peak_comfort: float = 0.0
 var lifetime_honey: int = 0
+var lifetime_smoked_fish: int = 0
 var lifetime_mead: int = 0
 var lifetime_decor_placed: int = 0
 var peak_beauty: float = 0.0
@@ -539,6 +541,8 @@ func add_resource(res_id: StringName, amount: int) -> void:
 			lifetime_honey += amount
 		elif res_id == &"mead":
 			lifetime_mead += amount
+		elif res_id == &"smoked_fish":
+			lifetime_smoked_fish += amount
 		discover_resource(res_id)
 		track_contract(&"gather_any", amount)
 	if res_id == &"fossils" and amount > 0:
@@ -2536,6 +2540,8 @@ func check_achievements() -> void:
 			&"x_6": done = lifetime_storms >= 3
 			&"x_7": done = best_worker_level >= 5
 			&"x_8": done = maxi(best_stage, stage) >= 11
+			&"x_9": done = lifetime_smoked_fish >= 25
+			&"x_10": done = elder_kills >= 1
 		if done:
 			unlocked_achievements.append(aid)
 			var gems: int = _i(a.get("gems", 2))
@@ -2768,6 +2774,7 @@ func to_save_dict() -> Dictionary:
 		"peak_comfort": peak_comfort,
 		"lifetime_honey": lifetime_honey,
 		"lifetime_mead": lifetime_mead,
+		"lifetime_smoked_fish": lifetime_smoked_fish,
 		"lifetime_decor_placed": lifetime_decor_placed,
 		"peak_beauty": peak_beauty,
 		"lifetime_trades": lifetime_trades,
@@ -2800,6 +2807,7 @@ func to_save_dict() -> Dictionary:
 		"best_combo": best_combo,
 		"total_kills": total_kills,
 		"bosses_defeated": bosses_defeated,
+		"elder_kills": elder_kills,
 		"highest_wave": highest_wave,
 		"contracts_completed": contracts_completed,
 		"events_collected": events_collected,
@@ -2872,6 +2880,7 @@ func from_save_dict(data: Dictionary) -> void:
 	best_combo = _i(data.get("best_combo", 0))
 	total_kills = _i(data.get("total_kills", 0))
 	bosses_defeated = _i(data.get("bosses_defeated", 0))
+	elder_kills = _i(data.get("elder_kills", 0))
 	highest_wave = _i(data.get("highest_wave", 0))
 	contracts_completed = _i(data.get("contracts_completed", 0))
 	events_collected = _i(data.get("events_collected", 0))
@@ -2939,6 +2948,7 @@ func from_save_dict(data: Dictionary) -> void:
 	peak_comfort = _f(data.get("peak_comfort", 0.0))
 	lifetime_honey = _i(data.get("lifetime_honey", 0))
 	lifetime_mead = _i(data.get("lifetime_mead", 0))
+	lifetime_smoked_fish = _i(data.get("lifetime_smoked_fish", 0))
 	lifetime_decor_placed = _i(data.get("lifetime_decor_placed", 0))
 	peak_beauty = _f(data.get("peak_beauty", 0.0))
 	lifetime_trades = _i(data.get("lifetime_trades", 0))

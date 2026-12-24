@@ -251,6 +251,8 @@ const ACHIEVEMENTS: Array[Dictionary] = [
 	{"id": &"x_6", "cat": "Hearth", "tier": "Bronze", "name": "Storm Rider", "desc": "Weather 3 storms", "gems": 3, "bonus": 0.02},
 	{"id": &"x_7", "cat": "Hearth", "tier": "Gold", "name": "Master Foreman", "desc": "Train a worker to Lv.5", "gems": 10, "bonus": 0.05},
 	{"id": &"x_8", "cat": "Hearth", "tier": "Mythic", "name": "Empire Builder", "desc": "Reach Base Lv.11 Empire", "gems": 20, "bonus": 0.08},
+	{"id": &"x_9", "cat": "Hearth", "tier": "Gold", "name": "Smoke Signal", "desc": "Smoke 25 lifetime Smoked Fish", "gems": 10, "bonus": 0.05},
+	{"id": &"x_10", "cat": "Defense", "tier": "Mythic", "name": "Elder Slayer", "desc": "Defeat the Elder Kraken", "gems": 20, "bonus": 0.08},
 ]
 
 

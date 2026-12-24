@@ -104,6 +104,8 @@ static func get_building_texture(kind: StringName) -> ImageTexture:
 			tex = _make_windmill()
 		&"smokehouse":
 			tex = _make_smokehouse()
+		&"fishing_pier":
+			tex = _make_pier()
 		&"flower_bed":
 			tex = _make_flower_bed()
 		&"park_bench":
@@ -327,6 +329,26 @@ static func _make_smokehouse() -> ImageTexture:
 	_rect(img, 13, 15, 6, 2, Color("#d8b98a"))
 	_rect(img, 5, 18, 6, 2, Color("#c49a68"))
 	_rect(img, 10, 19, 4, 3, Color("#2a1e1a"))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_pier() -> ImageTexture:
+	var img: Image = Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	# Water
+	_rect(img, 0, 19, 24, 5, Color("#2e6d8a"))
+	_rect(img, 0, 19, 24, 1, Color("#4b93b5"))
+	# Deck planks and piles
+	_rect(img, 2, 12, 20, 3, Color("#9c6b36"))
+	_rect(img, 2, 12, 20, 1, Color("#c49a68"))
+	_rect(img, 4, 15, 2, 6, Color("#6d4623"))
+	_rect(img, 11, 15, 2, 6, Color("#6d4623"))
+	_rect(img, 18, 15, 2, 6, Color("#6d4623"))
+	# Lantern post
+	_rect(img, 19, 6, 2, 7, Color("#6d4623"))
+	_rect(img, 18, 3, 4, 3, Color("#ffd54f"))
+	# Crate of the catch
+	_rect(img, 4, 8, 7, 4, Color("#b88342"))
+	_rect(img, 5, 7, 5, 2, Color("#7ec8e3"))
 	return ImageTexture.create_from_image(img)
 
 
