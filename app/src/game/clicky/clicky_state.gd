@@ -1253,7 +1253,7 @@ func auto_fill_ship() -> int:
 	var loaded_total: int = 0
 	# Prefer high-value export goods first!
 	var order: Array[StringName] = [
-		&"mead", &"tools", &"pearls", &"cider", &"berry_pie", &"iron_ingots", &"amber", &"wax", &"honey",
+		&"mead", &"smoked_fish", &"tools", &"pearls", &"cider", &"berry_pie", &"iron_ingots", &"amber", &"wax", &"honey",
 		&"bread", &"bricks", &"flour", &"planks", &"iron_ore", &"fish", &"wheat", &"berries", &"stone", &"wood",
 	]
 	for rid: StringName in order:

@@ -229,6 +229,8 @@ const BUILDING_SYNERGY: Dictionary = {
 	&"cauldron": {"biome": &"autumn", "near": [&"watchtower", &"jeweler"], "bonus": 0.25, "label": "Mystic Spot +25%"},
 	&"apiary": {"biome": &"plains", "near": [&"farm"], "bonus": 0.50, "label": "Near Farm +50% (pollinators!)"},
 	&"meadery": {"biome": &"autumn", "near": [&"brewery", &"apiary"], "bonus": 0.35, "label": "Near Brewery/Apiary +35%"},
+	&"windmill": {"biome": &"plains", "near": [&"farm", &"bakery"], "bonus": 0.30, "label": "Plains / Farm +30%"},
+	&"smokehouse": {"biome": &"plains", "near": [&"market", &"lumber_mill"], "bonus": 0.30, "label": "Near Market +30%"},
 }
 
 # Island Temperaments: two positive mutators rolled deterministically from the

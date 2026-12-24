@@ -130,12 +130,13 @@ const TOWER_PATHS: Dictionary = {
 	},
 }
 
-const WAVE_AFFIX_ORDER: Array[StringName] = [&"swift", &"armored", &"regen", &"giant"]
+const WAVE_AFFIX_ORDER: Array[StringName] = [&"swift", &"armored", &"regen", &"giant", &"phasing"]
 const WAVE_AFFIXES: Dictionary = {
 	&"swift": {"name": "Swift", "desc": "Fast, fragile raiders"},
 	&"armored": {"name": "Armored", "desc": "+20% armor on every raider"},
 	&"regen": {"name": "Regenerating", "desc": "Raiders mend wounds over time"},
 	&"giant": {"name": "Giant", "desc": "Huge, slow, gem-rich raiders"},
+	&"phasing": {"name": "Phasing", "desc": "Ghostly raiders ignore slows"},
 }
 
 const RAIDER_TYPES: Dictionary = {

@@ -100,6 +100,10 @@ static func get_building_texture(kind: StringName) -> ImageTexture:
 			tex = _make_apiary()
 		&"meadery":
 			tex = _make_workshop(Color("#8a5b24"), Color("#d98a2c"), Color("#f2b63c"))
+		&"windmill":
+			tex = _make_windmill()
+		&"smokehouse":
+			tex = _make_smokehouse()
 		&"flower_bed":
 			tex = _make_flower_bed()
 		&"park_bench":
@@ -293,6 +297,36 @@ static func _make_apiary() -> ImageTexture:
 	for fx: int in [3, 10, 17, 24]:
 		img.set_pixel(fx, 22, Color("#d94158"))
 		img.set_pixel(fx, 23, Color("#3d6e3b"))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_windmill() -> ImageTexture:
+	var img: Image = Image.create(24, 28, false, Image.FORMAT_RGBA8)
+	# Sails (cross) and hub
+	_rect(img, 11, 0, 2, 11, Color("#e8d9b0"))
+	_rect(img, 2, 5, 20, 2, Color("#e8d9b0"))
+	_rect(img, 10, 4, 4, 4, Color("#6d4623"))
+	# Tapered stone tower
+	_rect(img, 8, 10, 8, 18, Color("#b8ab90"))
+	_rect(img, 7, 8, 10, 3, Color("#8a5b34"))
+	_rect(img, 11, 22, 3, 6, Color("#4a2f1a"))
+	_rect(img, 10, 14, 4, 3, Color("#e8c85a"))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_smokehouse() -> ImageTexture:
+	var img: Image = Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	_rect(img, 2, 11, 20, 11, Color("#6d4a30"))
+	_rect(img, 1, 8, 22, 4, Color("#4a4238"))
+	# Tall smoking chimney
+	_rect(img, 17, 1, 4, 8, Color("#535f69"))
+	_rect(img, 18, 0, 2, 2, Color("#cfd4d9"))
+	_rect(img, 16, 1, 2, 1, Color("#cfd4d9"))
+	# Hanging fish rows
+	_rect(img, 5, 14, 6, 2, Color("#d8b98a"))
+	_rect(img, 13, 15, 6, 2, Color("#d8b98a"))
+	_rect(img, 5, 18, 6, 2, Color("#c49a68"))
+	_rect(img, 10, 19, 4, 3, Color("#2a1e1a"))
 	return ImageTexture.create_from_image(img)
 
 

@@ -6,7 +6,7 @@ extends RefCounted
 
 const RESOURCE_ORDER: Array[StringName] = [
 	&"wood", &"stone", &"berries", &"wheat", &"fish", &"iron_ore", &"amber", &"pearls", &"honey",
-	&"planks", &"bricks", &"flour", &"wax", &"bread", &"berry_pie", &"cider", &"iron_ingots", &"tools", &"mead", &"fossils",
+	&"planks", &"bricks", &"flour", &"wax", &"bread", &"berry_pie", &"cider", &"iron_ingots", &"tools", &"mead", &"smoked_fish", &"fossils",
 ]
 
 const RESOURCES: Dictionary = {
@@ -29,6 +29,7 @@ const RESOURCES: Dictionary = {
 	&"iron_ingots": {"name": "Ingots", "sell": 14, "layer": "processed", "color": Color("#b6c0cc"), "stage": 5},
 	&"tools": {"name": "Tools", "sell": 32, "layer": "export", "color": Color("#6da2d9"), "stage": 6},
 	&"mead": {"name": "Mead", "sell": 34, "layer": "export", "color": Color("#e8a83c"), "stage": 5},
+	&"smoked_fish": {"name": "Smoked Fish", "sell": 20, "layer": "export", "color": Color("#b0713c"), "stage": 4},
 	&"fossils": {"name": "Fossils", "sell": 0, "layer": "meta", "color": Color("#d7ccb8"), "stage": 1},
 }
 
@@ -55,7 +56,7 @@ const BUILDING_UPGRADE_COST_MULT: Array[float] = [1.5, 3.0]
 const BUILDING_ORDER: Array[StringName] = [
 	&"hut", &"cottage", &"lumber_mill", &"masonry", &"farm", &"bakery",
 	&"brewery", &"smeltery", &"jeweler", &"market", &"cauldron", &"watchtower",
-	&"apiary", &"meadery",
+	&"apiary", &"meadery", &"windmill", &"smokehouse",
 	&"flower_bed", &"park_bench", &"lantern_post", &"banner_pole", &"stone_statue",
 ]
 
@@ -129,6 +130,16 @@ const BUILDINGS: Dictionary = {
 		"name": "Meadery", "stage": 5, "gold": 220, "cost": {"planks": 16, "bricks": 8},
 		"housing": 0, "comfort": 1.0, "rep": 12, "cycle": 5.5, "in": {"honey": 2, "wheat": 1}, "out": {"mead": 1},
 		"desc": "2 Honey + 1 Wheat -> 1 Mead", "color": Color("#d98a2c"),
+	},
+	&"windmill": {
+		"name": "Windmill", "stage": 3, "gold": 90, "cost": {"planks": 12, "stone": 8},
+		"housing": 0, "comfort": 0.5, "rep": 8, "cycle": 4.0, "in": {"wheat": 2}, "out": {"flour": 2},
+		"desc": "2 Wheat -> 2 Flour", "color": Color("#cbb37a"),
+	},
+	&"smokehouse": {
+		"name": "Smokehouse", "stage": 4, "gold": 110, "cost": {"planks": 10, "wood": 10},
+		"housing": 0, "comfort": 0.5, "rep": 8, "cycle": 4.5, "in": {"fish": 2, "wood": 1}, "out": {"smoked_fish": 1},
+		"desc": "2 Fish + 1 Wood -> Smoked Fish", "color": Color("#8a5a3c"),
 	},
 	&"flower_bed": {
 		"name": "Flower Bed", "stage": 2, "gold": 15, "cost": {"berries": 4, "wheat": 2},

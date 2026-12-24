@@ -30,6 +30,7 @@ class EnemyObj:
 	var color: Color = Color.WHITE
 	var radius: float = 5.0
 	var flash: float = 0.0
+	var phasing: bool = false
 
 
 class ProjObj:
@@ -396,6 +397,10 @@ func _spawn_enemy(kind: StringName, hp_scale: float, affix: StringName = &"") ->
 		e.speed = spd_f * 0.80
 		rad_f *= 1.30
 		gem_i += 2
+	elif affix == &"phasing":
+		e.phasing = true
+		e.speed = spd_f * 1.10
+		e.max_hp *= 0.90
 	e.hp = e.max_hp
 	e.splits = spl_i
 	e.gold = g_i
@@ -692,12 +697,12 @@ func _update_projectiles(delta: float) -> void:
 				spawn_burst(pr.target_pos, Color("#ffaa44") if pr.kind == &"cannon" else Color("#ffd75e"), 8)
 				for j: int in range(_enemies.size() - 1, -1, -1):
 					if pr.target_pos.distance_to(_enemies[j].pos) <= pr.splash:
-						if pr.slow_time > 0.0:
+						if pr.slow_time > 0.0 and not _enemies[j].phasing:
 							_enemies[j].slow_time = pr.slow_time
 						_damage_enemy(j, pr.damage)
 			else:
 				if pr.target_idx >= 0 and pr.target_idx < _enemies.size():
-					if pr.slow_time > 0.0:
+					if pr.slow_time > 0.0 and not _enemies[pr.target_idx].phasing:
 						_enemies[pr.target_idx].slow_time = pr.slow_time
 						var rr := RingObj.new()
 						rr.pos = pr.target_pos
@@ -829,7 +834,7 @@ func _draw() -> void:
 			draw_rect(Rect2(ev.pos + Vector2(-2, -12 + bob * 0.6), Vector2(4, 3)), Color("#b88342"))
 
 	for e: EnemyObj in _enemies:
-		var col: Color = Color.WHITE if e.flash > 0.0 else (Color("#78e8ff") if e.slow_time > 0.0 else e.color)
+		var col: Color = Color.WHITE if e.flash > 0.0 else (Color(e.color.r, e.color.g, e.color.b, 0.55) if e.phasing else (Color("#78e8ff") if e.slow_time > 0.0 else e.color))
 		draw_circle(e.pos + Vector2(0, 2), e.radius + 1.0, Color(0, 0, 0, 0.28))
 		draw_circle(e.pos, e.radius, col)
 		draw_arc(e.pos, e.radius, 0.0, TAU, 16, Color("#1e1816"), 1.2)
