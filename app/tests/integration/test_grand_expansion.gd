@@ -101,6 +101,7 @@ func test_six_towers_target_modes_rally_and_eight_raiders() -> void:
 	var tid: int = b["id"]
 	assert_eq(_state.cycle_tower_target_mode(tid), &"strong")
 	assert_eq(_state.cycle_tower_target_mode(tid), &"close")
+	assert_eq(_state.cycle_tower_target_mode(tid), &"last")
 	assert_eq(_state.cycle_tower_target_mode(tid), &"first")
 
 	assert_true(_state.trigger_rally())
