@@ -2614,6 +2614,22 @@ func get_chronicle_metric(metric: StringName) -> int:
 			return events_collected
 		&"monsters":
 			return monsters_slain
+		&"decor_placed":
+			return lifetime_decor_placed
+		&"beauty_peak":
+			return roundi(peak_beauty)
+		&"trades":
+			return lifetime_trades
+		&"honey":
+			return lifetime_honey
+		&"mead":
+			return lifetime_mead
+		&"storms":
+			return lifetime_storms
+		&"weather_rolls":
+			return lifetime_weather_rolls
+		&"worker_level":
+			return best_worker_level
 	return 0
 
 

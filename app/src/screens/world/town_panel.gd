@@ -498,7 +498,7 @@ func _build_panel() -> void:
 	for gid: StringName in EndgameCatalog.GEM_UPGRADE_ORDER:
 		_add_gem_upgrade_row(meta_list, gid)
 
-	# --- CHARTER TAB (Living Charter 30-objective guided campaign!) ---
+	# --- CHARTER TAB (Living Charter 40-objective guided campaign!) ---
 	_chronicle_header_label = UiStyle.label("Living Charter (0/30)", 12, UiStyle.GOLD, true)
 	charter_list.add_child(_chronicle_header_label)
 	var chro_box := Panel.new()

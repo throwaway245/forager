@@ -1,6 +1,6 @@
 class_name ChronicleCatalog
 extends RefCounted
-## The Living Charter: a 30-objective guided campaign that stitches every
+## The Living Charter: a 40-objective guided campaign that stitches every
 ## system together into one long, replayable journey (roughly 50 hours):
 ## gather and build, work the production chains, defend the shore, survive
 ## the Northgard year, reach Kingdom, then chase waves, mastery and realms.
@@ -15,6 +15,7 @@ const CHAPTER_SHORE: StringName = &"guard_shore"
 const CHAPTER_YEAR: StringName = &"northgard_year"
 const CHAPTER_KING: StringName = &"king_and_forge"
 const CHAPTER_ETERNAL: StringName = &"eternal"
+const CHAPTER_HEARTH: StringName = &"hearth_eternal"
 
 const CHAPTER_NAMES: Dictionary = {
 	&"first_law": "Chapter I · First Law",
@@ -23,6 +24,7 @@ const CHAPTER_NAMES: Dictionary = {
 	&"northgard_year": "Chapter IV · The Northgard Year",
 	&"king_and_forge": "Chapter V · King & Forge",
 	&"eternal": "Chapter VI · Eternal",
+	&"hearth_eternal": "Chapter VII · The Eternal Hearth",
 }
 
 ## Metric key -> player-facing description of what is being counted.
@@ -53,6 +55,14 @@ const METRIC_LABELS: Dictionary = {
 	&"combo": "Best harvest combo",
 	&"events": "World events claimed (lifetime)",
 	&"monsters": "Night monsters slain (lifetime)",
+	&"decor_placed": "Decorations placed (lifetime)",
+	&"beauty_peak": "Peak Island Beauty",
+	&"trades": "Caravan trades completed (lifetime)",
+	&"honey": "Honey earned (lifetime)",
+	&"mead": "Mead brewed (lifetime)",
+	&"storms": "Storms weathered (lifetime)",
+	&"weather_rolls": "Weather fronts rolled (lifetime)",
+	&"worker_level": "Best worker skill level",
 }
 
 const OBJECTIVES: Array[Dictionary] = [
@@ -92,6 +102,17 @@ const OBJECTIVES: Array[Dictionary] = [
 	{"id": &"c_mastery_40", "chapter": &"eternal", "name": "Grandmaster", "desc": "Reach Mastery Level 40.", "metric": &"mastery", "target": 40, "reward": {"gold": 5000, "gems": 30}},
 	{"id": &"c_wave_100", "chapter": &"eternal", "name": "Wave Centurion", "desc": "Clear 100 defense waves (lifetime).", "metric": &"waves_cleared", "target": 100, "reward": {"gold": 6000, "gems": 40}},
 	{"id": &"c_realm_5", "chapter": &"eternal", "name": "Eternal Sovereign", "desc": "Ascend to Realm 5 (Gilded Expanse) and keep going — the Charter is yours forever.", "metric": &"realm", "target": 5, "reward": {"gold": 10000, "gems": 60, "rep": 100}},
+	# Chapter VII · The Eternal Hearth — decor, caravans, honey, storms, crew, empire.
+	{"id": &"c_decor_10", "chapter": &"hearth_eternal", "name": "A Pretty Place", "desc": "Place 10 decorations (flower beds, lanterns, statues...) from the Build tab.", "metric": &"decor_placed", "target": 10, "reward": {"gold": 400}},
+	{"id": &"c_beauty_25", "chapter": &"hearth_eternal", "name": "Picture Perfect", "desc": "Reach 25 Island Beauty at once (decorations raise it; tiers boost speed & exports).", "metric": &"beauty_peak", "target": 25, "reward": {"gems": 12}},
+	{"id": &"c_honey_250", "chapter": &"hearth_eternal", "name": "Honey Baron", "desc": "Earn 250 Honey (wild beehives from Base Lv.3, or staff an Apiary).", "metric": &"honey", "target": 250, "reward": {"gold": 800, "lore": 30}},
+	{"id": &"c_trades_15", "chapter": &"hearth_eternal", "name": "Caravan Regular", "desc": "Complete 15 caravan trades in the Town Trade tab.", "metric": &"trades", "target": 15, "reward": {"gold": 900}},
+	{"id": &"c_mead_25", "chapter": &"hearth_eternal", "name": "Mead Master", "desc": "Brew 25 Mead in a Meadery (2 Honey + 1 Wheat each).", "metric": &"mead", "target": 25, "reward": {"gems": 18}},
+	{"id": &"c_storms_5", "chapter": &"hearth_eternal", "name": "Storm Rider", "desc": "Weather 5 storms. Check the season label — rain feeds farms, storms slow workers!", "metric": &"storms", "target": 5, "reward": {"xp": 600}},
+	{"id": &"c_weather_40", "chapter": &"hearth_eternal", "name": "Child of the Skies", "desc": "Experience 40 weather fronts (a new front rolls about every 40 seconds).", "metric": &"weather_rolls", "target": 40, "reward": {"gold": 1200}},
+	{"id": &"c_worker_lv5", "chapter": &"hearth_eternal", "name": "Master Foreman", "desc": "Train any worker to skill Lv.5 (they earn Gather/Craft XP on the job).", "metric": &"worker_level", "target": 5, "reward": {"gems": 25}},
+	{"id": &"c_empire_11", "chapter": &"hearth_eternal", "name": "Empire Builder", "desc": "Raise any island to Base Lv.11 (Empire).", "metric": &"stage_best", "target": 11, "reward": {"gems": 30, "rep": 150}},
+	{"id": &"c_eternal_gear", "chapter": &"hearth_eternal", "name": "Eternal Gear", "desc": "Craft Eternal Gear (tier 7) at the workbench — the Charter's last word.", "metric": &"gear_tier", "target": 7, "reward": {"gold": 8000, "gems": 50, "rep": 100}},
 ]
 
 
