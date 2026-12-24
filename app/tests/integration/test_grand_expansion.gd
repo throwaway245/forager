@@ -77,7 +77,7 @@ func test_clans_lore_tree_and_harvest_drone() -> void:
 
 func test_six_towers_target_modes_rally_and_eight_raiders() -> void:
 	assert_eq(EndgameCatalog.TOWER_ORDER.size(), 7)
-	assert_eq(EndgameCatalog.RAIDER_TYPES.size(), 10)
+	assert_eq(EndgameCatalog.RAIDER_TYPES.size(), 11)
 	var plan12: Array[Dictionary] = EndgameCatalog.wave_enemy_plan(12, 0)
 	var seen_siege: bool = false
 	var seen_regen: bool = false

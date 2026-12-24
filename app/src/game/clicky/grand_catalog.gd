@@ -251,11 +251,12 @@ const TEMPERAMENTS: Dictionary = {
 	&"guild_port": {"name": "Guild Port", "short": "Guild Port", "color": Color("#6fd47c"), "desc": "Markets auto-sell 50% faster"},
 }
 
-const TARGET_MODES: Array[StringName] = [&"first", &"strong", &"close"]
+const TARGET_MODES: Array[StringName] = [&"first", &"strong", &"close", &"last"]
 const TARGET_MODE_LABELS: Dictionary = {
 	&"first": "FIRST",
 	&"strong": "STRONG",
 	&"close": "CLOSE",
+	&"last": "LAST",
 }
 
 

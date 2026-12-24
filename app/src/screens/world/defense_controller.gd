@@ -185,8 +185,18 @@ func get_event_count() -> int:
 func spawn_world_event(forced_kind: StringName = &"") -> Dictionary:
 	var kind: StringName = forced_kind
 	if kind == &"":
+		var season_now: StringName = state.get_current_season() if state != null else &"summer"
 		var roll: float = _rng.randf()
-		if roll < 0.42:
+		if season_now == &"spring":
+			if roll < 0.30:
+				kind = &"meteor"
+			elif roll < 0.54:
+				kind = &"beetle"
+			elif roll < 0.78:
+				kind = &"bloom"
+			else:
+				kind = &"bottle"
+		elif roll < 0.42:
 			kind = &"meteor"
 		elif roll < 0.74:
 			kind = &"beetle"
@@ -202,8 +212,8 @@ func spawn_world_event(forced_kind: StringName = &"") -> Dictionary:
 	ev.life = 16.0 if kind == &"beetle" else 34.0
 	ev.bob = _rng.randf_range(0.0, TAU)
 	_events.append(ev)
-	spawn_burst(pos, Color("#ffe27a") if kind == &"meteor" else Color("#7ef5ff"), 10)
-	var msg: String = "Falling Star landed!" if kind == &"meteor" else ("Golden Beetle spotted!" if kind == &"beetle" else "Treasure Bottle washed up!")
+	spawn_burst(pos, Color("#ffaa44") if kind == &"meteor" else (Color("#ff9ecb") if kind == &"bloom" else Color("#7ef5ff")), 10)
+	var msg: String = "Falling Star landed!" if kind == &"meteor" else ("Golden Beetle spotted!" if kind == &"beetle" else ("Spring Bloom opened!" if kind == &"bloom" else "Treasure Bottle washed up!"))
 	floating_text_requested.emit(pos + Vector2(0, -16), msg, Color("#ffe27a"))
 	return {"kind": kind, "pos": pos}
 
@@ -353,6 +363,12 @@ func _claim_event_index(idx: int) -> void:
 		for _h: int in 4:
 			state.register_hit(false)
 		spawn_burst(pos, Color("#ffe85c"), 18)
+	elif kind == &"bloom":
+		state.add_resource(&"honey", 10 + state.stage)
+		state.add_resource(&"berries", 8 + state.stage * 2)
+		gem_amt = 2
+		xp_amt = 30
+		spawn_burst(pos, Color("#ff9ecb"), 16)
 	else:
 		state.add_resource(&"berries", 8 + state.stage * 2)
 		gem_amt = 2
@@ -642,6 +658,8 @@ func _find_target_enemy(origin: Vector2, max_range: float, mode: StringName) -> 
 				score = e.max_hp * 10.0 + float(e.wp)
 			elif mode == &"close":
 				score = -d
+			elif mode == &"last":
+				score = -float(e.wp) * 1000.0 - d
 			if score > best_score:
 				best_score = score
 				best_idx = i
@@ -824,6 +842,12 @@ func _draw() -> void:
 			draw_circle(ev.pos + Vector2(0, 2), 10.0, Color("#ffaa44", 0.25 + 0.15 * sin(_time * 6.0)))
 			draw_rect(Rect2(ev.pos + Vector2(-7, -9 + bob * 0.4), Vector2(14, 12)), Color("#ffd54f"))
 			draw_rect(Rect2(ev.pos + Vector2(-4, -12 + bob * 0.4), Vector2(8, 5)), Color("#fff5cc"))
+		elif ev.kind == &"bloom":
+			draw_circle(ev.pos, 10.0, Color("#ff9ecb", 0.30 + 0.12 * sin(_time * 5.0)))
+			for fi: int in range(5):
+				var fang: float = float(fi) * TAU / 5.0 + _time * 0.7
+				draw_circle(ev.pos + Vector2(cos(fang) * 5.0, -4.0 + bob * 0.5 + sin(fang) * 3.0), 2.6, Color("#ff77b7") if fi % 2 == 0 else Color("#ffd7ee"))
+			draw_circle(ev.pos + Vector2(0, -4 + bob * 0.5), 2.2, Color("#ffe27a"))
 		elif ev.kind == &"beetle":
 			draw_circle(ev.pos, 8.0, Color("#ffe85c", 0.28))
 			draw_circle(ev.pos + Vector2(0, -2 + bob * 0.5), 5.0, Color("#ffd54f"))

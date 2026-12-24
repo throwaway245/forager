@@ -149,6 +149,7 @@ const RAIDER_TYPES: Dictionary = {
 	&"siege": {"name": "Longboat Ram", "hp": 165.0, "speed": 20.0, "gold": 22, "xp": 22, "gems": 1, "color": Color("#7c4738"), "radius": 8.8, "armor": 0.25, "splits": 2},
 	&"lurker": {"name": "Storm Heron", "hp": 20.0, "speed": 88.0, "gold": 8, "xp": 9, "color": Color("#9fd8e8"), "radius": 4.6},
 	&"golem_hulk": {"name": "Stone Golem", "hp": 260.0, "speed": 16.0, "gold": 30, "xp": 30, "gems": 2, "color": Color("#8b8fa3"), "radius": 9.5, "armor": 0.45},
+	&"elder_kraken": {"name": "Elder Kraken", "hp": 520.0, "speed": 17.0, "gold": 95, "xp": 100, "gems": 8, "color": Color("#6b3fa0"), "radius": 13.0, "armor": 0.15, "splits": 2, "is_boss": true},
 	&"boss": {"name": "Kraken Lord", "hp": 320.0, "speed": 21.0, "gold": 48, "xp": 55, "gems": 3, "color": Color("#c93b6b"), "radius": 10.5, "is_boss": true},
 }
 
@@ -332,7 +333,9 @@ static func wave_enemy_plan(wave: int, realm: int) -> Array[Dictionary]:
 		if wave >= 15 and i % 15 == 14:
 			kind = &"golem_hulk"
 		out.append({"kind": kind, "hp_scale": hp_scale, "affix": affix})
-	if wave % 5 == 0:
+	if wave % 10 == 0:
+		out.append({"kind": &"elder_kraken", "hp_scale": hp_scale * (1.15 + float(wave) * 0.045), "affix": &""})
+	elif wave % 5 == 0:
 		out.append({"kind": &"boss", "hp_scale": hp_scale * (1.1 + float(wave) * 0.04), "affix": &""})
 	return out
 
@@ -355,7 +358,9 @@ static func wave_forecast(wave: int) -> String:
 		tags.append("Hunters")
 	if wave >= 15:
 		tags.append("Golems")
-	if wave % 5 == 0:
+	if wave % 10 == 0:
+		tags.append("ELDER BOSS!")
+	elif wave % 5 == 0:
 		tags.append("BOSS!")
 	var affix_name: String = get_wave_affix_name(wave)
 	if affix_name != "":
