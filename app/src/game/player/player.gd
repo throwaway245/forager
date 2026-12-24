@@ -22,6 +22,7 @@ var _is_tool_enabled: bool = true
 var _chop_target: WorldTree = null
 var _mine_target: WorldOre = null
 var _gather_target: WorldDeposit = null
+var _ruin_target: WorldRuin = null
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var axe: HeldTool = $Axe
@@ -82,12 +83,15 @@ func _start_action(nearest_node: Node2D) -> void:
 	_chop_target = null
 	_mine_target = null
 	_gather_target = null
+	_ruin_target = null
 	if nearest_node is WorldTree:
 		_chop_target = nearest_node as WorldTree
 	elif nearest_node is WorldOre:
 		_mine_target = nearest_node as WorldOre
 	elif nearest_node is WorldDeposit:
 		_gather_target = nearest_node as WorldDeposit
+	elif nearest_node is WorldRuin:
+		_ruin_target = nearest_node as WorldRuin
 	if nearest_node != null:
 		_face(nearest_node.global_position.x - global_position.x)
 	axe.swing()
@@ -103,6 +107,9 @@ func _on_axe_struck() -> void:
 	elif _gather_target != null:
 		_gather_target.gather()
 		_gather_target = null
+	elif _ruin_target != null:
+		_ruin_target.dig()
+		_ruin_target = null
 
 
 ## A click on a button must not also swing the tool. Keys and gamepad still do.
@@ -121,6 +128,8 @@ func _find_nearest_harvestable() -> Node2D:
 			valid = not (body as WorldOre).is_depleted
 		elif body is WorldDeposit or body is WorldChest:
 			valid = true
+		elif body is WorldRuin:
+			valid = not (body as WorldRuin).is_dug
 		if not valid:
 			continue
 		var distance: float = global_position.distance_squared_to(body.global_position)

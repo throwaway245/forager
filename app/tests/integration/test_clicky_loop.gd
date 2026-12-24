@@ -153,12 +153,13 @@ func test_save_load_and_set_sail_preserves_meta_resets_run() -> void:
 	assert_true(_state.has_perk(&"island_size_1"))
 	assert_eq(_state.unopened_fossils, 1)
 
-	# Set sail keeps meta & resets run + regenerates procedural island
+	# Set sail awards pending Prestige Reputation, keeps meta & resets run + regenerates procedural island
 	var rep_before: int = _state.reputation
+	var expected_prestige: int = _state.get_pending_prestige_points()
 	_state.set_sail_to_new_island(99887)
 	assert_eq(_state.gold, 0)
 	assert_eq(_state.get_resource(&"wood"), 0)
-	assert_eq(_state.reputation, rep_before)
+	assert_eq(_state.reputation, rep_before + expected_prestige)
 	assert_true(_state.has_perk(&"island_size_1"))
 	assert_eq(_state.unopened_fossils, 1)
 	assert_eq(_state.run_seed, 99887)

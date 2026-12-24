@@ -120,13 +120,13 @@ const GOLD_UPGRADES: Array[Dictionary] = [
 ]
 
 const META_PERKS: Array[Dictionary] = [
-	{"id": &"island_size_1", "name": "Island Size I", "cost": 15, "req": [], "desc": "Larger procedural islands (+2 width)"},
+	{"id": &"island_size_1", "name": "Island Size I", "cost": 15, "req": [], "desc": "Larger procedural islands (+20x12 tiles)"},
 	{"id": &"initial_units_1", "name": "Initial Units I", "cost": 20, "req": [], "desc": "Start every island with +1 Worker"},
 	{"id": &"click_boost_1", "name": "Click Mastery I", "cost": 18, "req": [], "desc": "+1 base click power permanently"},
 	{"id": &"worker_boost_1", "name": "Work Ethic I", "cost": 22, "req": [&"initial_units_1"], "desc": "+25% permanent worker speed"},
 	{"id": &"ship_boost", "name": "Fleet Rigging", "cost": 25, "req": [&"island_size_1"], "desc": "+25 ship cargo & -15% cooldown"},
 	{"id": &"extra_ruins", "name": "Ruin Cartography", "cost": 30, "req": [&"island_size_1"], "desc": "+2 Ancient Ruins on every island"},
-	{"id": &"island_size_2", "name": "Island Size II", "cost": 45, "req": [&"island_size_1"], "desc": "Even bigger islands (+2 width)"},
+	{"id": &"island_size_2", "name": "Island Size II", "cost": 45, "req": [&"island_size_1"], "desc": "Even bigger islands (+20x12 tiles)"},
 	{"id": &"double_challenge", "name": "Twin Decrees", "cost": 55, "req": [&"island_size_2"], "desc": "Equip 2 Challenges per run"},
 	{"id": &"initial_units_2", "name": "Initial Units II", "cost": 70, "req": [&"worker_boost_1", &"island_size_2"], "desc": "Start every island with +2 Workers"},
 	{"id": &"artifact_slot_1", "name": "Relic Pouch I", "cost": 40, "req": [&"extra_ruins"], "desc": "+1 Artifact equip slot"},
@@ -167,13 +167,35 @@ const BLESSINGS: Array[Dictionary] = [
 ]
 
 const CHALLENGES: Array[Dictionary] = [
-	{"id": &"taskmaster", "name": "Taskmaster", "rep": 30, "desc": "Have 6 workers assigned at once", "available": false},
-	{"id": &"five_star_resort", "name": "Five-Star Resort", "rep": 40, "desc": "Reach 10 Island Comfort"},
-	{"id": &"petrified", "name": "Petrified", "rep": 55, "desc": "Dig 3 Fossils in a single run", "available": false},
-	{"id": &"idle_god", "name": "Idle God", "rep": 65, "desc": "Reach Village I with 0 manual clicks", "available": false},
-	{"id": &"one_man_army", "name": "One-Man Army", "rep": 80, "desc": "Reach Village II with <= 1 hired worker", "available": false},
-	{"id": &"kingdom_rush", "name": "Royal Governor", "rep": 130, "desc": "Upgrade the island to Kingdom (Stage 10)"},
+	{"id": &"taskmaster", "name": "Taskmaster", "rep": 30, "desc": "Have 6 workers on your island", "available": true},
+	{"id": &"five_star_resort", "name": "Five-Star Resort", "rep": 40, "desc": "Reach 10 Island Comfort", "available": true},
+	{"id": &"petrified", "name": "Petrified", "rep": 55, "desc": "Dig 3 Fossils in a single run", "available": true},
+	{"id": &"idle_god", "name": "Idle God", "rep": 65, "desc": "Reach Village I with 0 manual clicks", "available": true},
+	{"id": &"one_man_army", "name": "One-Man Army", "rep": 80, "desc": "Reach Village II with <= 1 hired worker", "available": true},
+	{"id": &"kingdom_rush", "name": "Royal Governor", "rep": 130, "desc": "Upgrade the island to Kingdom (Stage 10)", "available": true},
 ]
+
+const BIOME_ORDER: Array[StringName] = [&"autumn", &"plains", &"rock"]
+const BIOMES: Dictionary = {
+	&"autumn": {"name": "Autumn Meadow", "color": Color("#c38332")},
+	&"plains": {"name": "Plains", "color": Color("#6fa850")},
+	&"rock": {"name": "Rocky Cliffs", "color": Color("#a7a6ae")},
+}
+
+const ISLAND_PREFIXES: Array[String] = [
+	"Sunlit", "Emerald", "Amber", "Windy", "Mistral", "Golden", "Whispering", "Driftwood",
+	"Mossy", "Coral", "Harbor", "Cedar", "Clover", "Silver", "Verdant", "Quiet",
+]
+const ISLAND_SUFFIXES: Array[String] = [
+	"Meadow", "Haven", "Cove", "Reach", "Isle", "Atoll", "Hollow", "Key",
+	"Point", "Landing", "Basin", "Grove", "Ridge", "Bay", "Shore", "Arch",
+]
+
+
+static func generate_island_name(seed_val: int) -> String:
+	var p: int = absi(seed_val * 31 + 17) % ISLAND_PREFIXES.size()
+	var s: int = absi(seed_val * 13 + 7) % ISLAND_SUFFIXES.size()
+	return "%s %s" % [ISLAND_PREFIXES[p], ISLAND_SUFFIXES[s]]
 
 
 static func get_stage(stage_num: int) -> Dictionary:

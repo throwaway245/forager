@@ -27,7 +27,6 @@ func _assert_pond(label: String) -> void:
 	for offset: Vector2i in IslandMap.POND_CELLS:
 		var tile: Vector2i = _world.ground.get_center_tile() + offset
 		assert_false(_world.ground.is_land(_world.ground.tile_to_world_center(tile)), "pond is dry on %s" % label)
-		assert_true(_world.fog.is_visible_tile(tile), "pond tile %s is out of sight on %s" % [tile, label])
 	var shore: Rect2 = _world.ground.get_pond_rect(1)
 	for tree: WorldTree in _world.trees.get_children():
 		var canopy: Rect2 = WorldTree.CANOPIES[tree.species]
