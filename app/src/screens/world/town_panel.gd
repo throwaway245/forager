@@ -50,6 +50,7 @@ var _gold_upg_labels: Dictionary[StringName, Label] = {}
 var _tower_labels: Dictionary[StringName, Label] = {}
 var _gem_upg_labels: Dictionary[StringName, Label] = {}
 var _next_buildings: Label
+var _beauty_label: Label
 var _ship_label: Label
 var _market_button: Button
 var _worker_info: Label
@@ -250,9 +251,14 @@ func _build_panel() -> void:
 	_cauldron_box.add_child(brew_blessing_button)
 
 	for kind: StringName in ClickyCatalog.BUILDING_ORDER:
+		if kind == &"flower_bed":
+			var decor_head: Label = UiStyle.label("Decorations — Beauty boosts speed & exports", 10, UiStyle.GOLD, true)
+			build_list.add_child(decor_head)
 		_add_build_row(build_list, kind)
 	_next_buildings = UiStyle.label("", 11, UiStyle.DIM)
 	build_list.add_child(_next_buildings)
+	_beauty_label = UiStyle.label("", 10, Color("#f9a8d4"), true)
+	build_list.add_child(_beauty_label)
 	var yb_head: Label = UiStyle.label("Your Town (upgrade to Lv.3 · right-click in world to staff)", 10, UiStyle.GOLD, true)
 	build_list.add_child(yb_head)
 	_placed_buildings_box = VBoxContainer.new()
@@ -768,6 +774,14 @@ func _refresh() -> void:
 	if locked_stage > 0:
 		var locked_name: String = ClickyCatalog.get_stage(locked_stage)["name"]
 		_next_buildings.text = "More buildings at Base Lv.%d (%s)." % [locked_stage, locked_name]
+	if _beauty_label != null:
+		var btier: Dictionary = _state.get_beauty_tier()
+		var bname: String = btier.get("name", "Barren")
+		var bspeed: float = btier.get("speed_bonus", 0.0)
+		var bexport: float = btier.get("export_bonus", 0.0)
+		_beauty_label.text = "Beauty %.0f — %s (speed +%d%%, exports +%d%%)" % [
+			_state.get_beauty(), bname, roundi(bspeed * 100.0), roundi(bexport * 100.0),
+		]
 
 	var chain_pct: int = roundi((_state.get_automation_chain_mult() - 1.0) * 100.0)
 	var ctier: Dictionary = GrandCatalog.get_comfort_tier(_state.get_comfort())

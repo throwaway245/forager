@@ -127,6 +127,8 @@ var highest_year: int = 1
 var peak_comfort: float = 0.0
 var lifetime_honey: int = 0
 var lifetime_mead: int = 0
+var lifetime_decor_placed: int = 0
+var peak_beauty: float = 0.0
 
 # === Active island run state ===
 ## Matches the island a new game starts on, so that a save brings back the same one.
@@ -191,6 +193,7 @@ func _process(delta: float) -> void:
 func step(delta: float) -> void:
 	run_time_seconds += delta
 	peak_comfort = maxf(peak_comfort, get_comfort())
+	peak_beauty = maxf(peak_beauty, get_beauty())
 	if combo_timer > 0.0:
 		combo_timer = maxf(0.0, combo_timer - delta)
 		if combo_timer <= 0.0 and combo_count > 0:
@@ -369,6 +372,8 @@ func get_worker_speed_multiplier() -> float:
 	if get_current_season() == &"winter" and not winter_warm and not has_lore(&"eco_2"):
 		mult *= 0.72
 	mult *= get_automation_chain_mult()
+	var beauty_speed: float = _f(GrandCatalog.get_beauty_tier(get_beauty()).get("speed_bonus", 0.0))
+	mult *= (1.0 + beauty_speed)
 	return mult
 
 
@@ -390,6 +395,8 @@ func get_export_value_multiplier() -> float:
 		mult *= 1.75
 	if has_temperament(&"golden_shoals"):
 		mult *= 1.35
+	var beauty_export: float = _f(GrandCatalog.get_beauty_tier(get_beauty()).get("export_bonus", 0.0))
+	mult *= (1.0 + beauty_export)
 	return mult
 
 
@@ -444,6 +451,21 @@ func get_comfort() -> float:
 	if clan == &"stag":
 		total *= 1.25
 	return total
+
+
+## Sum of decoration beauty on this island (Lv.3 decor counts double).
+func get_beauty() -> float:
+	var total: float = 0.0
+	for bld: Dictionary in buildings:
+		var def: Dictionary = ClickyCatalog.BUILDINGS[bld["kind"]]
+		var b: float = _f(def.get("beauty", 0.0))
+		if b > 0.0:
+			total += b * (1.0 + 0.5 * float(get_building_level(bld) - 1))
+	return total
+
+
+func get_beauty_tier() -> Dictionary:
+	return GrandCatalog.get_beauty_tier(get_beauty())
 
 
 func get_ruin_spawn_count() -> int:
@@ -741,6 +763,9 @@ func place_building(kind: StringName, world_pos: Vector2) -> Dictionary:
 	_next_entity_id += 1
 	buildings.append(rec)
 	lifetime_buildings_placed += 1
+	var is_decor: bool = ClickyCatalog.is_decor(kind)
+	if is_decor:
+		lifetime_decor_placed += 1
 	if auto_assign_workers and _f(def.get("cycle", 0.0)) > 0.0:
 		for w: Dictionary in workers:
 			if _s(w["target_kind"]) == "":
@@ -750,7 +775,8 @@ func place_building(kind: StringName, world_pos: Vector2) -> Dictionary:
 	discover_building(kind)
 	track_contract(&"build_any", 1)
 	add_xp(18)
-	add_lore(3)
+	if not is_decor:
+		add_lore(3)
 	var syn: Dictionary = get_building_adjacency_bonus(kind, world_pos)
 	var syn_bonus: float = _f(syn.get("bonus", 0.0))
 	if syn_bonus > 0.0:
@@ -2349,6 +2375,8 @@ func to_save_dict() -> Dictionary:
 		"peak_comfort": peak_comfort,
 		"lifetime_honey": lifetime_honey,
 		"lifetime_mead": lifetime_mead,
+		"lifetime_decor_placed": lifetime_decor_placed,
+		"peak_beauty": peak_beauty,
 		"reputation": reputation,
 		"unlocked_perks": _to_str_array(unlocked_perks),
 		"unopened_fossils": unopened_fossils,
@@ -2509,6 +2537,8 @@ func from_save_dict(data: Dictionary) -> void:
 	peak_comfort = _f(data.get("peak_comfort", 0.0))
 	lifetime_honey = _i(data.get("lifetime_honey", 0))
 	lifetime_mead = _i(data.get("lifetime_mead", 0))
+	lifetime_decor_placed = _i(data.get("lifetime_decor_placed", 0))
+	peak_beauty = _f(data.get("peak_beauty", 0.0))
 	_next_tower_id = maxi(1, _i(data.get("next_tower_id", 1)))
 	current_wave = _i(data.get("current_wave", 0))
 	auto_wave = data.get("auto_wave", false) == true

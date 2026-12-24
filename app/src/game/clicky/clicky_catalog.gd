@@ -54,6 +54,7 @@ const BUILDING_ORDER: Array[StringName] = [
 	&"hut", &"cottage", &"lumber_mill", &"masonry", &"farm", &"bakery",
 	&"brewery", &"smeltery", &"jeweler", &"market", &"cauldron", &"watchtower",
 	&"apiary", &"meadery",
+	&"flower_bed", &"park_bench", &"lantern_post", &"banner_pole", &"stone_statue",
 ]
 
 const BUILDINGS: Dictionary = {
@@ -126,6 +127,31 @@ const BUILDINGS: Dictionary = {
 		"name": "Meadery", "stage": 5, "gold": 220, "cost": {"planks": 16, "bricks": 8},
 		"housing": 0, "comfort": 1.0, "rep": 12, "cycle": 5.5, "in": {"honey": 2, "wheat": 1}, "out": {"mead": 1},
 		"desc": "2 Honey + 1 Wheat -> 1 Mead", "color": Color("#d98a2c"),
+	},
+	&"flower_bed": {
+		"name": "Flower Bed", "stage": 2, "gold": 15, "cost": {"berries": 4, "wheat": 2},
+		"housing": 0, "comfort": 0.8, "rep": 1, "cycle": 0.0, "in": {}, "out": {},
+		"desc": "Decor: +0.8 Comfort, +3 Beauty", "color": Color("#e05a8a"), "decor": true, "beauty": 3.0,
+	},
+	&"park_bench": {
+		"name": "Park Bench", "stage": 2, "gold": 20, "cost": {"planks": 6, "stone": 2},
+		"housing": 0, "comfort": 1.2, "rep": 1, "cycle": 0.0, "in": {}, "out": {},
+		"desc": "Decor: +1.2 Comfort, +3 Beauty", "color": Color("#9c6b36"), "decor": true, "beauty": 3.0,
+	},
+	&"lantern_post": {
+		"name": "Lantern Post", "stage": 3, "gold": 25, "cost": {"wax": 2, "wood": 3},
+		"housing": 0, "comfort": 0.6, "rep": 2, "cycle": 0.0, "in": {}, "out": {},
+		"desc": "Decor: +0.6 Comfort, +4 Beauty", "color": Color("#f5c95c"), "decor": true, "beauty": 4.0,
+	},
+	&"banner_pole": {
+		"name": "Banner Pole", "stage": 4, "gold": 60, "cost": {"planks": 8, "berries": 6},
+		"housing": 0, "comfort": 0.5, "rep": 2, "cycle": 0.0, "in": {}, "out": {},
+		"desc": "Decor: +0.5 Comfort, +5 Beauty", "color": Color("#c94f4f"), "decor": true, "beauty": 5.0,
+	},
+	&"stone_statue": {
+		"name": "Stone Statue", "stage": 5, "gold": 90, "cost": {"stone": 14, "bricks": 4},
+		"housing": 0, "comfort": 1.0, "rep": 3, "cycle": 0.0, "in": {}, "out": {},
+		"desc": "Decor: +1 Comfort, +7 Beauty", "color": Color("#a8a29e"), "decor": true, "beauty": 7.0,
 	},
 }
 
@@ -268,6 +294,12 @@ static func upgrade_cost(upgrade_id: StringName, current_level: int) -> int:
 
 static func get_building_level_speed_mult(level: int) -> float:
 	return 1.0 + 0.6 * float(clampi(level, 1, MAX_BUILDING_LEVEL) - 1)
+
+
+static func is_decor(kind: StringName) -> bool:
+	var def: Dictionary = BUILDINGS.get(kind, {})
+	var flag: bool = def.get("decor", false)
+	return flag
 
 
 static func get_building_upgrade_cost(kind: StringName, current_level: int) -> Dictionary:

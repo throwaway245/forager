@@ -132,6 +132,15 @@ const COMFORT_TIERS: Array[Dictionary] = [
 	{"min": 30.0, "name": "Mythic", "lore_per_min": 38, "speed_bonus": 0.80, "color": Color("#c084fc")},
 ]
 
+# Island Beauty Tiers (decorations raise Beauty; tiers boost speed & exports)
+const BEAUTY_TIERS: Array[Dictionary] = [
+	{"min": 0.0, "name": "Barren", "speed_bonus": 0.0, "export_bonus": 0.0, "color": Color("#a8a29e")},
+	{"min": 6.0, "name": "Tidy", "speed_bonus": 0.04, "export_bonus": 0.03, "color": Color("#86efac")},
+	{"min": 14.0, "name": "Charming", "speed_bonus": 0.08, "export_bonus": 0.06, "color": Color("#67e8f9")},
+	{"min": 24.0, "name": "Picturesque", "speed_bonus": 0.12, "export_bonus": 0.10, "color": Color("#fcd34d")},
+	{"min": 40.0, "name": "Breathtaking", "speed_bonus": 0.18, "export_bonus": 0.15, "color": Color("#f472b6")},
+]
+
 # 4 Forager-style World Shrines
 const SHRINE_ORDER: Array[StringName] = [&"industry", &"wealth", &"fury", &"wisdom"]
 const SHRINES: Dictionary = {
@@ -252,6 +261,15 @@ static func get_comfort_tier(comfort: float) -> Dictionary:
 	for t: Dictionary in COMFORT_TIERS:
 		var req: float = t["min"]
 		if comfort >= req:
+			best = t
+	return best
+
+
+static func get_beauty_tier(beauty: float) -> Dictionary:
+	var best: Dictionary = BEAUTY_TIERS[0]
+	for t: Dictionary in BEAUTY_TIERS:
+		var req: float = t["min"]
+		if beauty >= req:
 			best = t
 	return best
 

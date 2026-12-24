@@ -100,6 +100,16 @@ static func get_building_texture(kind: StringName) -> ImageTexture:
 			tex = _make_apiary()
 		&"meadery":
 			tex = _make_workshop(Color("#8a5b24"), Color("#d98a2c"), Color("#f2b63c"))
+		&"flower_bed":
+			tex = _make_flower_bed()
+		&"park_bench":
+			tex = _make_bench()
+		&"lantern_post":
+			tex = _make_lantern_post()
+		&"banner_pole":
+			tex = _make_banner_pole()
+		&"stone_statue":
+			tex = _make_statue()
 		_:
 			tex = _make_house(Color("#8a5b34"), Color("#c9924c"), false)
 	tex = _add_outline(tex)
@@ -283,6 +293,73 @@ static func _make_apiary() -> ImageTexture:
 	for fx: int in [3, 10, 17, 24]:
 		img.set_pixel(fx, 22, Color("#d94158"))
 		img.set_pixel(fx, 23, Color("#3d6e3b"))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_flower_bed() -> ImageTexture:
+	var img: Image = Image.create(24, 18, false, Image.FORMAT_RGBA8)
+	_rect(img, 2, 12, 20, 4, Color("#6d4c2f"))
+	_rect(img, 2, 11, 20, 2, Color("#8a5f3a"))
+	for fx: int in [4, 8, 12, 16, 19]:
+		_rect(img, fx, 9, 1, 3, Color("#3d6e3b"))
+	var cols: Array[Color] = [Color("#e05a8a"), Color("#f2c04e"), Color("#c94f7c"), Color("#f5edd6"), Color("#c4514b")]
+	for i: int in range(5):
+		var fx2: int = 4 + i * 4
+		_rect(img, fx2, 6, 3, 3, cols[i])
+		img.set_pixel(fx2 + 1, 7, Color("#fff6d8"))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_bench() -> ImageTexture:
+	var img: Image = Image.create(24, 18, false, Image.FORMAT_RGBA8)
+	_rect(img, 3, 7, 18, 2, Color("#9c6b36"))
+	_rect(img, 3, 10, 18, 2, Color("#b88342"))
+	_rect(img, 3, 13, 3, 3, Color("#6d4623"))
+	_rect(img, 18, 13, 3, 3, Color("#6d4623"))
+	_rect(img, 3, 4, 3, 3, Color("#8a5f3a"))
+	_rect(img, 18, 4, 3, 3, Color("#8a5f3a"))
+	_rect(img, 6, 4, 12, 2, Color("#9c6b36"))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_lantern_post() -> ImageTexture:
+	var img: Image = Image.create(16, 24, false, Image.FORMAT_RGBA8)
+	_rect(img, 7, 8, 2, 13, Color("#54473a"))
+	_rect(img, 4, 21, 8, 2, Color("#3e342a"))
+	_rect(img, 4, 10, 8, 1, Color("#54473a"))
+	_rect(img, 5, 3, 6, 7, Color("#f5c95c"))
+	_rect(img, 6, 4, 4, 5, Color("#ffe9a8"))
+	_rect(img, 4, 1, 8, 2, Color("#54473a"))
+	img.set_pixel(7, 1, Color("#f5c95c"))
+	for pt: Vector2i in [Vector2i(1, 5), Vector2i(13, 6), Vector2i(12, 12)]:
+		img.set_pixel(pt.x, pt.y, Color("#ffdf8a"))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_banner_pole() -> ImageTexture:
+	var img: Image = Image.create(20, 26, false, Image.FORMAT_RGBA8)
+	_rect(img, 4, 2, 2, 20, Color("#6d4623"))
+	_rect(img, 2, 22, 8, 2, Color("#54473a"))
+	_rect(img, 6, 3, 11, 8, Color("#c94f4f"))
+	_rect(img, 6, 3, 11, 8, Color("#c94f4f"))
+	for y: int in range(4, 11):
+		img.set_pixel(16 - (1 if y > 8 else 0), y, Color("#a83a3a"))
+	img.set_pixel(11, 7, Color("#f5edd6"))
+	img.set_pixel(5, 1, Color("#f2c04e"))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_statue() -> ImageTexture:
+	var img: Image = Image.create(20, 26, false, Image.FORMAT_RGBA8)
+	_rect(img, 4, 20, 12, 4, Color("#7d766c"))
+	_rect(img, 6, 17, 8, 3, Color("#91887c"))
+	# Winged figure
+	_rect(img, 8, 8, 4, 9, Color("#b6b0a4"))
+	_rect(img, 9, 5, 3, 3, Color("#c9c3b6"))
+	_rect(img, 2, 7, 6, 2, Color("#a8a29e"))
+	_rect(img, 12, 6, 6, 2, Color("#a8a29e"))
+	img.set_pixel(13, 4, Color("#f2c04e"))
+	_rect(img, 3, 23, 14, 1, Color("#91887c"))
 	return ImageTexture.create_from_image(img)
 
 
