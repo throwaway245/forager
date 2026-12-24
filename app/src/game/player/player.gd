@@ -57,7 +57,14 @@ func apply_look(new_look: PlayerLook) -> void:
 
 func _physics_process(_delta: float) -> void:
 	if _is_tool_enabled and Input.is_action_pressed(&"use_tool") and not axe.is_swinging() and not _is_clicking_ui():
-		_start_action()
+		var target: Node2D = _find_nearest_harvestable()
+		if target is WorldChest:
+			# Once per press, and by hand: holding the button must not flap the lid.
+			if Input.is_action_just_pressed(&"use_tool"):
+				_face(target.global_position.x - global_position.x)
+				(target as WorldChest).toggle(self)
+		else:
+			_start_action(target)
 	var direction: Vector2 = Vector2.ZERO
 	if not axe.is_swinging():
 		direction = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
@@ -71,11 +78,10 @@ func _physics_process(_delta: float) -> void:
 	sprite.play(IDLE_ANIMATION if direction.is_zero_approx() else RUN_ANIMATION)
 
 
-func _start_action() -> void:
+func _start_action(nearest_node: Node2D) -> void:
 	_chop_target = null
 	_mine_target = null
 	_gather_target = null
-	var nearest_node: Node2D = _find_nearest_harvestable()
 	if nearest_node is WorldTree:
 		_chop_target = nearest_node as WorldTree
 	elif nearest_node is WorldOre:
@@ -113,7 +119,7 @@ func _find_nearest_harvestable() -> Node2D:
 			valid = not (body as WorldTree).is_felled
 		elif body is WorldOre:
 			valid = not (body as WorldOre).is_depleted
-		elif body is WorldDeposit:
+		elif body is WorldDeposit or body is WorldChest:
 			valid = true
 		if not valid:
 			continue

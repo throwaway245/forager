@@ -72,6 +72,7 @@ const CAMP_DEPOSIT_OFFSETS: Dictionary[StringName, Vector2] = {
 	&"wood": Vector2(-20, 64),
 }
 const WATCHTOWER_VISION_RADIUS: float = 10.0
+const CHEST_OFFSET: Vector2 = Vector2(8, 84)
 const BUSH_COUNT: int = 10
 ## One bush always grows in sight of the camp, behind the two camp ores.
 const CAMP_BUSH_OFFSET: Vector2 = Vector2(-16, -112)
@@ -121,6 +122,7 @@ var health_bar: HealthBar
 var conveyors: ConveyorNetwork
 var belt_builder: BeltBuilder
 var deposits: Node2D
+var chest: WorldChest
 var town_panel: TownPanel
 var town_builder: TownBuilder
 var tile_highlight: TileHighlight
@@ -199,6 +201,11 @@ func _ready() -> void:
 	_populate_birch_trees(BIRCH_SPAWN_SEED)
 	_populate_ores(ORE_SPAWN_SEED)
 	_populate_bushes(BUSH_SPAWN_SEED)
+	if WorldChest.sheet != null:
+		chest = WorldChest.new()
+		chest.name = "Chest"
+		chest.position = starter_base.position + CHEST_OFFSET
+		add_child(chest)
 	deposits = Node2D.new()
 	deposits.name = "Deposits"
 	deposits.y_sort_enabled = true
@@ -389,6 +396,8 @@ func _is_tile_open(tile: Vector2i) -> bool:
 	for bush: WorldBush in bushes.get_children():
 		if area.intersects(Rect2(WorldBush.FOOTPRINT.position + bush.position, WorldBush.FOOTPRINT.size)):
 			return false
+	if chest != null and area.intersects(Rect2(WorldChest.FOOTPRINT.position + chest.position, WorldChest.FOOTPRINT.size)):
+		return false
 	for tree: Node2D in trees.get_children():
 		if area.intersects(Rect2(tree.position + Vector2(-8, -7), Vector2(16, 8))):
 			return false
@@ -451,6 +460,8 @@ func _get_walking_obstacles() -> Array[Rect2]:
 		obstacles.append(Rect2(WorkStation.FOOTPRINT.position + station.position, WorkStation.FOOTPRINT.size))
 	for bush: WorldBush in bushes.get_children():
 		obstacles.append(Rect2(WorldBush.FOOTPRINT.position + bush.position, WorldBush.FOOTPRINT.size))
+	if chest != null:
+		obstacles.append(Rect2(WorldChest.FOOTPRINT.position + chest.position, WorldChest.FOOTPRINT.size))
 	if deposits != null:
 		for deposit: WorldDeposit in deposits.get_children():
 			obstacles.append(Rect2(WorldDeposit.FOOTPRINT.position + deposit.position, WorldDeposit.FOOTPRINT.size))
@@ -787,6 +798,9 @@ func _on_island_regenerated(seed_val: int, size_tier: int) -> void:
 	_populate_birch_trees(seed_val)
 	_populate_ores(seed_val + 5707)
 	_populate_bushes(seed_val + 8221)
+	if chest != null:
+		chest.position = starter_base.position + CHEST_OFFSET
+		chest.reset()
 	_spawn_buildings()
 	_populate_deposits(seed_val + DEPOSIT_SEED)
 	_generate_clouds(seed_val)
@@ -841,6 +855,8 @@ func _populate_deposits(seed_val: int) -> void:
 	var placed: Array[Vector2] = []
 	for solid: Node2D in work_stations.get_children() + ores.get_children():
 		placed.append(solid.position)
+	if chest != null:
+		placed.append(chest.position)
 	var candidates: Array[Vector2] = ground.get_interior_land_positions(2)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val
