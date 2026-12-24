@@ -13,6 +13,7 @@ var _xp_fill: ColorRect
 var _meta_label: Label
 var _season_label: Label
 var _day_label: Label
+var _chronicle_label: Label
 var _buff_box: Panel
 var _buff_label: Label
 var _combo_box: Panel
@@ -39,7 +40,7 @@ func _ready() -> void:
 	add_child(_root)
 
 	# Mastery + Star Gems + Season/Lore + Day/Night compact panel right below the hearts
-	var box: Panel = UiStyle.panel(Rect2(14, 58, 224, 76))
+	var box: Panel = UiStyle.panel(Rect2(14, 58, 224, 94))
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(box)
 
@@ -71,9 +72,14 @@ func _ready() -> void:
 	_day_label.position = Vector2(10, 58)
 	box.add_child(_day_label)
 
+	_chronicle_label = UiStyle.label("Charter: First Basket 0/25 (B)", 10, UiStyle.GOLD, true)
+	_chronicle_label.position = Vector2(10, 72)
+	_chronicle_label.size = Vector2(208, 16)
+	box.add_child(_chronicle_label)
+
 	# Active Buffs pill (Feast / Rally / Shrine)
 	_buff_box = Panel.new()
-	_buff_box.position = Vector2(14, 140)
+	_buff_box.position = Vector2(14, 158)
 	_buff_box.size = Vector2(224, 24)
 	_buff_box.add_theme_stylebox_override(&"panel", UiStyle.box(Color("#1f2e2b"), Color("#67e8f9"), 1))
 	_buff_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -87,7 +93,7 @@ func _ready() -> void:
 
 	# Dynamic Combo / Fever pill
 	_combo_box = Panel.new()
-	_combo_box.position = Vector2(14, 170)
+	_combo_box.position = Vector2(14, 188)
 	_combo_box.size = Vector2(174, 30)
 	_combo_box.add_theme_stylebox_override(&"panel", UiStyle.box(Color("#3b1c26"), Color("#ff8844"), 2))
 	_combo_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -146,6 +152,21 @@ func _refresh() -> void:
 		_state.year, str(sdef["name"]), chill_tag, _state.lore, _state.gear_tier,
 	]
 	_season_label.add_theme_color_override(&"font_color", Color("#ff7c7c") if chill_tag != "" else scol)
+
+	var chron: Dictionary = _state.get_chronicle_progress()
+	var chron_name: String = chron.get("name", "")
+	var chron_cur: int = chron.get("current", 0)
+	var chron_tgt: int = chron.get("target", 0)
+	var chron_ready: bool = chron.get("can_claim", false)
+	if chron.is_empty():
+		_chronicle_label.text = "Charter COMPLETE! Eternal Sovereign!"
+		_chronicle_label.add_theme_color_override(&"font_color", Color("#7ee89c"))
+	elif chron_ready:
+		_chronicle_label.text = "Charter READY: %s! (Town B)" % chron_name
+		_chronicle_label.add_theme_color_override(&"font_color", Color("#7ee89c"))
+	else:
+		_chronicle_label.text = "Charter: %s %d/%d (B)" % [chron_name, chron_cur, chron_tgt]
+		_chronicle_label.add_theme_color_override(&"font_color", UiStyle.GOLD)
 
 	if _ecosystem != null:
 		var phase: String = CreatureCatalog.time_phase_label(_ecosystem.time_of_day)

@@ -42,6 +42,11 @@ const STAGES: Array[Dictionary] = [
 	{"id": 10, "name": "Kingdom", "gold": 18000, "cost": {&"tools": 25, &"pearls": 18, &"cider": 25}, "rep": 150, "unlock": "Victory! Endless Mode Unlocked"},
 ]
 
+const MAX_BUILDING_LEVEL: int = 3
+## Gold / material multipliers for upgrading Lv.1->2 and Lv.2->3 (Lego Fortnite base tiers).
+const BUILDING_UPGRADE_GOLD_MULT: Array[float] = [1.2, 2.8]
+const BUILDING_UPGRADE_COST_MULT: Array[float] = [1.5, 3.0]
+
 const BUILDING_ORDER: Array[StringName] = [
 	&"hut", &"cottage", &"lumber_mill", &"masonry", &"farm", &"bakery",
 	&"brewery", &"smeltery", &"jeweler", &"market", &"cauldron", &"watchtower",
@@ -245,3 +250,23 @@ static func upgrade_cost(upgrade_id: StringName, current_level: int) -> int:
 	var base_g: float = def["base_gold"]
 	var mult_g: float = def["mult"]
 	return roundi(base_g * pow(mult_g, float(current_level)))
+
+
+static func get_building_level_speed_mult(level: int) -> float:
+	return 1.0 + 0.6 * float(clampi(level, 1, MAX_BUILDING_LEVEL) - 1)
+
+
+static func get_building_upgrade_cost(kind: StringName, current_level: int) -> Dictionary:
+	var def: Dictionary = BUILDINGS.get(kind, {})
+	if def.is_empty() or current_level >= MAX_BUILDING_LEVEL:
+		return {"gold": 999999, "cost": {}}
+	var idx: int = clampi(current_level - 1, 0, BUILDING_UPGRADE_GOLD_MULT.size() - 1)
+	var base_gold: float = def["gold"]
+	var g: int = roundi(base_gold * BUILDING_UPGRADE_GOLD_MULT[idx])
+	var out_cost: Dictionary = {}
+	var base_cost: Dictionary = def["cost"]
+	for k: Variant in base_cost.keys():
+		var rid: StringName = StringName(str(k))
+		var b_amt: float = base_cost[k]
+		out_cost[rid] = maxi(1, roundi(b_amt * BUILDING_UPGRADE_COST_MULT[idx]))
+	return {"gold": g, "cost": out_cost}

@@ -153,6 +153,9 @@ var workers_root: Node2D
 var fx_root: Node2D
 
 var _build_ghost: Sprite2D
+var _town_signature: int = -1
+var _worker_nodes: Dictionary[int, ClickyWorker] = {}
+var _worker_signature: String = ""
 var _wood_icon: Texture2D
 var _last_base_tile: Vector2i = Vector2i(-999, -999)
 var _last_player_tile: Vector2i = Vector2i(-999, -999)
@@ -184,8 +187,10 @@ func _ready() -> void:
 	clicky = ClickyState.new()
 	clicky.name = "ClickyState"
 	add_child(clicky)
-	# There is no way to assign workers in this world yet.
-	clicky.buildings_need_workers = false
+	# Workers are visible and assignable here: right-click deposits, ruins and
+	# buildings. Production buildings auto-staff with an idle worker when placed.
+	clicky.buildings_need_workers = true
+	clicky.auto_assign_workers = true
 	clicky.floating_text.connect(_spawn_floating_text)
 	clicky.state_changed.connect(_sync_town)
 	clicky.island_regenerated.connect(_on_island_regenerated)
@@ -1051,8 +1056,11 @@ func _on_island_regenerated(seed_val: int, size_tier: int) -> void:
 		chest.position = starter_base.position + CHEST_OFFSET
 		chest.reset()
 	_spawn_buildings()
+	_town_signature = clicky.buildings.size() * 100
 	_populate_deposits(seed_val + DEPOSIT_SEED)
 	_populate_ruins(seed_val + 9137)
+	_worker_signature = "__regen__"
+	_sync_workers()
 	if coastal_ship != null:
 		coastal_ship.position = _find_coast_dock_pos()
 	if defense != null:
@@ -1084,12 +1092,83 @@ func _on_island_regenerated(seed_val: int, size_tier: int) -> void:
 
 ## Puts a node on the island for every building that has been paid for.
 func _sync_town() -> void:
-	if buildings_root == null or buildings_root.get_child_count() == clicky.buildings.size():
+	if buildings_root == null:
 		return
-	_spawn_buildings()
-	if villager != null:
-		villager.set_obstacles(_get_walking_obstacles())
-	_refresh_vision(true)
+	var sig: int = clicky.buildings.size() * 100
+	for bld: Dictionary in clicky.buildings:
+		sig += clicky.get_building_level(bld)
+	if sig != _town_signature or buildings_root.get_child_count() != clicky.buildings.size():
+		_town_signature = sig
+		_spawn_buildings()
+		if villager != null:
+			villager.set_obstacles(_get_walking_obstacles())
+		_refresh_vision(true)
+	_sync_workers()
+
+
+## Spawns/moves the visible villager/golem nodes for ClickyState workers.
+func _sync_workers() -> void:
+	if workers_root == null or clicky == null:
+		return
+	var sig: String = ""
+	for rec: Dictionary in clicky.workers:
+		var rec_id: int = rec["id"]
+		var rec_tid: int = rec.get("target_id", -1)
+		sig += "%d:%s:%d;" % [rec_id, str(rec.get("target_kind", "")), rec_tid]
+	if sig == _worker_signature and _worker_nodes.size() == clicky.workers.size():
+		return
+	_worker_signature = sig
+	var live_ids: Dictionary[int, bool] = {}
+	for rec: Dictionary in clicky.workers:
+		var live_id: int = rec["id"]
+		live_ids[live_id] = true
+	for wid: int in _worker_nodes.keys():
+		if not live_ids.has(wid):
+			_worker_nodes[wid].queue_free()
+			_worker_nodes.erase(wid)
+	var idx: int = 0
+	for rec: Dictionary in clicky.workers:
+		var wid2: int = rec["id"]
+		var node: ClickyWorker = _worker_nodes[wid2] if _worker_nodes.has(wid2) else null
+		if node == null:
+			node = ClickyWorker.new()
+			var rec_golem: bool = rec.get("is_golem", false)
+			node.setup(wid2, rec_golem, _worker_home(idx))
+			workers_root.add_child(node)
+			_worker_nodes[wid2] = node
+		node.set_destination(_worker_destination(rec, idx))
+		idx += 1
+
+
+func _worker_home(idx: int) -> Vector2:
+	var home: Vector2 = starter_base.position if starter_base != null else Vector2.ZERO
+	var angle: float = float(idx) * 2.39996
+	return home + Vector2(cos(angle) * 30.0, 16.0 + sin(angle) * 14.0)
+
+
+func _worker_destination(rec: Dictionary, idx: int) -> Vector2:
+	var target_kind: String = str(rec.get("target_kind", ""))
+	var target_id: int = rec.get("target_id", -1)
+	if target_kind == "building":
+		for bld: Dictionary in clicky.buildings:
+			var bld_id: int = bld["id"]
+			if bld_id == target_id:
+				var side: float = 16.0 if idx % 2 == 0 else -16.0
+				var bx: float = bld["pos_x"]
+				var by: float = bld["pos_y"]
+				return Vector2(bx + side, by + 8.0)
+	elif target_kind == "node":
+		if deposits != null:
+			for child: Node in deposits.get_children():
+				var dep: WorldDeposit = child as WorldDeposit
+				if dep != null and dep.node_id == target_id:
+					return dep.position + Vector2(14, 6)
+		if ruins != null:
+			for rchild: Node in ruins.get_children():
+				var ruin: WorldRuin = rchild as WorldRuin
+				if ruin != null and ruin.node_id == target_id:
+					return ruin.position + Vector2(14, 6)
+	return _worker_home(idx)
 
 
 func _spawn_buildings() -> void:
@@ -1103,6 +1182,10 @@ func _spawn_buildings() -> void:
 		var x: float = record["pos_x"]
 		var y: float = record["pos_y"]
 		building.position = Vector2(x, y)
+		building.state = clicky
+		var lvl: int = clicky.get_building_level(record) if clicky != null else 1
+		var sc: float = 1.0 + 0.10 * float(lvl - 1)
+		building.scale = Vector2(sc, sc)
 		buildings_root.add_child(building)
 
 
@@ -1154,6 +1237,8 @@ func _populate_deposits(seed_val: int) -> void:
 			var deposit := WorldDeposit.new(kind)
 			deposit.name = "%s_%d" % [String(kind).capitalize(), deposits.get_child_count() + 1]
 			deposit.position = spot
+			deposit.state = clicky
+			deposit.node_id = WorldDeposit.make_node_id(kind, spot)
 			deposit.gathered.connect(_on_deposit_gathered)
 			deposits.add_child(deposit)
 
@@ -1248,6 +1333,8 @@ func _populate_ruins(seed_val: int) -> void:
 		var ruin := WorldRuin.new()
 		ruin.name = "AncientRuin_%d" % (i + 1)
 		ruin.position = spots[i]
+		ruin.state = clicky
+		ruin.node_id = WorldRuin.make_node_id(spots[i])
 		ruin.fossil_dug.connect(_on_ruin_dug)
 		ruins.add_child(ruin)
 

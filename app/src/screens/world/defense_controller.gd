@@ -148,6 +148,11 @@ func start_next_wave() -> bool:
 	wave_active = true
 	base_hp = state.get_base_hp_max()
 	_spawn_queue = EndgameCatalog.wave_enemy_plan(wave_number, state.ascension_level)
+	var hp_mult: float = state.get_wave_hp_mult()
+	if hp_mult != 1.0:
+		for entry: Dictionary in _spawn_queue:
+			var entry_scale: float = entry["hp_scale"]
+			entry["hp_scale"] = entry_scale * hp_mult
 	_spawn_timer = 0.25
 	state.notice.emit("Wave %d incoming! (%d raiders)" % [wave_number, _spawn_queue.size()])
 	queue_redraw()
@@ -279,7 +284,8 @@ func _process(delta: float) -> void:
 				var next_e: Dictionary = _spawn_queue.pop_front()
 				var e_kind: StringName = next_e["kind"]
 				var e_scale: float = next_e["hp_scale"]
-				_spawn_enemy(e_kind, e_scale)
+				var e_affix: StringName = StringName(str(next_e.get("affix", "")))
+				_spawn_enemy(e_kind, e_scale, e_affix)
 				_spawn_timer = maxf(0.28, 0.72 - float(wave_number) * 0.015)
 		_update_enemies(delta)
 		_update_towers(delta)
@@ -357,7 +363,7 @@ func _claim_event_index(idx: int) -> void:
 	event_claimed.emit(kind, pos)
 
 
-func _spawn_enemy(kind: StringName, hp_scale: float) -> void:
+func _spawn_enemy(kind: StringName, hp_scale: float, affix: StringName = &"") -> void:
 	var def: Dictionary = EndgameCatalog.RAIDER_TYPES[kind]
 	var base_hp_f: float = def["hp"]
 	var spd_f: float = def["speed"]
@@ -375,10 +381,22 @@ func _spawn_enemy(kind: StringName, hp_scale: float) -> void:
 	e.pos = _path_points[0]
 	e.wp = 1
 	e.max_hp = base_hp_f * hp_scale
-	e.hp = e.max_hp
 	e.speed = spd_f
 	e.armor = arm_f
 	e.regen = reg_f
+	if affix == &"swift":
+		e.speed = spd_f * 1.25
+		e.max_hp *= 0.85
+	elif affix == &"armored":
+		e.armor = arm_f + 0.20
+	elif affix == &"regen":
+		e.regen = reg_f + (3.0 + 3.0 * hp_scale)
+	elif affix == &"giant":
+		e.max_hp *= 1.70
+		e.speed = spd_f * 0.80
+		rad_f *= 1.30
+		gem_i += 2
+	e.hp = e.max_hp
 	e.splits = spl_i
 	e.gold = g_i
 	e.xp = xp_i
@@ -430,13 +448,19 @@ func _update_towers(delta: float) -> void:
 	var range_mult: float = state.get_tower_range_mult()
 	var is_summer: bool = state.get_current_season() == &"summer"
 	var is_winter: bool = state.get_current_season() == &"winter"
-	# Collect Sun Beacon buff positions
-	var beacons: Array[Vector2] = []
+	# Collect Sun Beacon buffs (position + buff fraction, War Aura path included)
+	var beacons: Array[Dictionary] = []
 	for bt: Dictionary in state.towers:
 		if bt["kind"] == &"beacon":
 			var bx: float = bt["pos_x"]
 			var by: float = bt["pos_y"]
-			beacons.append(Vector2(bx, by))
+			var bdef: Dictionary = EndgameCatalog.TOWERS[&"beacon"]
+			var blvl_b: int = bt["level"]
+			var bstats: Dictionary = EndgameCatalog.get_tower_path_stats(&"beacon", StringName(str(bt.get("path", ""))), blvl_b)
+			var baura: float = bdef.get("aura_buff", 0.18)
+			var badd: float = bstats.get("aura_add", 0.0)
+			var bbuff: float = 1.0 + baura + badd
+			beacons.append({"pos": Vector2(bx, by), "buff": bbuff})
 	for t: Dictionary in state.towers:
 		var tid: int = t["id"]
 		var raw_cd: float = _tower_cooldowns.get(tid, 0.0)
@@ -451,25 +475,36 @@ func _update_towers(delta: float) -> void:
 		var tx: float = t["pos_x"]
 		var ty: float = t["pos_y"]
 		var tpos := Vector2(tx, ty)
+		var pstats: Dictionary = EndgameCatalog.get_tower_path_stats(kind, StringName(str(t.get("path", ""))), lvl)
+		var ps_dmg: float = pstats["dmg"]
+		var ps_rate: float = pstats["rate"]
+		var ps_range: float = pstats["range"]
+		var ps_splash: float = pstats["splash"]
+		var ps_slow: float = pstats["slow_time_add"]
+		var ps_chains: int = pstats["chains_add"]
+		var ps_pierce: int = pstats["pierce_add"]
 		var base_range: float = def["range"]
-		var rng_dist: float = (base_range + float(lvl - 1) * 12.0) * range_mult
+		var rng_dist: float = (base_range + float(lvl - 1) * 12.0) * range_mult * ps_range
 		var target_idx: int = _find_target_enemy(tpos, rng_dist, tmode)
 		var beacon_buff: float = 1.0
 		if kind != &"beacon":
-			for bp: Vector2 in beacons:
-				if tpos.distance_to(bp) <= 128.0:
-					beacon_buff = 1.18
-					break
+			for binfo: Dictionary in beacons:
+				var bpos2: Vector2 = binfo["pos"]
+				if tpos.distance_to(bpos2) <= 128.0:
+					var bbuff2: float = binfo["buff"]
+					beacon_buff = maxf(beacon_buff, bbuff2)
 		var base_dmg: float = def["damage"]
 		var base_rate: float = def["fire_rate"]
-		var dmg: float = base_dmg * pow(1.38, float(lvl - 1)) * overclock
+		var dmg: float = base_dmg * pow(1.38, float(lvl - 1)) * overclock * ps_dmg
 		if kind == &"beacon" and is_summer:
 			dmg *= 1.15
-		if kind == &"frost" and is_winter:
-			dmg *= 1.25
-		var rate: float = base_rate * (1.0 + float(lvl - 1) * 0.14) * overclock * beacon_buff
+		if kind == &"frost":
+			dmg *= state.get_temperament_frost_mult()
+			if is_winter:
+				dmg *= 1.25
+		var rate: float = base_rate * (1.0 + float(lvl - 1) * 0.14) * overclock * beacon_buff * ps_rate
 		if target_idx < 0:
-			if _try_fire_at_ecosystem_monster(tpos, rng_dist, kind, dmg, def, is_winter, tmode):
+			if _try_fire_at_ecosystem_monster(tpos, rng_dist, kind, dmg, def, is_winter, tmode, ps_slow, ps_splash):
 				_tower_cooldowns[tid] = 1.0 / maxf(0.15, rate)
 			else:
 				_tower_cooldowns[tid] = 0.0
@@ -477,7 +512,7 @@ func _update_towers(delta: float) -> void:
 		_tower_cooldowns[tid] = 1.0 / maxf(0.15, rate)
 		if kind == &"tesla":
 			var ch: int = def["chains"]
-			_fire_tesla(tpos, target_idx, dmg, ch + floori(float(lvl) / 2.0))
+			_fire_tesla(tpos, target_idx, dmg, ch + floori(float(lvl) / 2.0) + ps_chains)
 		elif kind == &"beacon":
 			var b := BoltObj.new()
 			b.a = tpos + Vector2(0, -18)
@@ -494,14 +529,14 @@ func _update_towers(delta: float) -> void:
 			pr.speed = 290.0 if kind == &"ballista" else (210.0 if kind == &"arrow" else 165.0)
 			pr.damage = dmg
 			var spl_base: float = def.get("splash", 0.0)
-			pr.splash = spl_base + float(lvl - 1) * 4.0
+			pr.splash = (spl_base + float(lvl - 1) * 4.0) * ps_splash
 			var sl_time: float = def.get("slow_time", 0.0)
 			if is_winter and sl_time > 0.0:
 				sl_time += 1.0
-			pr.slow_time = sl_time
+			pr.slow_time = sl_time + ps_slow
 			pr.armor_pierce = def.get("armor_pierce", false)
 			var p_cnt: int = def.get("pierce", 1)
-			pr.pierce = p_cnt
+			pr.pierce = p_cnt + ps_pierce
 			var acc_col: Color = def["accent"]
 			pr.color = acc_col
 			_projectiles.append(pr)
@@ -514,7 +549,9 @@ func _try_fire_at_ecosystem_monster(
 	dmg: float,
 	def: Dictionary,
 	is_winter: bool,
-	tmode: StringName
+	tmode: StringName,
+	slow_add: float = 0.0,
+	splash_mult: float = 1.0
 ) -> bool:
 	if ecosystem == null or not ecosystem.has_method(&"get_tower_targets"):
 		return false
@@ -550,10 +587,11 @@ func _try_fire_at_ecosystem_monster(
 	var slow_t: float = def.get("slow_time", 0.0)
 	if is_winter and slow_t > 0.0:
 		slow_t += 1.0
+	slow_t += slow_add
 	var ap: bool = def.get("armor_pierce", false) or kind == &"beacon"
 	ecosystem.call(&"damage_monster_by_id", best_id, dmg, ap, slow_t)
 	if kind == &"cannon":
-		var splash_r: float = def.get("splash", 34.0)
+		var splash_r: float = def.get("splash", 34.0) * splash_mult
 		var r := RingObj.new()
 		r.pos = best_pos
 		r.radius = splash_r

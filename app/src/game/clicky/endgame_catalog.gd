@@ -82,6 +82,44 @@ const TOWERS: Dictionary = {
 	},
 }
 
+## BTD6 specialization paths: pick one at Lv.3, it doubles in strength at Lv.5.
+## Stat keys: dmg/rate/range/splash are multipliers; pierce_add/chains_add are flat;
+## slow_time_add extends frost slows; aura_add adds to the Sun Beacon buff fraction.
+const TOWER_PATHS: Dictionary = {
+	&"arrow": {
+		&"a": {"name": "Sharpshooter", "short": "SHARP", "desc": "+60% dmg, +20% range", "dmg": 1.60, "rate": 1.0, "range": 1.20, "splash": 1.0, "pierce_add": 0, "chains_add": 0, "slow_time_add": 0.0, "aura_add": 0.0},
+		&"b": {"name": "Multishot", "short": "MULTI", "desc": "+35% rate, +1 pierce", "dmg": 1.05, "rate": 1.35, "range": 1.0, "splash": 1.0, "pierce_add": 1, "chains_add": 0, "slow_time_add": 0.0, "aura_add": 0.0},
+	},
+	&"cannon": {
+		&"a": {"name": "Mortar", "short": "MORTAR", "desc": "+50% splash, +30% dmg", "dmg": 1.30, "rate": 1.0, "range": 1.05, "splash": 1.50, "pierce_add": 0, "chains_add": 0, "slow_time_add": 0.0, "aura_add": 0.0},
+		&"b": {"name": "Cluster Shells", "short": "CLUSTER", "desc": "+45% rate, +15% splash", "dmg": 1.10, "rate": 1.45, "range": 1.0, "splash": 1.15, "pierce_add": 0, "chains_add": 0, "slow_time_add": 0.0, "aura_add": 0.0},
+	},
+	&"frost": {
+		&"a": {"name": "Deep Chill", "short": "CHILL", "desc": "Frost slows last +1.4s", "dmg": 1.15, "rate": 1.0, "range": 1.05, "splash": 1.0, "pierce_add": 0, "chains_add": 0, "slow_time_add": 1.4, "aura_add": 0.0},
+		&"b": {"name": "Ice Shards", "short": "SHARDS", "desc": "+55% dmg, +30% rate", "dmg": 1.55, "rate": 1.30, "range": 1.0, "splash": 1.0, "pierce_add": 0, "chains_add": 0, "slow_time_add": 0.3, "aura_add": 0.0},
+	},
+	&"tesla": {
+		&"a": {"name": "Arc Storm", "short": "ARC", "desc": "+2 chain targets", "dmg": 1.10, "rate": 1.0, "range": 1.0, "splash": 1.0, "pierce_add": 0, "chains_add": 2, "slow_time_add": 0.0, "aura_add": 0.0},
+		&"b": {"name": "Overcharger", "short": "OVERCHG", "desc": "+70% rate, +30% dmg", "dmg": 1.30, "rate": 1.70, "range": 1.0, "splash": 1.0, "pierce_add": 0, "chains_add": 0, "slow_time_add": 0.0, "aura_add": 0.0},
+	},
+	&"ballista": {
+		&"a": {"name": "Siege Piercer", "short": "PIERCE", "desc": "+40% dmg, +2 pierce", "dmg": 1.40, "rate": 1.0, "range": 1.05, "splash": 1.0, "pierce_add": 2, "chains_add": 0, "slow_time_add": 0.0, "aura_add": 0.0},
+		&"b": {"name": "Deadeye", "short": "DEADEYE", "desc": "+80% dmg, +45% range", "dmg": 1.80, "rate": 1.0, "range": 1.45, "splash": 1.0, "pierce_add": 0, "chains_add": 0, "slow_time_add": 0.0, "aura_add": 0.0},
+	},
+	&"beacon": {
+		&"a": {"name": "Solar Lance", "short": "LANCE", "desc": "+80% dmg, +10% range", "dmg": 1.80, "rate": 1.0, "range": 1.10, "splash": 1.0, "pierce_add": 0, "chains_add": 0, "slow_time_add": 0.0, "aura_add": 0.0},
+		&"b": {"name": "War Aura", "short": "AURA", "desc": "Ally buff +17% rate, +15% range", "dmg": 1.10, "rate": 1.0, "range": 1.15, "splash": 1.0, "pierce_add": 0, "chains_add": 0, "slow_time_add": 0.0, "aura_add": 0.17},
+	},
+}
+
+const WAVE_AFFIX_ORDER: Array[StringName] = [&"swift", &"armored", &"regen", &"giant"]
+const WAVE_AFFIXES: Dictionary = {
+	&"swift": {"name": "Swift", "desc": "Fast, fragile raiders"},
+	&"armored": {"name": "Armored", "desc": "+20% armor on every raider"},
+	&"regen": {"name": "Regenerating", "desc": "Raiders mend wounds over time"},
+	&"giant": {"name": "Giant", "desc": "Huge, slow, gem-rich raiders"},
+}
+
 const RAIDER_TYPES: Dictionary = {
 	&"scout": {"name": "Crab Scout", "hp": 26.0, "speed": 46.0, "gold": 4, "xp": 5, "color": Color("#e05c4d"), "radius": 5.5},
 	&"swarm": {"name": "Slimelet", "hp": 14.0, "speed": 54.0, "gold": 2, "xp": 3, "color": Color("#66c96c"), "radius": 4.2},
@@ -223,9 +261,25 @@ static func xp_for_level(level: int) -> int:
 	return roundi(60.0 * pow(1.22, float(maxi(0, level - 1))))
 
 
+static func get_wave_affix(wave: int) -> StringName:
+	if wave < 10 or wave % 10 != 0:
+		return &""
+	var tier_idx: int = floori(float(wave) / 10.0) - 1
+	return WAVE_AFFIX_ORDER[posmod(tier_idx, WAVE_AFFIX_ORDER.size())]
+
+
+static func get_wave_affix_name(wave: int) -> String:
+	var affix: StringName = get_wave_affix(wave)
+	if affix == &"":
+		return ""
+	var affix_name: String = WAVE_AFFIXES[affix]["name"]
+	return affix_name
+
+
 static func wave_enemy_plan(wave: int, realm: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var hp_scale: float = pow(1.17, float(maxi(0, wave - 1))) * (1.0 + float(realm) * 0.45)
+	var affix: StringName = get_wave_affix(wave)
 	var total: int = 5 + wave * 2 + mini(24, floori(float(wave) / 3.0))
 	for i: int in total:
 		var kind: StringName = &"scout"
@@ -241,9 +295,9 @@ static func wave_enemy_plan(wave: int, realm: int) -> Array[Dictionary]:
 			kind = &"regen"
 		if wave >= 10 and i % 11 == 10:
 			kind = &"siege"
-		out.append({"kind": kind, "hp_scale": hp_scale})
+		out.append({"kind": kind, "hp_scale": hp_scale, "affix": affix})
 	if wave % 5 == 0:
-		out.append({"kind": &"boss", "hp_scale": hp_scale * (1.1 + float(wave) * 0.04)})
+		out.append({"kind": &"boss", "hp_scale": hp_scale * (1.1 + float(wave) * 0.04), "affix": &""})
 	return out
 
 
@@ -263,6 +317,9 @@ static func wave_forecast(wave: int) -> String:
 		tags.append("Siege")
 	if wave % 5 == 0:
 		tags.append("BOSS!")
+	var affix_name: String = get_wave_affix_name(wave)
+	if affix_name != "":
+		tags.append(affix_name + "!")
 	return " · ".join(tags)
 
 
@@ -278,3 +335,38 @@ static func get_contract_template(cid: StringName) -> Dictionary:
 		if c["id"] == cid:
 			return c
 	return {}
+
+
+static func get_tower_path(kind: StringName, path: StringName) -> Dictionary:
+	var by_kind: Dictionary = TOWER_PATHS.get(kind, {})
+	return by_kind.get(path, {})
+
+
+static func get_tower_path_stats(kind: StringName, path: StringName, level: int) -> Dictionary:
+	var base: Dictionary = {
+		"dmg": 1.0, "rate": 1.0, "range": 1.0, "splash": 1.0,
+		"pierce_add": 0, "chains_add": 0, "slow_time_add": 0.0, "aura_add": 0.0,
+	}
+	if level < 3 or not (path == &"a" or path == &"b"):
+		return base
+	var pdef: Dictionary = get_tower_path(kind, path)
+	if pdef.is_empty():
+		return base
+	var grow: float = 1.8 if level >= 5 else 1.0
+	var out: Dictionary = {}
+	for key: StringName in [&"dmg", &"rate", &"range", &"splash"]:
+		var v: float = pdef.get(key, 1.0)
+		out[key] = 1.0 + (v - 1.0) * grow
+	for key: StringName in [&"pierce_add", &"chains_add"]:
+		var raw_i: int = pdef.get(key, 0)
+		out[key] = roundi(float(raw_i) * grow)
+	for key: StringName in [&"slow_time_add", &"aura_add"]:
+		var raw_f: float = pdef.get(key, 0.0)
+		out[key] = raw_f * grow
+	return out
+
+
+static func get_tower_path_cost(level: int, already_has_path: bool) -> int:
+	if not already_has_path:
+		return 0
+	return roundi(20.0 * pow(1.8, float(maxi(0, level - 1))))

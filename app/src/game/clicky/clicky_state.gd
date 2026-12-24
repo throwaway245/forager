@@ -29,6 +29,7 @@ signal shrine_activated(shrine_id: StringName, duration: float)
 signal expedition_completed(exp_id: StringName, summary: String)
 signal gear_upgraded(tier: int)
 signal synergy_triggered(world_pos: Vector2, bonus_pct: int, label: String)
+signal chronicle_objective_claimed(chronicle_id: StringName)
 
 const DEFAULT_SAVE_PATH: String = "user://clicky_save.json"
 const AUTOSAVE_SECONDS: float = 120.0
@@ -108,6 +109,23 @@ var day_number: int = 1
 var monsters_slain: int = 0
 var wildlife_befriended: int = 0
 
+# === Living Charter lifetime counters (survive Set Sail & Ascension) ===
+var chronicle_claimed: Array[StringName] = []
+var lifetime_buildings_placed: int = 0
+var lifetime_workers_hired: int = 0
+var lifetime_fossils: int = 0
+var lifetime_waves_cleared: int = 0
+var lifetime_expeditions: int = 0
+var lifetime_lore_learned: int = 0
+var lifetime_brews: int = 0
+var lifetime_feasts: int = 0
+var lifetime_ship_voyages: int = 0
+var lifetime_buildings_upgraded: int = 0
+var lifetime_towers_placed: int = 0
+var best_gear_tier: int = 0
+var highest_year: int = 1
+var peak_comfort: float = 0.0
+
 # === Active island run state ===
 ## Matches the island a new game starts on, so that a save brings back the same one.
 var run_seed: int = IslandMap.DEFAULT_SEED
@@ -115,6 +133,8 @@ var run_seed: int = IslandMap.DEFAULT_SEED
 var run_size_tier: int = 0
 ## Off where there is no way to assign workers: production buildings then run by themselves.
 var buildings_need_workers: bool = true
+## When on (the live world), placing a production building auto-staffs it with an idle worker.
+var auto_assign_workers: bool = false
 var stage: int = 1
 var gold: int = 0
 var resources: Dictionary = {}
@@ -168,6 +188,7 @@ func _process(delta: float) -> void:
 
 func step(delta: float) -> void:
 	run_time_seconds += delta
+	peak_comfort = maxf(peak_comfort, get_comfort())
 	if combo_timer > 0.0:
 		combo_timer = maxf(0.0, combo_timer - delta)
 		if combo_timer <= 0.0 and combo_count > 0:
@@ -219,12 +240,16 @@ func step(delta: float) -> void:
 			continue
 		var has_golem: bool = _has_golem_assigned(&"building", _i(bld["id"]))
 		var rate: float = float(assigned) * speed_mult * (1.5 if has_golem else 1.0)
-		if kind == &"market" and has_perk(&"market_boost"):
-			rate *= 1.45
+		rate *= ClickyCatalog.get_building_level_speed_mult(get_building_level(bld))
+		if kind == &"market":
+			if has_perk(&"market_boost"):
+				rate *= 1.45
+			if has_temperament(&"guild_port"):
+				rate *= 1.50
 		var prog: float = _f(bld["progress"]) + delta * rate
 		if prog >= cycle:
 			if kind == &"market":
-				if _run_market_sale():
+				if _run_market_sale(get_building_level(bld)):
 					prog -= cycle
 					changed = true
 				else:
@@ -361,6 +386,8 @@ func get_export_value_multiplier() -> float:
 		mult *= 1.25
 	if active_shrine == &"wealth" and shrine_timer > 0.0:
 		mult *= 1.75
+	if has_temperament(&"golden_shoals"):
+		mult *= 1.35
 	return mult
 
 
@@ -398,7 +425,7 @@ func get_housing_capacity() -> int:
 		var def: Dictionary = ClickyCatalog.BUILDINGS[bld["kind"]]
 		var h: int = _i(def["housing"])
 		if h > 0:
-			cap += h + extra_per_house
+			cap += h * get_building_level(bld) + extra_per_house
 	return cap
 
 
@@ -407,7 +434,7 @@ func get_comfort() -> float:
 	var extra_per_house: float = 1.5 if has_artifact(&"no_trespassing") else 0.0
 	for bld: Dictionary in buildings:
 		var def: Dictionary = ClickyCatalog.BUILDINGS[bld["kind"]]
-		total += _f(def["comfort"])
+		total += _f(def["comfort"]) * (1.0 + 0.5 * float(get_building_level(bld) - 1))
 		if _i(def["housing"]) > 0:
 			total += extra_per_house
 	if has_blessing(&"cozy_village"):
@@ -444,6 +471,7 @@ func add_resource(res_id: StringName, amount: int) -> void:
 	if res_id == &"fossils" and amount > 0:
 		unopened_fossils += amount
 		run_fossils_dug += amount
+		lifetime_fossils += amount
 		track_contract(&"dig_fossil", amount)
 	check_achievements()
 	state_changed.emit()
@@ -540,6 +568,8 @@ func worker_gather(res_id: StringName, world_pos: Vector2, is_golem: bool, is_fo
 	var amount: int = 2 if is_golem else 1
 	if has_blessing(&"bountiful_harvest"):
 		amount += 1
+	if has_temperament(&"bountiful"):
+		amount = ceili(float(amount) * 1.30)
 	if _rng.randf() < get_double_drop_chance():
 		amount *= 2
 	if is_fossil_ruin:
@@ -560,6 +590,8 @@ func _perform_gather(res_id: StringName, world_pos: Vector2, is_fossil_ruin: boo
 		return 1
 	var amount: int = get_click_power() if from_click else 1
 	if has_blessing(&"bountiful_harvest"):
+		amount = ceili(float(amount) * 1.30)
+	if has_temperament(&"bountiful"):
 		amount = ceili(float(amount) * 1.30)
 	var doubled: bool = _rng.randf() < get_double_drop_chance()
 	if doubled:
@@ -590,6 +622,7 @@ func hire_worker() -> bool:
 	if not spend(_i(cost["gold"]), {&"berries": _i(cost["berries"])}):
 		return false
 	hired_workers_count += 1
+	lifetime_workers_hired += 1
 	if stage < 4:
 		hired_before_town2 += 1
 	_spawn_worker_record(false)
@@ -697,9 +730,17 @@ func place_building(kind: StringName, world_pos: Vector2) -> Dictionary:
 		"pos_x": world_pos.x,
 		"pos_y": world_pos.y,
 		"progress": 0.0,
+		"level": 1,
 	}
 	_next_entity_id += 1
 	buildings.append(rec)
+	lifetime_buildings_placed += 1
+	if auto_assign_workers and _f(def.get("cycle", 0.0)) > 0.0:
+		for w: Dictionary in workers:
+			if _s(w["target_kind"]) == "":
+				w["target_kind"] = "building"
+				w["target_id"] = _i(rec["id"])
+				break
 	discover_building(kind)
 	track_contract(&"build_any", 1)
 	add_xp(18)
@@ -713,6 +754,84 @@ func place_building(kind: StringName, world_pos: Vector2) -> Dictionary:
 		reputation += rep_gain
 	state_changed.emit()
 	return rec
+
+
+func get_building_level(bld: Dictionary) -> int:
+	return clampi(_i(bld.get("level", 1)), 1, ClickyCatalog.MAX_BUILDING_LEVEL)
+
+
+func get_building_record(building_id: int) -> Dictionary:
+	for bld: Dictionary in buildings:
+		if _i(bld["id"]) == building_id:
+			return bld
+	return {}
+
+
+func get_building_upgrade_cost_for(building_id: int) -> Dictionary:
+	var bld: Dictionary = get_building_record(building_id)
+	if bld.is_empty():
+		return {"gold": 999999, "cost": {}}
+	return ClickyCatalog.get_building_upgrade_cost(_sn(bld["kind"]), get_building_level(bld))
+
+
+func can_upgrade_building(building_id: int) -> bool:
+	var bld: Dictionary = get_building_record(building_id)
+	if bld.is_empty() or get_building_level(bld) >= ClickyCatalog.MAX_BUILDING_LEVEL:
+		return false
+	var info: Dictionary = get_building_upgrade_cost_for(building_id)
+	var dcost: Dictionary = info["cost"]
+	return can_afford(_i(info["gold"]), dcost)
+
+
+func upgrade_building(building_id: int) -> bool:
+	var bld: Dictionary = get_building_record(building_id)
+	if bld.is_empty():
+		return false
+	var new_level: int = get_building_level(bld) + 1
+	if new_level > ClickyCatalog.MAX_BUILDING_LEVEL:
+		return false
+	var info: Dictionary = get_building_upgrade_cost_for(building_id)
+	var dcost: Dictionary = info["cost"]
+	if not spend(_i(info["gold"]), dcost):
+		return false
+	bld["level"] = new_level
+	lifetime_buildings_upgraded += 1
+	add_xp(14 * new_level)
+	var bname: String = _s(ClickyCatalog.BUILDINGS[_sn(bld["kind"])]["name"])
+	notice.emit("%s upgraded to Lv.%d! (+%d%% speed)" % [bname, new_level, roundi((ClickyCatalog.get_building_level_speed_mult(new_level) - 1.0) * 100.0)])
+	state_changed.emit()
+	return true
+
+
+func get_building_sell_refund(building_id: int) -> int:
+	var bld: Dictionary = get_building_record(building_id)
+	if bld.is_empty():
+		return 0
+	var def: Dictionary = ClickyCatalog.BUILDINGS.get(_sn(bld["kind"]), {})
+	return maxi(1, roundi(float(_i(def.get("gold", 0))) * 0.5 * float(get_building_level(bld))))
+
+
+## Demolish a building (Lego Fortnite rebuild freedom): 50% gold refund per level,
+## assigned workers are freed. Reputation already earned is kept.
+func sell_building(building_id: int) -> bool:
+	for i: int in buildings.size():
+		if _i(buildings[i]["id"]) == building_id:
+			var refund: int = get_building_sell_refund(building_id)
+			var bname: String = _s(ClickyCatalog.BUILDINGS[_sn(buildings[i]["kind"])]["name"])
+			buildings.remove_at(i)
+			for w: Dictionary in workers:
+				if _sn(w["target_kind"]) == &"building" and _i(w["target_id"]) == building_id:
+					w["target_kind"] = ""
+					w["target_id"] = -1
+			add_gold(refund)
+			notice.emit("%s demolished (+%dg). Rebuild anywhere!" % [bname, refund])
+			state_changed.emit()
+			return true
+	return false
+
+
+func worker_target_has_golem(target_kind: StringName, target_id: int) -> bool:
+	return _has_golem_assigned(target_kind, target_id)
 
 
 func _try_run_recipe(def: Dictionary, bld: Dictionary) -> bool:
@@ -734,6 +853,10 @@ func _try_run_recipe(def: Dictionary, bld: Dictionary) -> bool:
 		syn_mult *= 0.75
 	if has_lore(&"auto_4"):
 		syn_mult *= 1.45
+	if has_temperament(&"fertile") and kind in [&"farm", &"bakery", &"brewery"]:
+		syn_mult *= 1.40
+	if has_temperament(&"stony_reach") and kind in [&"masonry", &"smeltery", &"jeweler"]:
+		syn_mult *= 1.40
 	for k: Variant in outputs.keys():
 		var rid: StringName = _sn(k)
 		var base_amt: float = float(_i(outputs[k])) * syn_mult
@@ -749,14 +872,14 @@ func _try_run_recipe(def: Dictionary, bld: Dictionary) -> bool:
 	return true
 
 
-func _run_market_sale() -> bool:
+func _run_market_sale(level: int = 1) -> bool:
 	var rid: StringName = market_sell_resource
 	if get_resource(rid) <= 0:
 		return false
 	var unit_price: int = get_resource_sell_price(rid)
 	if unit_price <= 0:
 		return false
-	var qty: int = mini(get_resource(rid), 3)
+	var qty: int = mini(get_resource(rid), 2 + clampi(level, 1, ClickyCatalog.MAX_BUILDING_LEVEL))
 	resources[rid] = get_resource(rid) - qty
 	var earned: int = qty * unit_price
 	add_gold(earned)
@@ -831,6 +954,7 @@ func launch_ship() -> bool:
 		notice.emit("Load goods onto the ship first!")
 		return false
 	ship_pending_gold = value
+	lifetime_ship_voyages += 1
 	ship_cargo.clear()
 	ship_in_transit = true
 	ship_cooldown_left = get_ship_cooldown()
@@ -901,6 +1025,7 @@ func brew_blessing() -> bool:
 		notice.emit("Need more Wood & Berries to brew!")
 		return false
 	_cauldron_brews += 1
+	lifetime_brews += 1
 	_trigger_blessing_draft()
 	return true
 
@@ -1352,8 +1477,10 @@ func place_tower(kind: StringName, world_pos: Vector2) -> Dictionary:
 		"pos_x": world_pos.x,
 		"pos_y": world_pos.y,
 		"target_mode": "first",
+		"path": "",
 	}
 	_next_tower_id += 1
+	lifetime_towers_placed += 1
 	towers.append(rec)
 	track_contract(&"place_tower", 1)
 	add_xp(16)
@@ -1373,7 +1500,7 @@ func can_upgrade_tower(tower_id: int) -> bool:
 	return false
 
 
-func upgrade_tower(tower_id: int) -> bool:
+func upgrade_tower(tower_id: int, path: StringName = &"") -> bool:
 	for t: Dictionary in towers:
 		if _i(t["id"]) == tower_id:
 			var lvl: int = _i(t["level"])
@@ -1384,8 +1511,40 @@ func upgrade_tower(tower_id: int) -> bool:
 			if not spend(_i(info["gold"]), req_cost):
 				return false
 			t["level"] = lvl + 1
+			lifetime_towers_placed += 1
+			if lvl + 1 >= 3 and (path == &"a" or path == &"b") and _s(t.get("path", "")) == "":
+				t["path"] = _s(path)
 			track_contract(&"place_tower", 1)
 			add_xp(14 * (lvl + 1))
+			state_changed.emit()
+			return true
+	return false
+
+
+func can_choose_tower_path(tower_id: int, path: StringName) -> bool:
+	if not (path == &"a" or path == &"b"):
+		return false
+	for t: Dictionary in towers:
+		if _i(t["id"]) == tower_id:
+			if _i(t["level"]) < 3 or _sn(t.get("path", "")) == path:
+				return false
+			var cost: int = EndgameCatalog.get_tower_path_cost(_i(t["level"]), _s(t.get("path", "")) != "")
+			return gold >= cost
+	return false
+
+
+## Pick (free) or respec (gold) a BTD6 specialization path. Available from Lv.3.
+func choose_tower_path(tower_id: int, path: StringName) -> bool:
+	if not can_choose_tower_path(tower_id, path):
+		return false
+	for t: Dictionary in towers:
+		if _i(t["id"]) == tower_id:
+			var cost: int = EndgameCatalog.get_tower_path_cost(_i(t["level"]), _s(t.get("path", "")) != "")
+			if cost > 0:
+				gold -= cost
+			t["path"] = _s(path)
+			var pdef: Dictionary = EndgameCatalog.get_tower_path(_sn(t["kind"]), path)
+			notice.emit("%s specialized: %s!" % [_s(EndgameCatalog.TOWERS[_sn(t["kind"])]["name"]), _s(pdef.get("name", "Path A" if path == &"a" else "Path B"))])
 			state_changed.emit()
 			return true
 	return false
@@ -1423,6 +1582,23 @@ func get_base_hp_max() -> int:
 	return 15 if has_lore(&"war_4") else 10
 
 
+## Island Temperaments: two seeded mutators rolled from run_seed (see GrandCatalog).
+func get_temperaments() -> Array[StringName]:
+	return GrandCatalog.get_temperaments_for_seed(run_seed)
+
+
+func has_temperament(temp_id: StringName) -> bool:
+	return temp_id in get_temperaments()
+
+
+func get_wave_hp_mult() -> float:
+	return 1.18 if has_temperament(&"raider_seas") else 1.0
+
+
+func get_temperament_frost_mult() -> float:
+	return 1.30 if has_temperament(&"frostbitten") else 1.0
+
+
 func cycle_tower_target_mode(tower_id: int) -> StringName:
 	for t: Dictionary in towers:
 		if _i(t["id"]) == tower_id:
@@ -1455,11 +1631,18 @@ func record_kill(is_boss: bool, gold_val: int, xp_val: int, gem_val: int = 0) ->
 
 
 func record_wave_clear(wave_num: int) -> Dictionary:
+	lifetime_waves_cleared += 1
 	current_wave = wave_num
 	if wave_num > highest_wave:
 		highest_wave = wave_num
 	var g_reward: int = roundi((25.0 + float(wave_num) * 18.0) * get_global_yield_mult())
+	if has_temperament(&"raider_seas"):
+		g_reward = roundi(float(g_reward) * 1.40)
 	var gem_reward: int = 2 + floori(float(wave_num) / 5.0) * 2
+	if has_temperament(&"raider_seas"):
+		gem_reward += 2
+	if has_temperament(&"frostbitten"):
+		gem_reward = maxi(gem_reward, roundi(float(gem_reward) * 1.30))
 	if get_current_season() == &"winter":
 		gem_reward = maxi(gem_reward + 1, roundi(float(gem_reward) * 1.25))
 	add_gold(g_reward)
@@ -1478,7 +1661,10 @@ func record_event_collected(gold_amt: int, gem_amt: int, xp_amt: int, bonus_foss
 	events_collected += 1
 	var mult: float = (1.0 + float(get_gem_upgrade_level(&"meteor_magnet")) * 0.25) * get_global_yield_mult()
 	add_gold(roundi(float(gold_amt) * mult))
-	star_gems += maxi(0, gem_amt)
+	var event_gems: int = maxi(0, gem_amt)
+	if has_temperament(&"frostbitten") and event_gems > 0:
+		event_gems = maxi(event_gems, roundi(float(event_gems) * 1.30))
+	star_gems += event_gems
 	add_xp(xp_amt)
 	if bonus_fossil:
 		add_resource(&"fossils", 1)
@@ -1577,6 +1763,8 @@ func add_lore(amount: int) -> void:
 		mult *= 1.35
 	if active_shrine == &"wisdom" and shrine_timer > 0.0:
 		mult *= 2.0
+	if has_temperament(&"lore_ruins"):
+		mult *= 1.50
 	lore += maxi(1, roundi(float(amount) * mult))
 	state_changed.emit()
 
@@ -1612,6 +1800,7 @@ func unlock_lore(lore_id: StringName) -> bool:
 	var def: Dictionary = GrandCatalog.get_lore(lore_id)
 	lore -= _i(def["cost"])
 	unlocked_lore.append(lore_id)
+	lifetime_lore_learned += 1
 	lore_unlocked.emit(lore_id)
 	notice.emit("Lore Learned: %s!" % _s(def["name"]))
 	state_changed.emit()
@@ -1641,6 +1830,8 @@ func start_feast() -> bool:
 		return false
 	var dur: float = GrandCatalog.FEAST_DURATION + (10.0 if clan == &"stag" else 0.0)
 	feast_timer = dur
+	winter_warm = true
+	lifetime_feasts += 1
 	feast_started.emit(dur)
 	add_xp(25)
 	notice.emit("FEAST! +40%% Output & 2x XP for %.0fs!" % dur)
@@ -1699,6 +1890,7 @@ func upgrade_gear() -> bool:
 	if not spend(_i(nxt["gold"]), gcost):
 		return false
 	gear_tier += 1
+	best_gear_tier = maxi(best_gear_tier, gear_tier)
 	gear_upgraded.emit(gear_tier)
 	add_xp(30 * gear_tier)
 	add_lore(6 * gear_tier)
@@ -1780,6 +1972,7 @@ func _step_grand_systems(delta: float) -> void:
 		season_index = (season_index + 1) % GrandCatalog.SEASON_ORDER.size()
 		if season_index == 0:
 			year += 1
+			highest_year = maxi(highest_year, year)
 		var sid: StringName = get_current_season()
 		var sdef: Dictionary = GrandCatalog.get_season(sid)
 		season_changed.emit(sid, year)
@@ -1816,7 +2009,7 @@ func _step_grand_systems(delta: float) -> void:
 		for bld: Dictionary in buildings:
 			var bk: StringName = _sn(bld["kind"])
 			if bk == &"cauldron" or bk == &"watchtower":
-				per_min += 4
+				per_min += 4 * get_building_level(bld)
 		var tick_lore: int = maxi(1, roundi(float(per_min) * 0.2))
 		add_lore(tick_lore)
 
@@ -1863,6 +2056,7 @@ func _step_grand_systems(delta: float) -> void:
 
 
 func _complete_expedition(exp_id: StringName) -> void:
+	lifetime_expeditions += 1
 	var def: Dictionary = GrandCatalog.get_expedition(exp_id)
 	if def.is_empty():
 		return
@@ -1958,6 +2152,118 @@ func claim_offline_progress() -> Dictionary:
 	return {"seconds": elapsed, "gold": offline_gold, "wood": offline_wood}
 
 
+# === Living Charter (guided 50-hour campaign) ===
+
+func get_chronicle_metric(metric: StringName) -> int:
+	match metric:
+		&"resources":
+			return total_resources_lifetime
+		&"gold":
+			return total_gold_lifetime
+		&"buildings_placed":
+			return lifetime_buildings_placed
+		&"workers_hired":
+			return lifetime_workers_hired
+		&"stage_best":
+			return maxi(best_stage, stage)
+		&"fossils":
+			return lifetime_fossils
+		&"artifacts":
+			return owned_artifacts.size()
+		&"brewings":
+			return lifetime_brews
+		&"towers":
+			return lifetime_towers_placed
+		&"waves_cleared":
+			return lifetime_waves_cleared
+		&"kills":
+			return total_kills
+		&"bosses":
+			return bosses_defeated
+		&"highest_year":
+			return highest_year
+		&"lore_learned":
+			return lifetime_lore_learned
+		&"gear_tier":
+			return best_gear_tier
+		&"feasts":
+			return lifetime_feasts
+		&"ship_voyages":
+			return lifetime_ship_voyages
+		&"buildings_upgraded":
+			return lifetime_buildings_upgraded
+		&"contracts":
+			return contracts_completed
+		&"expeditions":
+			return lifetime_expeditions
+		&"mastery":
+			return mastery_level
+		&"islands":
+			return islands_settled
+		&"realm":
+			return ascension_level
+		&"combo":
+			return best_combo
+		&"events":
+			return events_collected
+		&"monsters":
+			return monsters_slain
+	return 0
+
+
+func get_chronicle_current() -> Dictionary:
+	for o: Dictionary in ChronicleCatalog.OBJECTIVES:
+		var oid: StringName = o["id"]
+		if not (oid in chronicle_claimed):
+			var out: Dictionary = o.duplicate()
+			var metric_id: StringName = o["metric"]
+			var target_i: int = _i(o["target"])
+			var current_i: int = get_chronicle_metric(metric_id)
+			out["current"] = current_i
+			out["can_claim"] = current_i >= target_i
+			out["claimed_count"] = chronicle_claimed.size()
+			out["total_count"] = ChronicleCatalog.OBJECTIVES.size()
+			return out
+	return {}
+
+
+func get_chronicle_progress() -> Dictionary:
+	return get_chronicle_current()
+
+
+func can_claim_chronicle() -> bool:
+	var cur: Dictionary = get_chronicle_current()
+	return not cur.is_empty() and cur.get("can_claim", false) == true
+
+
+func claim_chronicle_current() -> bool:
+	var cur: Dictionary = get_chronicle_current()
+	if cur.is_empty() or cur.get("can_claim", false) != true:
+		return false
+	var oid: StringName = cur["id"]
+	chronicle_claimed.append(oid)
+	var reward: Dictionary = cur.get("reward", {})
+	var gold_amt: int = _i(reward.get("gold", 0))
+	if gold_amt > 0:
+		add_gold(gold_amt)
+	var gem_amt: int = _i(reward.get("gems", 0))
+	if gem_amt > 0:
+		star_gems += gem_amt
+	var lore_amt: int = _i(reward.get("lore", 0))
+	if lore_amt > 0:
+		add_lore(lore_amt)
+	var xp_amt: int = _i(reward.get("xp", 0))
+	if xp_amt > 0:
+		add_xp(xp_amt)
+	var rep_amt: int = _i(reward.get("rep", 0))
+	if rep_amt > 0:
+		reputation += rep_amt
+	chronicle_objective_claimed.emit(oid)
+	notice.emit("Charter fulfilled: %s! (%s)" % [_s(cur.get("name", "")), ChronicleCatalog.format_reward(cur)])
+	state_changed.emit()
+	return true
+
+
 # === Save / Load Persistence ===
 
 func to_save_dict() -> Dictionary:
@@ -1981,6 +2287,7 @@ func to_save_dict() -> Dictionary:
 			"pos_x": _f(b["pos_x"]),
 			"pos_y": _f(b["pos_y"]),
 			"progress": _f(b["progress"]),
+			"level": clampi(_i(b.get("level", 1)), 1, 3),
 		})
 	var tow_out: Array = []
 	for t: Dictionary in towers:
@@ -1991,6 +2298,7 @@ func to_save_dict() -> Dictionary:
 			"pos_x": _f(t["pos_x"]),
 			"pos_y": _f(t["pos_y"]),
 			"target_mode": _s(t.get("target_mode", "first")),
+			"path": _s(t.get("path", "")),
 		})
 	last_save_unix = int(Time.get_unix_time_from_system())
 	return {
@@ -2010,6 +2318,21 @@ func to_save_dict() -> Dictionary:
 		"day_number": day_number,
 		"monsters_slain": monsters_slain,
 		"wildlife_befriended": wildlife_befriended,
+		"chronicle_claimed": _to_str_array(chronicle_claimed),
+		"lifetime_buildings_placed": lifetime_buildings_placed,
+		"lifetime_workers_hired": lifetime_workers_hired,
+		"lifetime_fossils": lifetime_fossils,
+		"lifetime_waves_cleared": lifetime_waves_cleared,
+		"lifetime_expeditions": lifetime_expeditions,
+		"lifetime_lore_learned": lifetime_lore_learned,
+		"lifetime_brews": lifetime_brews,
+		"lifetime_feasts": lifetime_feasts,
+		"lifetime_ship_voyages": lifetime_ship_voyages,
+		"lifetime_buildings_upgraded": lifetime_buildings_upgraded,
+		"lifetime_towers_placed": lifetime_towers_placed,
+		"best_gear_tier": best_gear_tier,
+		"highest_year": highest_year,
+		"peak_comfort": peak_comfort,
 		"reputation": reputation,
 		"unlocked_perks": _to_str_array(unlocked_perks),
 		"unopened_fossils": unopened_fossils,
@@ -2130,6 +2453,7 @@ func from_save_dict(data: Dictionary) -> void:
 					"pos_x": _f(td["pos_x"]),
 					"pos_y": _f(td["pos_y"]),
 					"target_mode": _s(td.get("target_mode", "first")),
+					"path": _s(td.get("path", "")),
 				})
 	season_index = _i(data.get("season_index", 0))
 	season_timer = _f(data.get("season_timer", 0.0))
@@ -2152,6 +2476,21 @@ func from_save_dict(data: Dictionary) -> void:
 	day_number = maxi(1, _i(data.get("day_number", 1)))
 	monsters_slain = _i(data.get("monsters_slain", 0))
 	wildlife_befriended = _i(data.get("wildlife_befriended", 0))
+	chronicle_claimed = _to_name_array(data.get("chronicle_claimed", []))
+	lifetime_buildings_placed = _i(data.get("lifetime_buildings_placed", 0))
+	lifetime_workers_hired = _i(data.get("lifetime_workers_hired", 0))
+	lifetime_fossils = _i(data.get("lifetime_fossils", 0))
+	lifetime_waves_cleared = _i(data.get("lifetime_waves_cleared", 0))
+	lifetime_expeditions = _i(data.get("lifetime_expeditions", 0))
+	lifetime_lore_learned = _i(data.get("lifetime_lore_learned", 0))
+	lifetime_brews = _i(data.get("lifetime_brews", 0))
+	lifetime_feasts = _i(data.get("lifetime_feasts", 0))
+	lifetime_ship_voyages = _i(data.get("lifetime_ship_voyages", 0))
+	lifetime_buildings_upgraded = _i(data.get("lifetime_buildings_upgraded", 0))
+	lifetime_towers_placed = _i(data.get("lifetime_towers_placed", 0))
+	best_gear_tier = clampi(_i(data.get("best_gear_tier", 0)), 0, GrandCatalog.GEAR_TIERS.size() - 1)
+	highest_year = maxi(1, _i(data.get("highest_year", 1)))
+	peak_comfort = _f(data.get("peak_comfort", 0.0))
 	_next_tower_id = maxi(1, _i(data.get("next_tower_id", 1)))
 	current_wave = _i(data.get("current_wave", 0))
 	auto_wave = data.get("auto_wave", false) == true
@@ -2191,6 +2530,7 @@ func from_save_dict(data: Dictionary) -> void:
 			"pos_x": _f(b["pos_x"]),
 			"pos_y": _f(b["pos_y"]),
 			"progress": _f(b.get("progress", 0.0)),
+			"level": clampi(_i(b.get("level", 1)), 1, 3),
 		})
 	workers.clear()
 	for w_var: Variant in data.get("workers", []):

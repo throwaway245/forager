@@ -8,7 +8,7 @@ A Godot 4 game written in typed GDScript with a code-first workflow. You never n
 
 **Mouse:** the tile under the cursor gets a border, and the view leans slightly towards the cursor. Set how far and how fast with `max_lean` and `lean_speed` on the `Camera` node in `app/src/screens/world/world_screen.tscn`.
 
-**Town:** press B (or the Town button) to upgrade the island's stage, construct buildings and ship goods for gold. Stone, driftwood, berries and later iron, amber and pearls are gathered from deposits with the tool button. Click a building's Build button, then click a free spot (right-click or Esc cancels). Stage upgrades, buildings and challenges pay Reputation. Buildings produce by themselves for now, as there is no way to assign workers yet.
+**Town:** press B (or the Town button) to upgrade the island's stage, construct buildings and ship goods for gold. Stone, driftwood, berries and later iron, amber and pearls are gathered from deposits with the tool button. Click a building's Build button, then click a free spot (right-click or Esc cancels). Stage upgrades, buildings and challenges pay Reputation. Buildings need a worker to produce: placing one auto-staffs it with an idle worker, and **right-clicking a building, deposit or ruin** in the world assigns/frees a worker — hired villagers visibly walk there and gather on their own. Buildings can be upgraded to Lv.3 (faster, more housing/comfort) or demolished for a refund from the Build tab's *Your Town* list. The **Chart.** tab tracks the Living Charter (below); the tracker under the hearts always shows the current objective.
 
 **Chest:** stand next to the wooden chest by the tent and press the tool button to open or close it (4-frame lid animation). It also shuts when you walk away. See [asset credits](app/assets/environment/chest/CREDITS.md).
 
@@ -146,7 +146,20 @@ The world includes the complete Clicky Islands incremental city-builder loop alo
 
 - **Click & Hover-Click Gathering:** Left-click berries, wheat, fish, iron ore, amber, pearl oysters, ancient ruins, or coastal chests (plus optional **Hover: ON** auto-click toggle). Chopping trees with the axe (`Space`) also yields Wood.
 - **Workers & Automation:** Hire villagers (capped by Hut/Cottage housing, boosted by Island Comfort), then **right-click** any resource node or building to assign/unassign an idle worker.
-- **Production Chains & 12 Buildings:** Snap-place `Hut`, `Cottage`, `Lumber Mill`, `Masonry`, `Farm`, `Bakery`, `Brewery`, `Smeltery`, `Jeweler`, `Market` (auto-sell at Stage 4), `Cauldron` (brew blessings at Stage 3), and `Watchtower` (Reputation + discovers Ancient Ruins).
+- **Production Chains & 12 Buildings:** Snap-place `Hut`, `Cottage`, `Lumber Mill`, `Masonry`, `Farm`, `Bakery`, `Brewery`, `Smeltery`, `Jeweler`, `Market` (auto-sell at Stage 4), `Cauldron` (brew blessings at Stage 3), and `Watchtower` (Reputation + discovers Ancient Ruins). Every building upgrades to Lv.3 and can be demolished for a refund.
 - **Shipping Boat:** Click the moored wooden ship (or use the **Ship** tab) to load goods and sail for Gold; unlock Markets at Village II to automate sales.
 - **10 Island Stages (`Camp` → `Kingdom`):** Upgrade stage by stage for new buildings, resources, bonuses, and Victory/Endless mode.
 - **Voyage / Meta Progression (`Set Sail`):** Spend permanent **Reputation** on an 18-perk **Meta Tree** (right-click owned leaf perks to refund), crack **Fossils** from Ancient Ruins at the **Researcher's Table** for 12 permanent **Artifacts**, toggle run **Challenges**, and regenerate larger procedural modular islands with autosave + manual Save (`user://clicky_save.json`).
+
+### The Living Charter (0.2.0) — roughly 50 hours, guided
+
+Every system now feeds one **30-objective Charter** (Town → Chart.), claimed strictly in order for gold, gems, lore, XP and Reputation. Progress is lifetime-based, so it happily spans many islands and ascensions: gather and build (Ch. I), work the chains and brew blessings (Ch. II), hold the shore against waves and bosses (Ch. III), survive the Northgard year — seasons, winter, lore, gear, feasts (Ch. IV), raise a Kingdom and master the forge (Ch. V), then chase 50/100 waves, Mastery 40 and Realm 5 in Endless (Ch. VI). See [docs/living_charter.md](docs/living_charter.md) for the full roadmap.
+
+New/refined systems in this pass:
+
+- **Workers in the world:** hired villagers/golems are visible, walk to their job, harvest deposits and dig ruins on their own, and staff production buildings. Right-click any deposit, ruin or building to assign/unassign.
+- **Building levels (Lv.1–3) & demolish:** upgrade any building for speed, multiplied housing/comfort, bigger market sales and more lore — or tear it down for a 50% refund and rebuild your base differently.
+- **BTD6 tower specializations:** at Lv.3 pick Path A or B for every tower (Sharpshooter/Multishot arrows, Mortar/Cluster cannons, Deep Chill/Ice Shards frost, Arc Storm/Overcharger tesla, Siege Piercer/Deadeye ballista, Solar Lance/War Aura beacon); paths double in strength at Lv.5 and can be re-specialized for gold.
+- **Elite wave affixes:** every 10th wave is Swift, Armored, Regenerating or Giant — check the forecast in the Defend tab and plan your towers (and Rally Horn) around it.
+- **Island Temperaments:** each island rolls two seeded mutators (Bountiful, Golden Shoals, Raider Seas, Lore-Rich, Fertile, Stony, Frostbitten, Guild Port), previewable on the Voyage screen before you set sail — reroll the seed, pick your island's flavour, replay forever.
+- **Polish:** feasts now keep the camp warm in winter, the HUD tracker follows the Charter, and chopping/mining, town production, defense, seasons and the meta-progression all pay into the same lifetime counters and achievements.

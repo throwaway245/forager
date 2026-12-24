@@ -12,7 +12,7 @@ signal wave_requested()
 const WIDTH: float = 304.0
 const TOAST_SECONDS: float = 3.0
 
-enum Tab { BUILD, SELL, UPGRADES, DEFEND, CLAN, PRESTIGE }
+enum Tab { BUILD, SELL, UPGRADES, DEFEND, CLAN, CHARTER, PRESTIGE }
 
 var upgrade_button: Button
 var prestige_button: Button
@@ -68,6 +68,13 @@ var _lore_labels: Dictionary[StringName, Label] = {}
 var _exp_labels: Dictionary[StringName, Label] = {}
 var _placed_towers_box: VBoxContainer
 var _last_tower_signature: String = ""
+var _temperament_label: Label
+var _placed_buildings_box: VBoxContainer
+var _last_building_signature: String = ""
+var _chronicle_header_label: Label
+var _chronicle_current_label: Label
+var chronicle_claim_button: Button
+var _chronicle_labels: Dictionary[StringName, Label] = {}
 var _contracts_box: VBoxContainer
 var _last_contract_signature: String = ""
 var _ascend_label: Label
@@ -178,21 +185,22 @@ func _build_panel() -> void:
 	upgrade_button.pressed.connect(func() -> void: _state.upgrade_stage())
 	_panel.add_child(upgrade_button)
 
-	# 6 evenly spaced tabs inside 280px usable width
-	var tab_w: float = 43.0
+	# 7 evenly spaced tabs inside the usable width
+	var tab_w: float = (280.0 - 18.0) / 7.0
 	var tabs: Array[Dictionary] = [
 		{"id": Tab.BUILD, "label": "Build"},
 		{"id": Tab.SELL, "label": "Sell"},
 		{"id": Tab.UPGRADES, "label": "Upgr."},
 		{"id": Tab.DEFEND, "label": "Def."},
 		{"id": Tab.CLAN, "label": "Clan"},
+		{"id": Tab.CHARTER, "label": "Chart."},
 		{"id": Tab.PRESTIGE, "label": "Meta"},
 	]
 	for i: int in tabs.size():
 		var t: Dictionary = tabs[i]
 		var tid: int = t["id"]
 		var lbl: String = t["label"]
-		var btn: Button = UiStyle.red_button(lbl, Rect2(12.0 + float(i) * (tab_w + 4.4), 124, tab_w, 24), 9)
+		var btn: Button = UiStyle.red_button(lbl, Rect2(12.0 + float(i) * (tab_w + 3.0), 124, tab_w, 24), 9)
 		btn.pressed.connect(func() -> void: show_tab(tid))
 		_panel.add_child(btn)
 
@@ -201,6 +209,7 @@ func _build_panel() -> void:
 	var upgrades_list: VBoxContainer = _list(Tab.UPGRADES)
 	var defend_list: VBoxContainer = _list(Tab.DEFEND)
 	var clan_list: VBoxContainer = _list(Tab.CLAN)
+	var charter_list: VBoxContainer = _list(Tab.CHARTER)
 	var meta_list: VBoxContainer = _list(Tab.PRESTIGE)
 	show_tab(Tab.BUILD)
 
@@ -244,6 +253,11 @@ func _build_panel() -> void:
 		_add_build_row(build_list, kind)
 	_next_buildings = UiStyle.label("", 11, UiStyle.DIM)
 	build_list.add_child(_next_buildings)
+	var yb_head: Label = UiStyle.label("Your Town (upgrade to Lv.3 · right-click in world to staff)", 10, UiStyle.GOLD, true)
+	build_list.add_child(yb_head)
+	_placed_buildings_box = VBoxContainer.new()
+	_placed_buildings_box.add_theme_constant_override(&"separation", 4)
+	build_list.add_child(_placed_buildings_box)
 
 	# --- SELL TAB ---
 	_chain_label = UiStyle.label("", 10, Color("#7ef5ff"), true)
@@ -345,6 +359,8 @@ func _build_panel() -> void:
 			_state.start_feast()
 	)
 	sbox.add_child(feast_button)
+	_temperament_label = UiStyle.label("", 10, Color("#ffd54f"), true)
+	clan_list.add_child(_temperament_label)
 
 	clan_list.add_child(UiStyle.label("Clan Doctrine (pick your playstyle)", 10, UiStyle.GOLD, true))
 	_clan_info_label = UiStyle.label("", 9, UiStyle.DIM)
@@ -456,6 +472,38 @@ func _build_panel() -> void:
 	meta_list.add_child(f_head)
 	for gid: StringName in EndgameCatalog.GEM_UPGRADE_ORDER:
 		_add_gem_upgrade_row(meta_list, gid)
+
+	# --- CHARTER TAB (Living Charter 30-objective guided campaign!) ---
+	_chronicle_header_label = UiStyle.label("Living Charter (0/30)", 12, UiStyle.GOLD, true)
+	charter_list.add_child(_chronicle_header_label)
+	var chro_box := Panel.new()
+	chro_box.custom_minimum_size = Vector2(272, 96)
+	chro_box.add_theme_stylebox_override(&"panel", UiStyle.box(Color("#2b2118"), Color("#ffd54f"), 2))
+	charter_list.add_child(chro_box)
+	_chronicle_current_label = UiStyle.label("", 10, UiStyle.CREAM, true)
+	_chronicle_current_label.position = Vector2(8, 6)
+	_chronicle_current_label.size = Vector2(256, 54)
+	_chronicle_current_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	chro_box.add_child(_chronicle_current_label)
+	chronicle_claim_button = UiStyle.red_button("Claim Reward", Rect2(8, 64, 256, 24), 11)
+	chronicle_claim_button.pressed.connect(func() -> void:
+		if _state != null:
+			_state.claim_chronicle_current()
+	)
+	chro_box.add_child(chronicle_claim_button)
+	charter_list.add_child(UiStyle.label("Claim in order. Progress carries across islands and ascensions!", 9, UiStyle.DIM))
+	for objective: Dictionary in ChronicleCatalog.OBJECTIVES:
+		var oid: StringName = objective["id"]
+		var orow := Panel.new()
+		orow.custom_minimum_size = Vector2(272, 40)
+		orow.add_theme_stylebox_override(&"panel", UiStyle.box(UiStyle.NODE_BG, UiStyle.PANEL_BORDER, 1))
+		charter_list.add_child(orow)
+		var olbl: Label = UiStyle.label("", 9, UiStyle.CREAM)
+		olbl.position = Vector2(8, 4)
+		olbl.size = Vector2(256, 32)
+		olbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		orow.add_child(olbl)
+		_chronicle_labels[oid] = olbl
 
 
 func _build_blessing_modal() -> void:
@@ -715,6 +763,7 @@ func _refresh() -> void:
 		build_buttons[kind].disabled = not _state.can_build(kind)
 		if needed > _state.stage and (locked_stage == 0 or needed < locked_stage):
 			locked_stage = needed
+	_sync_placed_buildings()
 	_next_buildings.visible = locked_stage > 0
 	if locked_stage > 0:
 		var locked_name: String = ClickyCatalog.get_stage(locked_stage)["name"]
@@ -816,6 +865,18 @@ func _refresh() -> void:
 		feast_button.text = "Host Feast (%dg, %d Berries)" % [fc_gold, fc_ber]
 		feast_button.disabled = not _state.can_start_feast()
 
+	var temp_names: PackedStringArray = []
+	var temp_tips: PackedStringArray = []
+	for temp_id: StringName in _state.get_temperaments():
+		var tdef2: Dictionary = GrandCatalog.get_temperament(temp_id)
+		var tname2: String = tdef2.get("name", "")
+		if tname2 == "":
+			tname2 = String(temp_id)
+		var tdesc2: String = tdef2.get("desc", "")
+		temp_names.append(tname2)
+		temp_tips.append("%s: %s" % [tname2, tdesc2])
+	_temperament_label.text = "Island Temperaments: %s" % " + ".join(temp_names)
+	_temperament_label.tooltip_text = "\n".join(temp_tips)
 	var cur_cdef: Dictionary = GrandCatalog.get_clan(_state.clan)
 	_clan_info_label.text = "Active: %s" % ("Choose a clan below!" if _state.clan == &"settler" else "%s — %s" % [str(cur_cdef["name"]), str(cur_cdef["desc"])])
 	for cid: StringName in GrandCatalog.CLAN_ORDER:
@@ -884,6 +945,7 @@ func _refresh() -> void:
 	ascend_button.text = "ASCEND -> Realm %d!" % (_state.ascension_level + 1) if _state.can_ascend() else "Ascend at Base Lv.10"
 
 	_sync_contracts()
+	_refresh_charter()
 
 	for gid: StringName in EndgameCatalog.GEM_UPGRADE_ORDER:
 		var def: Dictionary = EndgameCatalog.GEM_UPGRADES[gid]
@@ -900,13 +962,115 @@ func _refresh() -> void:
 			fbtn.disabled = _state.star_gems < gcost
 
 
+func _refresh_charter() -> void:
+	_chronicle_header_label.text = "Living Charter · %d/%d claimed" % [
+		_state.chronicle_claimed.size(), ChronicleCatalog.OBJECTIVES.size(),
+	]
+	var cur: Dictionary = _state.get_chronicle_current()
+	if cur.is_empty():
+		_chronicle_current_label.text = "The Charter is fulfilled. You are the Eternal Sovereign of these seas — endless waves, realms and islands await!"
+		chronicle_claim_button.text = "CHARTER COMPLETE"
+		chronicle_claim_button.disabled = true
+	else:
+		var cur_target: int = cur["target"]
+		var cur_now: int = cur.get("current", 0)
+		var cur_name_str: String = cur.get("name", "")
+		var cur_desc_str: String = cur.get("desc", "")
+		var is_ready: bool = cur.get("can_claim", false)
+		var head: String = "READY TO CLAIM! " if is_ready else ""
+		_chronicle_current_label.text = "%s%s\n%s\nProgress %d/%d · Reward: %s" % [
+			head, cur_name_str, cur_desc_str, cur_now, cur_target,
+			ChronicleCatalog.format_reward(cur),
+		]
+		chronicle_claim_button.text = "Claim Reward" if is_ready else "Not yet (%d/%d)" % [cur_now, cur_target]
+		chronicle_claim_button.disabled = not is_ready
+	for objective: Dictionary in ChronicleCatalog.OBJECTIVES:
+		var oid: StringName = objective["id"]
+		var olbl2: Label = _chronicle_labels[oid]
+		var oname: String = str(objective.get("name", ""))
+		if oid in _state.chronicle_claimed:
+			olbl2.text = "[DONE] %s" % oname
+			olbl2.add_theme_color_override(&"font_color", Color("#7ee89c"))
+		elif not cur.is_empty() and StringName(str(cur.get("id", ""))) == oid:
+			var ometric: StringName = objective["metric"]
+			var otarget: int = objective.get("target", 0)
+			var odesc: String = objective.get("desc", "")
+			olbl2.text = "[NOW] %s\n%s (%d/%d)" % [oname, odesc, _state.get_chronicle_metric(ometric), otarget]
+			olbl2.add_theme_color_override(&"font_color", UiStyle.GOLD)
+		else:
+			olbl2.text = "%s" % oname
+			olbl2.add_theme_color_override(&"font_color", UiStyle.DIM)
+
+
+func _sync_placed_buildings() -> void:
+	var sig: String = "%d|" % _state.gold
+	for bld: Dictionary in _state.buildings:
+		var sbid: int = bld["id"]
+		sig += "%d:%d," % [sbid, _state.get_building_level(bld)]
+	if sig == _last_building_signature:
+		return
+	_last_building_signature = sig
+	for c: Node in _placed_buildings_box.get_children():
+		c.queue_free()
+	if _state.buildings.is_empty():
+		_placed_buildings_box.add_child(UiStyle.label("No buildings yet — place one above!", 10, UiStyle.DIM))
+		return
+	for bld: Dictionary in _state.buildings:
+		var bid: int = bld["id"]
+		var bkind: StringName = bld["kind"]
+		var blvl: int = _state.get_building_level(bld)
+		var bdef: Dictionary = ClickyCatalog.BUILDINGS[bkind]
+		var row := Panel.new()
+		row.custom_minimum_size = Vector2(272, 38)
+		row.add_theme_stylebox_override(&"panel", UiStyle.box(UiStyle.NODE_BG, UiStyle.PANEL_BORDER, 1))
+		var bhousing: int = bdef.get("housing", 0)
+		var bcomfort: float = bdef["comfort"]
+		var bcycle: float = bdef.get("cycle", 0.0)
+		var bdesc: String = bdef.get("desc", "")
+		var bname2: String = bdef.get("name", "")
+		var effect: String = ""
+		if bhousing > 0:
+			effect = "Housing %d · Comfort +%.1f" % [bhousing * blvl, bcomfort * (1.0 + 0.5 * float(blvl - 1))]
+		elif bcycle > 0.0:
+			effect = "Speed x%.1f · %s" % [ClickyCatalog.get_building_level_speed_mult(blvl), bdesc]
+		else:
+			effect = bdesc
+		var lbl: Label = UiStyle.label("%s Lv.%d\n%s" % [bname2, blvl, effect], 9, UiStyle.CREAM)
+		lbl.position = Vector2(6, 4)
+		lbl.size = Vector2(148, 30)
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(lbl)
+		var ubtn: Button = UiStyle.red_button("MAX" if blvl >= ClickyCatalog.MAX_BUILDING_LEVEL else "Upgr.", Rect2(158, 7, 56, 24), 9)
+		ubtn.disabled = not _state.can_upgrade_building(bid)
+		if blvl < ClickyCatalog.MAX_BUILDING_LEVEL:
+			var uinfo: Dictionary = _state.get_building_upgrade_cost_for(bid)
+			var ucost: Dictionary = uinfo["cost"]
+			var ugold: int = uinfo["gold"]
+			ubtn.text = "%dg" % ugold
+			ubtn.tooltip_text = _describe_cost(ugold, ucost)
+		ubtn.pressed.connect(func() -> void:
+			_state.upgrade_building(bid)
+			_last_building_signature = ""
+		)
+		row.add_child(ubtn)
+		var sbtn: Button = UiStyle.red_button("Sell", Rect2(218, 7, 48, 24), 9)
+		sbtn.tooltip_text = "Demolish for +%dg" % _state.get_building_sell_refund(bid)
+		sbtn.pressed.connect(func() -> void:
+			_state.sell_building(bid)
+			_last_building_signature = ""
+		)
+		row.add_child(sbtn)
+		_placed_buildings_box.add_child(row)
+
+
 func _sync_placed_towers() -> void:
 	var sig: String = "%d|%d|" % [_state.towers.size(), _state.gold]
 	for t: Dictionary in _state.towers:
 		var tid_s: int = t["id"]
 		var tlvl_s: int = t["level"]
 		var tm_s: String = str(t.get("target_mode", "first"))
-		sig += "%d:%d:%s," % [tid_s, tlvl_s, tm_s]
+		var tp_s: String = str(t.get("path", ""))
+		sig += "%d:%d:%s:%s," % [tid_s, tlvl_s, tm_s, tp_s]
 	if sig == _last_tower_signature:
 		return
 	_last_tower_signature = sig
@@ -921,10 +1085,16 @@ func _sync_placed_towers() -> void:
 		var lvl: int = t["level"]
 		var tmode: StringName = StringName(str(t.get("target_mode", "first")))
 		var tname: String = str(EndgameCatalog.TOWERS[kind]["name"]).replace(" Tower", "").replace(" Spire", "").replace(" Coil", "")
+		var tpath: StringName = StringName(str(t.get("path", "")))
 		var row := Panel.new()
-		row.custom_minimum_size = Vector2(272, 34)
+		row.custom_minimum_size = Vector2(272, 56)
 		row.add_theme_stylebox_override(&"panel", UiStyle.box(UiStyle.NODE_BG, UiStyle.PANEL_BORDER, 1))
-		var lbl: Label = UiStyle.label("%s Lv.%d" % [tname, lvl], 9, UiStyle.CREAM, true)
+		var path_tag: String = ""
+		if tpath == &"a" or tpath == &"b":
+			var pd_tag: Dictionary = EndgameCatalog.get_tower_path(kind, tpath)
+			var pname_tag: String = pd_tag.get("name", "")
+			path_tag = " · %s" % pname_tag
+		var lbl: Label = UiStyle.label("%s Lv.%d%s" % [tname, lvl, path_tag], 9, UiStyle.CREAM, true)
 		lbl.position = Vector2(6, 10)
 		row.add_child(lbl)
 		var mbtn: Button = UiStyle.red_button(str(GrandCatalog.TARGET_MODE_LABELS.get(tmode, "FIRST")), Rect2(104, 5, 52, 24), 8)
@@ -946,6 +1116,32 @@ func _sync_placed_towers() -> void:
 			_last_tower_signature = ""
 		)
 		row.add_child(sbtn)
+		var path_a: StringName = &"a"
+		var path_b: StringName = &"b"
+		var adef: Dictionary = EndgameCatalog.get_tower_path(kind, path_a)
+		var bdef: Dictionary = EndgameCatalog.get_tower_path(kind, path_b)
+		var ashort: String = adef.get("short", "A")
+		var aname: String = adef.get("name", "Path A")
+		var adesc: String = adef.get("desc", "")
+		var abtn: Button = UiStyle.red_button("%s%s" % ["* " if tpath == path_a else "A ", ashort], Rect2(104, 32, 78, 20), 8)
+		abtn.tooltip_text = "%s: %s" % [aname, adesc]
+		abtn.disabled = not _state.can_choose_tower_path(tid, path_a)
+		abtn.pressed.connect(func() -> void:
+			_state.choose_tower_path(tid, path_a)
+			_last_tower_signature = ""
+		)
+		row.add_child(abtn)
+		var bshort: String = bdef.get("short", "B")
+		var bname_p: String = bdef.get("name", "Path B")
+		var bdesc_p: String = bdef.get("desc", "")
+		var bbtn: Button = UiStyle.red_button("%s%s" % ["* " if tpath == path_b else "B ", bshort], Rect2(186, 32, 78, 20), 8)
+		bbtn.tooltip_text = "%s: %s" % [bname_p, bdesc_p]
+		bbtn.disabled = not _state.can_choose_tower_path(tid, path_b)
+		bbtn.pressed.connect(func() -> void:
+			_state.choose_tower_path(tid, path_b)
+			_last_tower_signature = ""
+		)
+		row.add_child(bbtn)
 		_placed_towers_box.add_child(row)
 
 

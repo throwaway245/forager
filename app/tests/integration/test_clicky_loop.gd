@@ -54,8 +54,10 @@ func test_worker_production_chain_wood_to_planks() -> void:
 	var mill: Dictionary = _state.place_building(&"lumber_mill", Vector2(440, 312))
 	assert_false(mill.is_empty())
 	var mill_id: int = mill["id"]
-	var res: String = _state.toggle_assign_worker(&"building", mill_id)
-	assert_eq(res, "assigned")
+	# In the live world, placement auto-staffs with the idle starter worker.
+	assert_eq(_state.count_workers_on(&"building", mill_id), 1)
+	assert_eq(_state.toggle_assign_worker(&"building", mill_id), "unassigned")
+	assert_eq(_state.toggle_assign_worker(&"building", mill_id), "assigned")
 	var wood_before: int = _state.get_resource(&"wood")
 	_state.step(5.0)
 	assert_true(_state.get_resource(&"planks") >= 1)
@@ -82,6 +84,8 @@ func test_market_auto_sells_goods_when_staffed() -> void:
 	var mkt: Dictionary = _state.place_building(&"market", Vector2(520, 312))
 	assert_false(mkt.is_empty())
 	var mkt_id: int = mkt["id"]
+	assert_eq(_state.count_workers_on(&"building", mkt_id), 1)
+	assert_eq(_state.toggle_assign_worker(&"building", mkt_id), "unassigned")
 	assert_eq(_state.toggle_assign_worker(&"building", mkt_id), "assigned")
 	var gold_before: int = _state.gold
 	_state.step(4.0)

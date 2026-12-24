@@ -203,6 +203,24 @@ const BUILDING_SYNERGY: Dictionary = {
 	&"cauldron": {"biome": &"autumn", "near": [&"watchtower", &"jeweler"], "bonus": 0.25, "label": "Mystic Spot +25%"},
 }
 
+# Island Temperaments: two positive mutators rolled deterministically from the
+# island seed, so every island plays differently yet is fully previewable (Voyage).
+const TEMPERAMENT_ORDER: Array[StringName] = [
+	&"bountiful", &"golden_shoals", &"raider_seas", &"lore_ruins",
+	&"fertile", &"stony_reach", &"frostbitten", &"guild_port",
+]
+
+const TEMPERAMENTS: Dictionary = {
+	&"bountiful": {"name": "Bountiful Isle", "short": "Bountiful", "color": Color("#8ce07d"), "desc": "+30% all gathering (clicks & workers)"},
+	&"golden_shoals": {"name": "Golden Shoals", "short": "Golden Shoals", "color": Color("#ffd54f"), "desc": "+35% sell & ship gold value"},
+	&"raider_seas": {"name": "Raider Seas", "short": "Raider Seas", "color": Color("#ff7b6e"), "desc": "Raiders +18% HP, but wave rewards +40% gold & gems"},
+	&"lore_ruins": {"name": "Lore-Rich Ruins", "short": "Lore-Rich", "color": Color("#7ef5ff"), "desc": "+50% Lore gained everywhere"},
+	&"fertile": {"name": "Fertile Crescent", "short": "Fertile", "color": Color("#e0ba45"), "desc": "Farm, Bakery & Brewery output +40%"},
+	&"stony_reach": {"name": "Stony Reach", "short": "Stony", "color": Color("#c0b8a8"), "desc": "Masonry, Smeltery & Jeweler output +40%"},
+	&"frostbitten": {"name": "Frostbitten", "short": "Frostbitten", "color": Color("#8cd8ff"), "desc": "Star Gem rewards +30% · Frost towers +30% damage"},
+	&"guild_port": {"name": "Guild Port", "short": "Guild Port", "color": Color("#6fd47c"), "desc": "Markets auto-sell 50% faster"},
+}
+
 const TARGET_MODES: Array[StringName] = [&"first", &"strong", &"close"]
 const TARGET_MODE_LABELS: Dictionary = {
 	&"first": "FIRST",
@@ -247,3 +265,27 @@ static func get_expedition(exp_id: StringName) -> Dictionary:
 static func next_target_mode(current: StringName) -> StringName:
 	var idx: int = TARGET_MODES.find(current)
 	return TARGET_MODES[(idx + 1) % TARGET_MODES.size()]
+
+
+static func get_temperament(temp_id: StringName) -> Dictionary:
+	return TEMPERAMENTS.get(temp_id, {})
+
+
+static func get_temperaments_for_seed(seed_val: int) -> Array[StringName]:
+	var n: int = TEMPERAMENT_ORDER.size()
+	var a: int = posmod(seed_val * 31 + 17, n)
+	var b: int = posmod(seed_val * 57 + 91, n)
+	if b == a:
+		b = (b + 3) % n
+	return [TEMPERAMENT_ORDER[a], TEMPERAMENT_ORDER[b]]
+
+
+static func get_temperament_names_for_seed(seed_val: int) -> String:
+	var names: PackedStringArray = []
+	for tid: StringName in get_temperaments_for_seed(seed_val):
+		var tdef: Dictionary = get_temperament(tid)
+		var short_name: String = tdef.get("short", "")
+		if short_name == "":
+			short_name = String(tid)
+		names.append(short_name)
+	return " + ".join(names)
