@@ -20,6 +20,7 @@ var _combo_box: Panel
 var _combo_label: Label
 var _wave_pill: Panel
 var _wave_label: Label
+var _sound_button: Button
 
 
 func _init() -> void:
@@ -40,7 +41,7 @@ func _ready() -> void:
 	add_child(_root)
 
 	# Mastery + Star Gems + Season/Lore + Day/Night compact panel right below the hearts
-	var box: Panel = UiStyle.panel(Rect2(14, 58, 224, 94))
+	var box: Panel = UiStyle.panel(Rect2(14, 58, 224, 118))
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(box)
 
@@ -72,6 +73,13 @@ func _ready() -> void:
 	_day_label.position = Vector2(10, 58)
 	box.add_child(_day_label)
 
+	_sound_button = UiStyle.red_button("Sound: ON (M)", Rect2(10, 90, 204, 22), 10)
+	_sound_button.pressed.connect(func() -> void:
+		if _state != null:
+			_state.toggle_sound()
+	)
+	box.add_child(_sound_button)
+
 	_chronicle_label = UiStyle.label("Charter: First Basket 0/25 (B)", 10, UiStyle.GOLD, true)
 	_chronicle_label.position = Vector2(10, 72)
 	_chronicle_label.size = Vector2(208, 16)
@@ -79,7 +87,7 @@ func _ready() -> void:
 
 	# Active Buffs pill (Feast / Rally / Shrine)
 	_buff_box = Panel.new()
-	_buff_box.position = Vector2(14, 158)
+	_buff_box.position = Vector2(14, 182)
 	_buff_box.size = Vector2(224, 24)
 	_buff_box.add_theme_stylebox_override(&"panel", UiStyle.box(Color("#1f2e2b"), Color("#67e8f9"), 1))
 	_buff_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -130,6 +138,8 @@ func _process(_delta: float) -> void:
 func _refresh() -> void:
 	if _state == null or _mastery_label == null:
 		return
+	if _sound_button != null:
+		_sound_button.text = "Sound: OFF (M)" if _state.sound_muted else "Sound: ON (M)"
 	var xp_need: int = EndgameCatalog.xp_for_level(_state.mastery_level)
 	var pct: float = clampf(float(_state.mastery_xp) / maxf(1.0, float(xp_need)), 0.0, 1.0)
 	_mastery_label.text = "Mastery Lv.%d  (+%.0f%% Yield)" % [_state.mastery_level, (_state.get_mastery_yield_mult() - 1.0) * 100.0]

@@ -162,6 +162,7 @@ var active_blessings: Array[StringName] = []
 var active_challenges: Array[StringName] = []
 var market_sell_resource: StringName = &"planks"
 var hover_click_enabled: bool = false
+var sound_muted: bool = false
 var run_clicks: int = 0
 var run_fossils_dug: int = 0
 var run_gold_earned: int = 0
@@ -2079,6 +2080,13 @@ func claim_contract(index: int) -> bool:
 
 # === Grand Cross-Genre Systems ===
 
+func toggle_sound() -> bool:
+	sound_muted = not sound_muted
+	notice.emit("Sound %s. (M to toggle)" % ("OFF" if sound_muted else "ON"))
+	state_changed.emit()
+	return sound_muted
+
+
 func get_weather() -> StringName:
 	return weather
 
@@ -2813,6 +2821,7 @@ func to_save_dict() -> Dictionary:
 		"active_challenges": _to_str_array(active_challenges),
 		"market_sell_resource": String(market_sell_resource),
 		"hover_click_enabled": hover_click_enabled,
+		"sound_muted": sound_muted,
 		"run_clicks": run_clicks,
 		"run_fossils_dug": run_fossils_dug,
 		"run_gold_earned": run_gold_earned,
@@ -2967,6 +2976,7 @@ func from_save_dict(data: Dictionary) -> void:
 	active_challenges = _to_name_array(data.get("active_challenges", []))
 	market_sell_resource = _sn(data.get("market_sell_resource", "planks"))
 	hover_click_enabled = data.get("hover_click_enabled", false) == true
+	sound_muted = data.get("sound_muted", false) == true
 	run_clicks = _i(data.get("run_clicks", 0))
 	run_fossils_dug = _i(data.get("run_fossils_dug", 0))
 	run_gold_earned = _i(data.get("run_gold_earned", 0))

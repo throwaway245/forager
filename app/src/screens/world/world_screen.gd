@@ -193,6 +193,17 @@ func _ready() -> void:
 	clicky.auto_assign_workers = true
 	clicky.floating_text.connect(_spawn_floating_text)
 	clicky.state_changed.connect(_sync_town)
+	clicky.ship_arrived.connect(func(_earned: int) -> void: _play_sfx(&"coin"))
+	clicky.stage_upgraded.connect(func(_lvl: int) -> void: _play_sfx(&"levelup"))
+	clicky.mastery_leveled_up.connect(func(_lvl: int) -> void: _play_sfx(&"levelup"))
+	clicky.gear_upgraded.connect(func(_tier: int) -> void: _play_sfx(&"levelup"))
+	clicky.achievement_unlocked.connect(func(_aid: StringName, _title: String, _gems: int) -> void: _play_sfx(&"sparkle"))
+	clicky.wave_cleared.connect(func(_wave: int, _g: int, _gem: int) -> void: _play_sfx(&"horn"))
+	clicky.trader_trade.connect(func(_desc: String) -> void: _play_sfx(&"trade"))
+	clicky.weather_changed.connect(func(wid: StringName) -> void:
+		if wid == &"storm":
+			_play_sfx(&"thunder")
+	)
 	clicky.island_regenerated.connect(_on_island_regenerated)
 
 	_build_ghost = Sprite2D.new()
@@ -460,7 +471,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		voyage_requested.emit()
 	elif event is InputEventKey:
 		var ke: InputEventKey = event as InputEventKey
-		if ke.pressed and not ke.echo and ke.keycode == KEY_H:
+		if ke.pressed and not ke.echo and ke.keycode == KEY_M and clicky != null:
+			clicky.toggle_sound()
+			get_viewport().set_input_as_handled()
+		elif ke.pressed and not ke.echo and ke.keycode == KEY_H:
 			if clicky != null and clicky.trigger_rally() and defense != null:
 				defense.trigger_rally_effect()
 				get_viewport().set_input_as_handled()
@@ -710,6 +724,7 @@ func _spawn_birch(
 
 
 func _on_tree_chopped(tree: WorldTree, damage: int) -> void:
+	_play_sfx(&"chop")
 	var is_crit: bool = clicky.register_hit(true)
 	var extra: int = maxi(1, damage) if is_crit else 0
 	clicky.add_resource(&"wood", damage + extra)
@@ -717,6 +732,7 @@ func _on_tree_chopped(tree: WorldTree, damage: int) -> void:
 	if inventory != null and damage > 0:
 		inventory.add_item(&"wood", "Birch Wood", _wood_icon, damage, "Resource", "Freshly harvested birch timber.")
 	if is_crit:
+		_play_sfx(&"sparkle")
 		_spawn_floating_text(tree.global_position + Vector2(0, -28), "CRIT! +%d Wood" % (damage + extra), Color("#ffe85c"))
 		if defense != null:
 			defense.spawn_burst(tree.global_position + Vector2(0, -14), Color("#ffe85c"), 9)
@@ -1008,6 +1024,7 @@ func _on_ore_mined(ore: WorldOre, damage: int, miner: Node2D) -> void:
 	# The villager's ore only counts once it has reached the tent.
 	if miner is Villager:
 		return
+	_play_sfx(&"mine")
 	_collect_ore(ore.ore_type, damage, ore.global_position + Vector2(0, -24))
 
 
@@ -1267,7 +1284,18 @@ func _is_under_building(spot: Vector2) -> bool:
 	return false
 
 
+func _play_sfx(id: StringName) -> void:
+	if clicky != null:
+		SfxBank.play(get_tree(), id, clicky.sound_muted)
+
+
 func _on_deposit_gathered(deposit: WorldDeposit) -> void:
+	if deposit.kind in [&"stone", &"iron_ore", &"amber", &"pearls"]:
+		_play_sfx(&"mine")
+	elif deposit.kind == &"wood":
+		_play_sfx(&"chop")
+	else:
+		_play_sfx(&"click")
 	var is_crit: bool = clicky.register_hit(true)
 	clicky.manual_gather(deposit.kind, deposit.global_position + Vector2(0, -16))
 	clicky.add_xp(4 + (6 if is_crit else 0))
@@ -1410,7 +1438,10 @@ func _setup_town() -> void:
 		belt_builder.is_suspended = true
 		player.set_tool_enabled(false)
 	)
-	town_builder.finished.connect(func() -> void: belt_builder.is_suspended = false)
+	town_builder.finished.connect(func() -> void:
+		belt_builder.is_suspended = false
+		_play_sfx(&"place")
+	)
 	town_panel = TownPanel.new()
 	town_panel.name = "TownPanel"
 	add_child(town_panel)
