@@ -10,6 +10,9 @@ const POOL_SIZE: int = 6
 
 static var _streams: Dictionary[StringName, AudioStreamWAV] = {}
 static var _players: Array[AudioStreamPlayer] = []
+static var _ambient_stream: AudioStreamWAV = null
+static var _ambient_player: AudioStreamPlayer = null
+static var _ambient_on: bool = false
 
 
 static func get_stream(id: StringName) -> AudioStreamWAV:
@@ -40,6 +43,92 @@ static func play(tree: SceneTree, id: StringName, muted: bool = false) -> bool:
 
 static func pool_size() -> int:
 	return _players.size()
+
+
+static func ambient_playing() -> bool:
+	return _ambient_on
+
+
+static func set_ambient_muted(tree: SceneTree, muted: bool) -> void:
+	if tree == null:
+		return
+	_ensure_ambient(tree)
+	if _ambient_player == null:
+		return
+	var want: bool = not muted
+	if want == _ambient_on:
+		return
+	_ambient_on = want
+	if want:
+		_ambient_player.play()
+	else:
+		_ambient_player.stop()
+
+
+static func _ensure_ambient(tree: SceneTree) -> void:
+	if _ambient_player != null and is_instance_valid(_ambient_player):
+		return
+	_ambient_player = AudioStreamPlayer.new()
+	_ambient_player.name = "SfxAmbient"
+	_ambient_player.volume_db = -26.0
+	_ambient_player.stream = get_ambient_stream()
+	tree.root.add_child(_ambient_player)
+
+
+static func get_ambient_stream() -> AudioStreamWAV:
+	if _ambient_stream != null:
+		return _ambient_stream
+	var seconds: int = 12
+	var count: int = MIX_RATE * seconds
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 777001
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var brown: float = 0.0
+	var last_out: float = 0.0
+	var chirps: Array = [
+		[1.2, 0.18, 2400.0, 3100.0],
+		[1.48, 0.14, 2900.0, 2300.0],
+		[4.0, 0.22, 2100.0, 2800.0],
+		[7.3, 0.16, 2600.0, 3200.0],
+		[9.8, 0.20, 2300.0, 2700.0],
+	]
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var white: float = rng.randf_range(-1.0, 1.0)
+		brown = (brown + 0.03 * white) / 1.03
+		last_out = lerpf(last_out, brown, 0.30)
+		var swell: float = 0.62 + 0.38 * sin(TAU * 3.0 * t / float(seconds))
+		var value: float = last_out * 2.6 * swell
+		for c: Array in chirps:
+			var t0: float = c[0]
+			var dur: float = c[1]
+			if t >= t0 and t < t0 + dur:
+				var phase: float = (t - t0) / dur
+				var f0: float = c[2]
+				var f1: float = c[3]
+				var freq: float = lerpf(f0, f1, phase)
+				var env2: float = sin(PI * phase)
+				value += sin(TAU * freq * t) * env2 * 0.10
+		samples[i] = clampf(value, -1.0, 1.0) * 0.55
+	# Wrap-crossfade the tail into the head so the loop point is click-free.
+	var fade: int = floori(float(MIX_RATE) / 2.0)
+	for i: int in range(fade):
+		var w: float = float(i) / float(fade)
+		samples[i] = lerpf(samples[count - fade + i], samples[i], w)
+	var bytes := PackedByteArray()
+	for i: int in range(count):
+		bytes = _push_sample(bytes, samples[i])
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = MIX_RATE
+	stream.stereo = false
+	stream.data = bytes
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = count
+	_ambient_stream = stream
+	return _ambient_stream
 
 
 static func _ensure_pool(tree: SceneTree) -> void:

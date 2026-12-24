@@ -140,6 +140,7 @@ func _refresh() -> void:
 		return
 	if _sound_button != null:
 		_sound_button.text = "Sound: OFF (M)" if _state.sound_muted else "Sound: ON (M)"
+	SfxBank.set_ambient_muted(get_tree(), _state.sound_muted)
 	var xp_need: int = EndgameCatalog.xp_for_level(_state.mastery_level)
 	var pct: float = clampf(float(_state.mastery_xp) / maxf(1.0, float(xp_need)), 0.0, 1.0)
 	_mastery_label.text = "Mastery Lv.%d  (+%.0f%% Yield)" % [_state.mastery_level, (_state.get_mastery_yield_mult() - 1.0) * 100.0]
