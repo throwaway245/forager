@@ -69,15 +69,20 @@ func step_workers(delta: float) -> void:
 	var assigned: int = state.count_workers_on(&"node", node_id)
 	_badge.visible = assigned > 0
 	if assigned > 0:
-		_badge.text = "W%d" % assigned
+		var star: String = " ★" if state.get_best_track_level_on(&"node", node_id, &"gather") >= 3 else ""
+		_badge.text = "W%d%s" % [assigned, star]
 	if assigned <= 0:
 		worker_progress = maxf(0.0, worker_progress - delta * 0.5)
 		return
 	var has_golem: bool = state.worker_target_has_golem(&"node", node_id)
-	var rate: float = float(assigned) * state.get_worker_speed_multiplier() * (1.8 if has_golem else 1.0)
+	var gather_sum: float = state.get_track_mult_sum(&"node", node_id, &"gather")
+	if gather_sum <= 0.0:
+		gather_sum = float(assigned)
+	var rate: float = gather_sum * state.get_worker_speed_multiplier() * (1.8 if has_golem else 1.0)
 	worker_progress += delta * rate
 	if worker_progress >= WORKER_DIG_SECONDS:
 		worker_progress = 0.0
+		state.credit_worker_xp(&"node", node_id, &"gather", 3)
 		dig()
 
 

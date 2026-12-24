@@ -828,7 +828,10 @@ func _refresh() -> void:
 	var wcost: Dictionary = _state.get_worker_hire_cost()
 	var wgold: int = wcost["gold"]
 	var wberries: int = wcost["berries"]
-	_worker_info.text = "Workers: %d/%d   Comfort: %.0f" % [_state.workers.size(), hcap, _state.get_comfort()]
+	_worker_info.text = "Workers: %d/%d   Comfort: %.0f   Best Gather Lv%d · Craft Lv%d" % [
+		_state.workers.size(), hcap, _state.get_comfort(),
+		_state.get_best_worker_level(&"gather"), _state.get_best_worker_level(&"craft"),
+	]
 	hire_worker_button.text = "Hire (%dg, %d Berries)" % [wgold, wberries]
 	hire_worker_button.disabled = _state.workers.size() >= hcap or not _state.can_afford(wgold, {&"berries": wberries})
 	for upg: Dictionary in ClickyCatalog.GOLD_UPGRADES:

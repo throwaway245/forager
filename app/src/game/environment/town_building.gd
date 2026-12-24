@@ -50,7 +50,8 @@ func _process(_delta: float) -> void:
 	var assigned: int = state.count_workers_on(&"building", building_id)
 	_badge.visible = assigned > 0
 	if assigned > 0:
-		_badge.text = "W%d" % assigned
+		var star: String = " ★" if state.get_best_track_level_on(&"building", building_id, &"craft") >= 3 else ""
+		_badge.text = "W%d%s" % [assigned, star]
 
 
 ## Right-click this building to staff it with an idle worker (or free one).

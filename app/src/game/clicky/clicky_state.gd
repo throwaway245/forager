@@ -135,6 +135,7 @@ var lifetime_mead: int = 0
 var lifetime_decor_placed: int = 0
 var peak_beauty: float = 0.0
 var lifetime_trades: int = 0
+var best_worker_level: int = 1
 var trader_offers: Array[Dictionary] = []
 var trader_timer: float = 0.0
 
@@ -252,7 +253,10 @@ func step(delta: float) -> void:
 		if cycle <= 0.0:
 			continue
 		var has_golem: bool = _has_golem_assigned(&"building", _i(bld["id"]))
-		var rate: float = float(assigned) * speed_mult * (1.5 if has_golem else 1.0)
+		var craft_sum: float = get_track_mult_sum(&"building", _i(bld["id"]), &"craft")
+		if craft_sum <= 0.0:
+			craft_sum = float(assigned)
+		var rate: float = craft_sum * speed_mult * (1.5 if has_golem else 1.0)
 		rate *= ClickyCatalog.get_building_level_speed_mult(get_building_level(bld))
 		if kind == &"market":
 			if has_perk(&"market_boost"):
@@ -265,12 +269,14 @@ func step(delta: float) -> void:
 				if _run_market_sale(get_building_level(bld)):
 					prog -= cycle
 					changed = true
+					credit_worker_xp(&"building", _i(bld["id"]), &"craft", 1)
 				else:
 					prog = cycle
 			else:
 				if _try_run_recipe(def, bld):
 					prog -= cycle
 					changed = true
+					credit_worker_xp(&"building", _i(bld["id"]), &"craft", 1)
 				else:
 					prog = cycle
 		bld["progress"] = prog
@@ -729,6 +735,69 @@ func _has_golem_assigned(target_kind: StringName, target_id: int) -> bool:
 		if _sn(w["target_kind"]) == target_kind and _i(w["target_id"]) == target_id and (w["is_golem"] == true):
 			return true
 	return false
+
+
+# === Worker Professions (gather / craft XP tracks) ===
+
+const SKILL_XP_PER_LEVEL: int = 25
+const SKILL_MAX_LEVEL: int = 10
+const SKILL_SPEED_PER_LEVEL: float = 0.06
+
+
+func get_worker_track_level(w: Dictionary, track: StringName) -> int:
+	var xp_key: String = String(track) + "_xp"
+	var xp_val: int = _i(w.get(xp_key, 0))
+	return clampi(1 + floori(float(xp_val) / float(SKILL_XP_PER_LEVEL)), 1, SKILL_MAX_LEVEL)
+
+
+func get_worker_skill_mult(w: Dictionary, track: StringName) -> float:
+	var lvl: int = get_worker_track_level(w, track)
+	return 1.0 + SKILL_SPEED_PER_LEVEL * float(lvl - 1)
+
+
+func get_track_mult_sum(target_kind: StringName, target_id: int, track: StringName) -> float:
+	var total: float = 0.0
+	for w: Dictionary in workers:
+		if _sn(w["target_kind"]) == target_kind and _i(w["target_id"]) == target_id:
+			total += get_worker_skill_mult(w, track)
+	return total
+
+
+func get_best_track_level_on(target_kind: StringName, target_id: int, track: StringName) -> int:
+	var best: int = 1
+	for w: Dictionary in workers:
+		if _sn(w["target_kind"]) == target_kind and _i(w["target_id"]) == target_id:
+			best = maxi(best, get_worker_track_level(w, track))
+	return best
+
+
+func get_best_worker_level(track: StringName) -> int:
+	var best: int = 1
+	for w: Dictionary in workers:
+		best = maxi(best, get_worker_track_level(w, track))
+	return best
+
+
+func credit_worker_xp(target_kind: StringName, target_id: int, track: StringName, amount: int) -> void:
+	if amount <= 0:
+		return
+	var xp_key: String = String(track) + "_xp"
+	for wi: int in range(workers.size()):
+		var w: Dictionary = workers[wi]
+		if _sn(w["target_kind"]) != target_kind or _i(w["target_id"]) != target_id:
+			continue
+		var before: int = get_worker_track_level(w, track)
+		var new_xp: int = _i(w.get(xp_key, 0)) + amount
+		w[xp_key] = new_xp
+		workers[wi] = w
+		var after: int = get_worker_track_level(w, track)
+		if after > before:
+			best_worker_level = maxi(best_worker_level, after)
+			var who: String = "Golem" if (w["is_golem"] == true) else "Villager"
+			notice.emit("%s #%d reached %s Lv.%d! (+%d%% %s speed)" % [
+				who, _i(w["id"]), String(track).capitalize(), after,
+				roundi(SKILL_SPEED_PER_LEVEL * float(after - 1) * 100.0), String(track),
+			])
 
 
 # === Buildings & Production ===
@@ -2505,6 +2574,9 @@ func to_save_dict() -> Dictionary:
 			"progress": _f(b["progress"]),
 			"level": clampi(_i(b.get("level", 1)), 1, 3),
 		})
+	var w_out: Array = []
+	for w: Dictionary in workers:
+		w_out.append(w.duplicate())
 	var tow_out: Array = []
 	for t: Dictionary in towers:
 		tow_out.append({
@@ -2554,6 +2626,7 @@ func to_save_dict() -> Dictionary:
 		"lifetime_decor_placed": lifetime_decor_placed,
 		"peak_beauty": peak_beauty,
 		"lifetime_trades": lifetime_trades,
+		"best_worker_level": best_worker_level,
 		"trader_offers": trader_offers,
 		"trader_timer": trader_timer,
 		"reputation": reputation,
@@ -2611,7 +2684,7 @@ func to_save_dict() -> Dictionary:
 		"extra_housing_bonus": extra_housing_bonus,
 		"extra_comfort_bonus": extra_comfort_bonus,
 		"buildings": bld_out,
-		"workers": workers,
+		"workers": w_out,
 		"ship_cargo": cargo_out,
 		"next_entity_id": _next_entity_id,
 	}
@@ -2719,6 +2792,7 @@ func from_save_dict(data: Dictionary) -> void:
 	lifetime_decor_placed = _i(data.get("lifetime_decor_placed", 0))
 	peak_beauty = _f(data.get("peak_beauty", 0.0))
 	lifetime_trades = _i(data.get("lifetime_trades", 0))
+	best_worker_level = maxi(1, _i(data.get("best_worker_level", 1)))
 	trader_offers.clear()
 	var tro_in: Variant = data.get("trader_offers", [])
 	if tro_in is Array:
@@ -2776,6 +2850,8 @@ func from_save_dict(data: Dictionary) -> void:
 			"is_golem": w.get("is_golem", false) == true,
 			"target_kind": _s(w.get("target_kind", "")),
 			"target_id": _i(w.get("target_id", -1)),
+			"gather_xp": _i(w.get("gather_xp", 0)),
+			"craft_xp": _i(w.get("craft_xp", 0)),
 		})
 	ship_cargo.clear()
 	var cargo_in: Dictionary = data.get("ship_cargo", {})
