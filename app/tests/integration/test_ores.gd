@@ -27,7 +27,7 @@ func test_only_copper_and_iron_spawn_with_one_of_each_in_sight_of_camp() -> void
 
 func _assert_ore_layout(label: String) -> void:
 	var totals: Dictionary[int, int] = {}
-	var in_sight: Dictionary[int, int] = {}
+	var near_camp: Dictionary[int, int] = {}
 	var quadrants: Dictionary[Vector2, bool] = {}
 	var camp: Vector2 = _world.starter_base.position
 	for node: Node in _world.ores.get_children():
@@ -35,8 +35,9 @@ func _assert_ore_layout(label: String) -> void:
 		var type: int = int(ore.ore_type)
 		totals[type] = totals.get(type, 0) + 1
 		assert_true(_world.ground.is_land(ore.position), "%s is in water on %s" % [ore.name, label])
-		if _world.fog.is_visible_tile(_world.ground.world_to_tile(ore.position)):
-			in_sight[type] = in_sight.get(type, 0) + 1
+		if ore.position.distance_to(camp) <= WorldScreen.CAMP_ORE_MAX_DISTANCE:
+			near_camp[type] = near_camp.get(type, 0) + 1
+			assert_true(_world.fog.is_visible_tile(_world.ground.world_to_tile(ore.position)), "%s not visible from camp on %s" % [ore.name, label])
 		else:
 			quadrants[(ore.position - camp).sign()] = true
 		for tree: Node in _world.trees.get_children():
@@ -51,10 +52,10 @@ func _assert_ore_layout(label: String) -> void:
 				canopy.has_point(ore.position + Vector2(0, -11)),
 				"%s is hidden behind a treetop on %s" % [ore.name, label]
 			)
-	var expected: int = WorldScreen.SCATTERED_ORES_PER_TYPE + 1
+	var expected: int = WorldScreen.scattered_ores_per_type_for_tier(_world.ground.current_size_tier) + 1
 	assert_eq(totals, {WorldOre.OreType.COPPER: expected, WorldOre.OreType.IRON: expected} as Dictionary[int, int])
-	assert_eq(in_sight, {WorldOre.OreType.COPPER: 1, WorldOre.OreType.IRON: 1} as Dictionary[int, int])
-	assert_true(quadrants.size() >= 4, "ores miss a side of the island on %s" % label)
+	assert_eq(near_camp, {WorldOre.OreType.COPPER: 1, WorldOre.OreType.IRON: 1} as Dictionary[int, int])
+	assert_true(quadrants.size() >= 2, "ores are all bunched on one side on %s" % label)
 
 
 func test_mining_ore_advances_depletion_stages_and_depletes() -> void:

@@ -8,6 +8,7 @@ var _world: WorldScreen
 
 func before_each() -> void:
 	_world = WORLD_SCENE.instantiate() as WorldScreen
+	_world.starter_villager_enabled = true
 	add_child(_world)
 	await _physics_frames(2)
 

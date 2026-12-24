@@ -34,6 +34,7 @@ var _bottom: Control
 var _page_box: Control
 var _rail: Control
 var _reputation_labels: Array[Label] = []
+var _journal_tab: int = 0
 var _column_dynamic: Control
 var _settings: Panel
 
@@ -237,10 +238,20 @@ func _rebuild_column() -> void:
 	var x: float = COLUMN_X
 
 	_column_dynamic.add_child(UiStyle.panel(Rect2(x, 282, COLUMN_WIDTH, 142)))
-	_column_text("Next Island Settings", 286, 13, true)
+	var br: Dictionary = _state.get_prestige_breakdown()
+	var pending_rep: int = br["total"]
+	sail_button.text = "SET SAIL  (+%d Rep)" % pending_rep if pending_rep > 0 else "SET SAIL"
+	sail_button.tooltip_text = (
+		"Prestige payout:\nBase Lv: +%d  |  Buildings: +%d\nGold: +%d  |  Resources: +%d\nFossils: +%d  |  Biomes: +%d"
+	) % [
+		br["stage_points"], br["building_points"],
+		br["gold_points"], br["resource_points"],
+		br["fossil_points"], br["biome_points"],
+	]
+	_column_text("Next: %s" % ClickyCatalog.generate_island_name(preview_seed), 286, 12, true)
 	var tier: int = _state.get_island_size_tier()
 	var land: Vector2i = IslandMap.land_size_for_tier(tier)
-	_column_text("Size %dx - %dx" % [land.x, land.y], 307, 10)
+	_column_text("Size %dx%d  ·  +%d Rep on Sail" % [land.x, land.y, pending_rep], 306, 10)
 	_column_text("Resources", 323, 12, true)
 	var total: int = 0
 	for amount: int in _resources.values():
@@ -452,20 +463,222 @@ func _build_challenges_page() -> void:
 
 
 func _build_journal_page() -> void:
-	var rows: Array = [
-		["Islands settled", str(_state.islands_settled)],
-		["Best stage", str(ClickyCatalog.get_stage(maxi(_state.best_stage, _state.stage))["name"])],
-		["Lifetime gold", str(_state.total_gold_lifetime)],
-		["Perks unlocked", "%d / %d" % [_state.unlocked_perks.size(), ClickyCatalog.META_PERKS.size()]],
-		["Artifacts found", "%d / %d" % [_state.owned_artifacts.size(), ClickyCatalog.ARTIFACTS.size()]],
-		["Challenges completed", "%d / %d" % [_state.completed_challenges.size(), ClickyCatalog.CHALLENGES.size()]],
-	]
-	_page_box.add_child(UiStyle.panel(Rect2(540, 232, 340, 24 + rows.size() * 30)))
-	for i: int in rows.size():
-		var title: String = rows[i][0]
-		var value: String = rows[i][1]
-		_card_text(title, Rect2(560, 246 + i * 30, 180, 20), 12, UiStyle.DIM)
-		_card_text(value, Rect2(760, 246 + i * 30, 100, 20), 12, UiStyle.CREAM, true)
+	var tab_islands: Button = UiStyle.red_button("Islands (%d)" % (_state.island_history.size() + 1), Rect2(440, 222, 174, 28), 10)
+	var tab_discoveries: Button = UiStyle.red_button("Discoveries", Rect2(621, 222, 174, 28), 10)
+	var tab_medals: Button = UiStyle.red_button("Medals (%d/36)" % _state.unlocked_achievements.size(), Rect2(802, 222, 174, 28), 10)
+	tab_islands.name = "JournalIslands"
+	tab_discoveries.name = "JournalDiscoveries"
+	tab_medals.name = "JournalMedals"
+	tab_islands.pressed.connect(func() -> void:
+		_journal_tab = 0
+		_rebuild_page()
+	)
+	tab_discoveries.pressed.connect(func() -> void:
+		_journal_tab = 1
+		_rebuild_page()
+	)
+	tab_medals.pressed.connect(func() -> void:
+		_journal_tab = 2
+		_rebuild_page()
+	)
+	_page_box.add_child(tab_islands)
+	_page_box.add_child(tab_discoveries)
+	_page_box.add_child(tab_medals)
+
+	# Summary strip at top
+	var summary := UiStyle.panel(Rect2(440, 256, 536, 36))
+	_page_box.add_child(summary)
+	var r_name: String = str(EndgameCatalog.get_realm(_state.ascension_level)["name"])
+	_card_text(
+		"Realm %d (%s)  ·  Mastery Lv.%d  ·  ★ %d Gems  ·  Wave %d  ·  %d Medals" % [
+			_state.ascension_level, r_name, _state.mastery_level,
+			_state.star_gems, _state.highest_wave, _state.unlocked_achievements.size(),
+		],
+		Rect2(450, 266, 516, 18), 10, UiStyle.GOLD
+	)
+
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(440, 298)
+	scroll.size = Vector2(536, 296)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page_box.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override(&"separation", 6)
+	scroll.add_child(list)
+
+	if _journal_tab == 0:
+		_populate_journal_islands(list)
+	elif _journal_tab == 1:
+		_populate_journal_discoveries(list)
+	else:
+		_populate_journal_medals(list)
+
+
+func _populate_journal_islands(list: VBoxContainer) -> void:
+	# Current active island card
+	var cur := Panel.new()
+	cur.custom_minimum_size = Vector2(518, 62)
+	cur.add_theme_stylebox_override(&"panel", UiStyle.box(Color("#263022"), UiStyle.GREEN, 1))
+	list.add_child(cur)
+	var cur_name: String = ClickyCatalog.generate_island_name(_state.run_seed)
+	var cur_stage_name: String = ClickyCatalog.get_stage(_state.stage)["name"]
+	var pending: int = _state.get_pending_prestige_points()
+	var biomes_str: String = _format_biome_list(_state.run_biomes_explored)
+	var ct: Label = UiStyle.label("CURRENT  ·  %s  (Seed #%d)" % [cur_name, _state.run_seed], 12, UiStyle.GREEN, true)
+	ct.position = Vector2(10, 6)
+	cur.add_child(ct)
+	var cs: Label = UiStyle.label(
+		"Base Lv.%d %s  |  Buildings: %d  |  Fossils: %d  |  Gold: %d  |  +%d Rep pending" % [
+			_state.stage, cur_stage_name, _state.buildings.size(),
+			_state.run_fossils_dug, _state.run_gold_earned, pending,
+		], 10, UiStyle.CREAM
+	)
+	cs.position = Vector2(10, 26)
+	cur.add_child(cs)
+	var cb: Label = UiStyle.label("Biomes: %s" % biomes_str, 10, UiStyle.DIM)
+	cb.position = Vector2(10, 42)
+	cur.add_child(cb)
+
+	if _state.island_history.is_empty():
+		var empty: Label = UiStyle.label("Set sail to log your first completed island voyage!", 11, UiStyle.DIM)
+		list.add_child(empty)
+		return
+
+	for entry: Dictionary in _state.island_history:
+		var card := Panel.new()
+		card.custom_minimum_size = Vector2(518, 60)
+		card.add_theme_stylebox_override(&"panel", UiStyle.box(UiStyle.PANEL, UiStyle.PANEL_BORDER, 1))
+		list.add_child(card)
+		var rnum: int = entry.get("run_number", 0)
+		var ename: String = str(entry.get("name", "Unknown Isle"))
+		var eseed: int = entry.get("seed", 0)
+		var estage: int = entry.get("stage", 1)
+		var estage_name: String = str(entry.get("stage_name", "Camp"))
+		var eblds: int = entry.get("buildings_built", 0)
+		var efos: int = entry.get("fossils_dug", 0)
+		var egold: int = entry.get("gold_earned", 0)
+		var erep: int = entry.get("prestige_earned", 0)
+		var ebiomes_raw: Variant = entry.get("biomes", [])
+		var ebiomes: Array[StringName] = []
+		if ebiomes_raw is Array:
+			for b: Variant in ebiomes_raw:
+				ebiomes.append(StringName(str(b)))
+		var title: Label = UiStyle.label("#%d  %s  (Seed #%d)   ·   +%d Rep" % [rnum, ename, eseed, erep], 12, UiStyle.GOLD, true)
+		title.position = Vector2(10, 6)
+		card.add_child(title)
+		var stats: Label = UiStyle.label(
+			"Base Lv.%d %s  |  Buildings: %d  |  Fossils: %d  |  Gold: %d" % [estage, estage_name, eblds, efos, egold],
+			10, UiStyle.CREAM
+		)
+		stats.position = Vector2(10, 26)
+		card.add_child(stats)
+		var bl: Label = UiStyle.label("Biomes: %s" % _format_biome_list(ebiomes), 10, UiStyle.DIM)
+		bl.position = Vector2(10, 42)
+		card.add_child(bl)
+
+
+func _populate_journal_discoveries(list: VBoxContainer) -> void:
+	# Biomes
+	var bio_names: PackedStringArray = []
+	for bid: StringName in ClickyCatalog.BIOME_ORDER:
+		if bid in _state.discovered_biomes:
+			bio_names.append(str(ClickyCatalog.BIOMES[bid]["name"]))
+		else:
+			bio_names.append("???")
+	_add_discovery_section(list, "Biomes", _state.discovered_biomes.size(), ClickyCatalog.BIOME_ORDER.size(), ", ".join(bio_names))
+
+	# Resources
+	var res_names: PackedStringArray = []
+	for rid: StringName in ClickyCatalog.RESOURCE_ORDER:
+		if rid in _state.discovered_resources:
+			res_names.append(str(ClickyCatalog.RESOURCES[rid]["name"]))
+		else:
+			res_names.append("???")
+	_add_discovery_section(list, "Resources", _state.discovered_resources.size(), ClickyCatalog.RESOURCE_ORDER.size(), ", ".join(res_names))
+
+	# Buildings
+	var bld_names: PackedStringArray = []
+	for kind: StringName in ClickyCatalog.BUILDING_ORDER:
+		if kind in _state.discovered_buildings:
+			bld_names.append(str(ClickyCatalog.BUILDINGS[kind]["name"]))
+		else:
+			bld_names.append("???")
+	_add_discovery_section(list, "Buildings", _state.discovered_buildings.size(), ClickyCatalog.BUILDING_ORDER.size(), ", ".join(bld_names))
+
+	# Artifacts
+	var art_names: PackedStringArray = []
+	for art: Dictionary in ClickyCatalog.ARTIFACTS:
+		var aid: StringName = art["id"]
+		if aid in _state.owned_artifacts:
+			art_names.append(str(art["name"]))
+		else:
+			art_names.append("???")
+	_add_discovery_section(list, "Artifacts", _state.owned_artifacts.size(), ClickyCatalog.ARTIFACTS.size(), ", ".join(art_names))
+
+	# Challenges
+	var ch_names: PackedStringArray = []
+	for ch: Dictionary in ClickyCatalog.CHALLENGES:
+		var cid: StringName = ch["id"]
+		if cid in _state.completed_challenges:
+			ch_names.append(str(ch["name"]))
+		else:
+			ch_names.append("???")
+	_add_discovery_section(list, "Challenges", _state.completed_challenges.size(), ClickyCatalog.CHALLENGES.size(), ", ".join(ch_names))
+
+
+func _add_discovery_section(list: VBoxContainer, heading: String, found: int, total: int, items: String) -> void:
+	var card := Panel.new()
+	card.custom_minimum_size = Vector2(518, 58)
+	card.add_theme_stylebox_override(&"panel", UiStyle.box(UiStyle.PANEL, UiStyle.PANEL_BORDER, 1))
+	list.add_child(card)
+	var title: Label = UiStyle.label("%s  (%d / %d)" % [heading, found, total], 12, UiStyle.GOLD, true)
+	title.position = Vector2(10, 6)
+	card.add_child(title)
+	var body: Label = UiStyle.label(items, 10, UiStyle.CREAM)
+	body.position = Vector2(10, 24)
+	body.size = Vector2(498, 30)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	card.add_child(body)
+
+
+static func _format_biome_list(biomes: Array[StringName]) -> String:
+	if biomes.is_empty():
+		return "None logged yet"
+	var out: PackedStringArray = []
+	for bid: StringName in biomes:
+		if ClickyCatalog.BIOMES.has(bid):
+			out.append(str(ClickyCatalog.BIOMES[bid]["name"]))
+		else:
+			out.append(String(bid).capitalize())
+	return ", ".join(out)
+
+
+func _populate_journal_medals(list: VBoxContainer) -> void:
+	for a: Dictionary in EndgameCatalog.ACHIEVEMENTS:
+		var aid: StringName = a["id"]
+		var unlocked: bool = aid in _state.unlocked_achievements
+		var tier: String = str(a["tier"])
+		var tier_col: Color = Color("#d9a45c") if tier == "Bronze" else (
+			Color("#cdd8e6") if tier == "Silver" else (
+				Color("#ffd54f") if tier == "Gold" else Color("#ff88f2")
+			)
+		)
+		var card := Panel.new()
+		card.custom_minimum_size = Vector2(518, 44)
+		card.add_theme_stylebox_override(&"panel", UiStyle.box(Color("#252d22") if unlocked else UiStyle.PANEL, tier_col if unlocked else UiStyle.PANEL_BORDER, 1))
+		list.add_child(card)
+		var a_gems: int = a["gems"]
+		var a_bonus: float = a["bonus"]
+		var t_lbl: Label = UiStyle.label(
+			"[%s]  %s  ·  +%d ★ Gems, +%.0f%% Yield" % [
+				tier, str(a["name"]), a_gems, a_bonus * 100.0,
+			], 11, tier_col if unlocked else UiStyle.DIM, true
+		)
+		t_lbl.position = Vector2(10, 5)
+		card.add_child(t_lbl)
+		var d_lbl: Label = UiStyle.label(str(a["desc"]) + ("   [UNLOCKED]" if unlocked else ""), 10, UiStyle.CREAM if unlocked else UiStyle.DIM)
+		d_lbl.position = Vector2(10, 23)
+		card.add_child(d_lbl)
 
 
 func _card(rect: Rect2, border: Color) -> Button:

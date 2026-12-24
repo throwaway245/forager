@@ -550,8 +550,8 @@ func _refresh_all() -> void:
 			_slot_buttons[i].tooltip_text = ""
 		else:
 			icon.texture = slot.icon
-			cnt.text = str(slot.count) if slot.count > 1 else ""
-			_slot_buttons[i].tooltip_text = "%s (%d)" % [slot.display_name, slot.count]
+			cnt.text = InventoryModel.format_count(slot.count) if slot.count > 1 else ""
+			_slot_buttons[i].tooltip_text = "%s (%s)" % [slot.display_name, InventoryModel.format_exact(slot.count)]
 
 		var is_cursor: bool = _is_open and i == _cursor_index
 		var is_hotbar_active: bool = i == model.selected_hotbar
@@ -593,7 +593,7 @@ func _refresh_all() -> void:
 	else:
 		_inspector_icon.texture = inspected.icon
 		_inspector_name.text = inspected.display_name
-		_inspector_meta.text = "%s  •  ×%d" % [inspected.category, inspected.count]
+		_inspector_meta.text = "%s  •  ×%s" % [inspected.category, InventoryModel.format_exact(inspected.count)]
 		_inspector_desc.text = inspected.description if inspected.description != "" else "Carried item."
 		_inspector_hint.text = "Click another slot to swap" if _cursor_index == inspect_idx else "Right-click / Shift-click to move"
 

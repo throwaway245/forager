@@ -20,6 +20,8 @@ var worker_progress: float = 0.0
 var uses_left: int = -1
 
 var _sprite: Sprite2D
+var _chest_sprite: AnimatedSprite2D
+var _opening_chest: bool = false
 var _badge: Label
 var _bar_bg: ColorRect
 var _bar_fill: ColorRect
@@ -42,6 +44,7 @@ func setup(p_id: int, p_kind: StringName, p_state: ClickyState, p_pos: Vector2) 
 	elif is_chest:
 		uses_left = 1
 		gather_cycle = 0.1
+		_radius = 15.0
 	elif kind == &"wood":
 		gather_cycle = 2.4
 	elif kind == &"stone":
@@ -57,11 +60,20 @@ func setup(p_id: int, p_kind: StringName, p_state: ClickyState, p_pos: Vector2) 
 
 
 func _ready() -> void:
-	_sprite = Sprite2D.new()
-	_sprite.texture = ClickySpriteFactory.get_node_texture(kind)
-	_sprite.centered = true
-	_sprite.position = Vector2(0, -6)
-	add_child(_sprite)
+	if is_chest:
+		_chest_sprite = AnimatedSprite2D.new()
+		_chest_sprite.sprite_frames = WorldChest.build_sprite_frames()
+		_chest_sprite.animation = &"open"
+		_chest_sprite.centered = false
+		_chest_sprite.offset = Vector2(-WorldChest.FRAME_SIZE.x * 0.5, 1 - WorldChest.FRAME_SIZE.y)
+		_chest_sprite.animation_finished.connect(_on_chest_animation_finished)
+		add_child(_chest_sprite)
+	else:
+		_sprite = Sprite2D.new()
+		_sprite.texture = ClickySpriteFactory.get_node_texture(kind)
+		_sprite.centered = true
+		_sprite.position = Vector2(0, -6)
+		add_child(_sprite)
 
 	_bar_bg = ColorRect.new()
 	_bar_bg.size = Vector2(18, 3)
@@ -87,7 +99,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if is_depleted or state == null:
+	if is_depleted or _opening_chest or state == null:
 		return
 
 	var assigned: int = state.count_workers_on(&"node", node_id)
@@ -113,8 +125,13 @@ func _process(delta: float) -> void:
 
 	# Hover-to-click support!
 	var mp: Vector2 = get_local_mouse_position()
-	_hovered = mp.distance_to(Vector2(0, -6)) <= _radius
-	_sprite.modulate = Color(1.18, 1.18, 1.08) if _hovered else Color.WHITE
+	var center: Vector2 = Vector2(0, -12) if is_chest else Vector2(0, -6)
+	_hovered = mp.distance_to(center) <= _radius
+	var hover_modulate: Color = Color(1.18, 1.18, 1.08) if _hovered else Color.WHITE
+	if _chest_sprite != null:
+		_chest_sprite.modulate = hover_modulate
+	elif _sprite != null:
+		_sprite.modulate = hover_modulate
 	if _hover_cooldown > 0.0:
 		_hover_cooldown -= delta
 	if _hovered and state.hover_click_enabled and _hover_cooldown <= 0.0 and not is_chest:
@@ -123,14 +140,15 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_depleted or state == null:
+	if is_depleted or _opening_chest or state == null:
 		return
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event
 		if not mb.pressed:
 			return
 		var mp: Vector2 = get_local_mouse_position()
-		if mp.distance_to(Vector2(0, -6)) <= _radius:
+		var center: Vector2 = Vector2(0, -12) if is_chest else Vector2(0, -6)
+		if mp.distance_to(center) <= _radius:
 			if mb.button_index == MOUSE_BUTTON_LEFT:
 				_on_click()
 				get_viewport().set_input_as_handled()
@@ -140,7 +158,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func trigger_manual_click() -> void:
-	if not is_depleted:
+	if not is_depleted and not _opening_chest:
 		_on_click()
 
 
@@ -148,11 +166,17 @@ func _on_click() -> void:
 	_play_bounce()
 	clicked.emit(self)
 	if is_chest:
+		if _opening_chest:
+			return
+		_opening_chest = true
 		var bonus_gold: int = maxi(25, 25 * state.stage)
 		state.add_gold(bonus_gold)
-		state.floating_text.emit(global_position + Vector2(0, -14), "+%d Gold!" % bonus_gold, Color("#ffe37a"))
-		_deplete()
+		state.floating_text.emit(global_position + Vector2(0, -18), "+%d Gold!" % bonus_gold, Color("#ffe37a"))
 		chest_opened.emit(self)
+		if _chest_sprite != null:
+			_chest_sprite.play(&"open")
+		else:
+			_deplete()
 		return
 	if is_ruin:
 		state.manual_gather(&"fossils", global_position + Vector2(0, -14), true)
@@ -162,6 +186,11 @@ func _on_click() -> void:
 			fossil_dug.emit(self)
 		return
 	state.manual_gather(kind, global_position + Vector2(0, -12), false)
+
+
+func _on_chest_animation_finished() -> void:
+	if _opening_chest and not is_depleted:
+		_deplete()
 
 
 func _do_worker_harvest(is_golem: bool) -> void:
@@ -189,8 +218,13 @@ func _deplete() -> void:
 
 
 func _play_bounce() -> void:
+	var target: Node2D = _sprite
+	if _chest_sprite != null:
+		target = _chest_sprite
+	if target == null:
+		return
 	if _bounce != null:
 		_bounce.kill()
-	_sprite.scale = Vector2(1.22, 0.82)
+	target.scale = Vector2(1.22, 0.82)
 	_bounce = create_tween()
-	_bounce.tween_property(_sprite, ^"scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK)
+	_bounce.tween_property(target, ^"scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK)

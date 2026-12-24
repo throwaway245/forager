@@ -10,7 +10,7 @@ const ROCK_SHEET: Texture2D = preload("res://assets/environment/stranded_props/r
 const FOOTPRINT: Rect2 = Rect2(-6, -8, 12, 8)
 ## Island stage at which each material appears.
 const UNLOCK_STAGES: Dictionary[StringName, int] = {
-	&"stone": 1, &"wood": 1, &"berries": 1, &"iron_ore": 4, &"amber": 5, &"pearls": 7,
+	&"stone": 1, &"wood": 1, &"berries": 1, &"wheat": 2, &"fish": 2, &"iron_ore": 4, &"amber": 5, &"pearls": 7,
 }
 
 var kind: StringName = &"stone"

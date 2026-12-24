@@ -139,6 +139,7 @@ func test_player_lays_turns_and_removes_belts() -> void:
 	assert_true(world.belt_builder.is_building())
 	assert_false(world.player.axe.visible, "tool is put away while building")
 	var before: int = world.conveyors.get_belt_count()
+	world.player.position = world.starter_base.position + Vector2(-48, -32)
 	var tile := ConveyorNetwork.to_tile(world.player.position) + Vector2i(0, 2)
 	assert_true(world.belt_builder.place(tile, Vector2i.RIGHT))
 	world.belt_builder._line_tile = tile
@@ -246,6 +247,8 @@ func _wait_until(condition: Callable) -> bool:
 
 func _make_world() -> WorldScreen:
 	var world: WorldScreen = WORLD_SCENE.instantiate() as WorldScreen
+	world.starter_camp_belt_enabled = true
+	world.starter_villager_enabled = true
 	add_child(world)
 	await _physics_frames(2)
 	world.villager.set_physics_process(false)

@@ -22,7 +22,8 @@ func test_world_contains_only_valid_birch_trees() -> void:
 			"%s is not a birch tree" % tree.name
 		)
 		count += 1
-	assert_true(count >= 30, "expected at least 30 birch trees, got %d" % count)
+	var min_trees: int = floori(float(WorldScreen.birch_target_for_tier(_world.ground.current_size_tier)) * 0.75)
+	assert_true(count >= min_trees, "expected at least %d birch trees, got %d" % [min_trees, count])
 
 
 func test_trunk_blocks_the_player() -> void:

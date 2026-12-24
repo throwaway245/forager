@@ -32,11 +32,19 @@ const BIRCH_MIN_SPACING: float = 68.0
 const CLOUD_SEED: int = 3
 const ORE_SPAWN_SEED: int = 9914
 const BUSH_SPAWN_SEED: int = 616
-## Ore sites per type spread over the island, on top of the one beside the camp.
+## Ore sites per type spread over the island (tier 2+ cap), on top of the one beside the camp.
 const SCATTERED_ORES_PER_TYPE: int = 5
-const ORE_MIN_SPACING: float = 52.0
+
+
+static func birch_target_for_tier(size_tier: int) -> int:
+	return mini(72 + maxi(0, size_tier) * 38, 180)
+
+
+static func scattered_ores_per_type_for_tier(size_tier: int) -> int:
+	return mini(7 + maxi(0, size_tier) * 2, 12)
+const ORE_MIN_SPACING: float = 34.0
 ## Preferred gap between scattered sites. Shrinks when an island is too crowded.
-const ORE_SCATTER_SPACING: float = 224.0
+const ORE_SCATTER_SPACING: float = 200.0
 const ORE_TREE_CLEARANCE: float = 34.0
 ## Camp ores stay inside the starting view; scattered ores stay outside it.
 const CAMP_COPPER_OFFSET: Vector2 = Vector2(-48, -86)
@@ -45,23 +53,23 @@ const CAMP_IRON_OFFSET: Vector2 = Vector2(16, -86)
 const CAMP_ORE_TREE_CLEARANCE: Rect2 = Rect2(-47, -40, 94, 168)
 const CAMP_ORE_MIN_DISTANCE: float = 56.0
 const CAMP_ORE_MAX_DISTANCE: float = 128.0
-const SCATTERED_ORE_MIN_CAMP_DISTANCE: float = 160.0
-## Workshop layout on both sides of the camp, relative to the tent.
+const SCATTERED_ORE_MIN_CAMP_DISTANCE: float = 136.0
+## Workshop layout arranged behind/beside the coastal camp tent on dry land.
 const STATION_OFFSETS: Dictionary[WorkStation.Kind, Vector2] = {
 	WorkStation.Kind.SMITHY: Vector2(-60, -4),
 	WorkStation.Kind.STOVE: Vector2(-100, -4),
-	WorkStation.Kind.CARPENTRY: Vector2(-60, 44),
-	WorkStation.Kind.LOOM: Vector2(-100, 44),
+	WorkStation.Kind.CARPENTRY: Vector2(-60, -48),
+	WorkStation.Kind.LOOM: Vector2(-100, -48),
 	WorkStation.Kind.STILL: Vector2(60, -4),
 	WorkStation.Kind.TAILOR: Vector2(100, -4),
-	WorkStation.Kind.ALCHEMY: Vector2(60, 44),
-	WorkStation.Kind.JEWELER: Vector2(100, 44),
-	WorkStation.Kind.BUTCHER: Vector2(-60, 88),
+	WorkStation.Kind.ALCHEMY: Vector2(60, -48),
+	WorkStation.Kind.JEWELER: Vector2(100, -48),
+	WorkStation.Kind.BUTCHER: Vector2(-60, -92),
 }
 ## Birch trunks stay out of this area around a station, so no treetop covers it.
 const STATION_TREE_CLEARANCE: Rect2 = Rect2(-52, -24, 104, 144)
 const TENT_FOOTPRINT: Rect2 = Rect2(-23, -20, 46, 18)
-## Gatherable materials: one of each in sight of the camp, the rest spread out.
+## Gatherable materials: one of each in sight of the coastal camp, the rest spread out.
 const DEPOSIT_SEED: int = 2718
 const SCATTERED_DEPOSITS_PER_KIND: int = 3
 const DEPOSIT_SPACING: float = 160.0
@@ -69,20 +77,22 @@ const DEPOSIT_MIN_SPACING: float = 28.0
 const CAMP_DEPOSIT_OFFSETS: Dictionary[StringName, Vector2] = {
 	&"stone": Vector2(-104, -56),
 	&"berries": Vector2(100, -56),
-	&"wood": Vector2(-20, 64),
+	&"wood": Vector2(-36, -40),
 }
 const WATCHTOWER_VISION_RADIUS: float = 10.0
-const CHEST_OFFSET: Vector2 = Vector2(8, 84)
+const CHEST_OFFSET: Vector2 = Vector2(36, 4)
+## Birch trunks stay out of this area around the chest, so no treetop covers it.
+const CHEST_TREE_CLEARANCE: Rect2 = Rect2(-34, -28, 68, 96)
 const BUSH_COUNT: int = 10
-## One bush always grows in sight of the camp, behind the two camp ores.
-const CAMP_BUSH_OFFSET: Vector2 = Vector2(-16, -112)
+## One bush always grows in sight of the camp, in front of the northern cliff wall.
+const CAMP_BUSH_OFFSET: Vector2 = Vector2(-16, -72)
 ## Preferred gap between bushes. Shrinks when an island is too crowded.
 const BUSH_SPACING: float = 224.0
-const BUSH_MIN_SPACING: float = 72.0
+const BUSH_MIN_SPACING: float = 48.0
 ## Ores and stations stay out of this area around a bush, so neither hides the other.
-const BUSH_CLEARANCE: Rect2 = Rect2(-54, -48, 108, 104)
+const BUSH_CLEARANCE: Rect2 = Rect2(-32, -28, 64, 56)
 ## Tree trunks stay out of this area, which leaves room to stand and chop.
-const BUSH_TREE_CLEARANCE: Rect2 = Rect2(-52, -34, 104, 48)
+const BUSH_TREE_CLEARANCE: Rect2 = Rect2(-40, -26, 80, 38)
 ## Share of a bush that treetops in front of it may cover.
 const BUSH_MAX_COVERED: float = 0.35
 const PLAYER_CLEARING_RADIUS: float = 84.0
@@ -95,6 +105,11 @@ const VILLAGER_VISION_RADIUS: float = 4.5
 @export var cloud_shadows_enabled: bool = true
 ## Bushes are switched off for now.
 @export var bushes_enabled: bool = false
+## Newly generated islands start with only untouched nature and your base tent.
+@export var starter_work_stations_enabled: bool = false
+@export var starter_camp_belt_enabled: bool = false
+@export var starter_chest_enabled: bool = false
+@export var starter_villager_enabled: bool = false
 
 @onready var ground: IslandMap = $Ground
 @onready var player: Player = $Player
@@ -122,6 +137,12 @@ var health_bar: HealthBar
 var conveyors: ConveyorNetwork
 var belt_builder: BeltBuilder
 var deposits: Node2D
+var ruins: Node2D
+var coastal_ship: ClickyShip
+var defense: DefenseController
+var juice_hud: HudJuice
+var atmosphere: SeasonAtmosphere
+var ecosystem: CreatureEcosystem
 var chest: WorldChest
 var town_panel: TownPanel
 var town_builder: TownBuilder
@@ -136,6 +157,7 @@ var _wood_icon: Texture2D
 var _last_base_tile: Vector2i = Vector2i(-999, -999)
 var _last_player_tile: Vector2i = Vector2i(-999, -999)
 var _last_villager_tile: Vector2i = Vector2i(-999, -999)
+var _last_player_biome: int = -1
 
 
 func _ready() -> void:
@@ -193,24 +215,83 @@ func _ready() -> void:
 	conveyors.deliver = _on_belt_delivery
 	add_child(conveyors)
 
-	var center: Vector2 = ground.get_center_world_pos()
-	starter_base.position = center + Vector2(0, -10)
-	player.position = center + Vector2(18, 16)
+	_place_coastal_base_and_player()
 	_place_work_stations()
 	_place_camp_belt()
-	_populate_birch_trees(BIRCH_SPAWN_SEED)
-	_populate_ores(ORE_SPAWN_SEED)
-	_populate_bushes(BUSH_SPAWN_SEED)
-	if WorldChest.sheet != null:
+	if starter_chest_enabled and WorldChest.sheet != null:
 		chest = WorldChest.new()
 		chest.name = "Chest"
 		chest.position = starter_base.position + CHEST_OFFSET
 		add_child(chest)
+	_populate_birch_trees(BIRCH_SPAWN_SEED)
+	_populate_ores(ORE_SPAWN_SEED)
+	_populate_bushes(BUSH_SPAWN_SEED)
 	deposits = Node2D.new()
 	deposits.name = "Deposits"
 	deposits.y_sort_enabled = true
 	add_child(deposits)
 	_populate_deposits(clicky.run_seed + DEPOSIT_SEED)
+
+	ruins = Node2D.new()
+	ruins.name = "Ruins"
+	ruins.y_sort_enabled = true
+	add_child(ruins)
+	_populate_ruins(clicky.run_seed + 9137)
+
+	coastal_ship = ClickyShip.new()
+	coastal_ship.name = "CoastalShip"
+	add_child(coastal_ship)
+	coastal_ship.setup(clicky, _find_coast_dock_pos())
+	coastal_ship.clicked.connect(func() -> void:
+		if town_panel != null:
+			town_panel.set_open(true)
+			town_panel.show_tab(TownPanel.Tab.SELL)
+	)
+	defense = DefenseController.new()
+	defense.name = "DefenseController"
+	add_child(defense)
+	defense.setup(clicky, starter_base.position)
+	defense.floating_text_requested.connect(_spawn_floating_text)
+
+	atmosphere = SeasonAtmosphere.new()
+	atmosphere.name = "SeasonAtmosphere"
+	add_child(atmosphere)
+	atmosphere.setup(clicky)
+	atmosphere.shrine_clicked.connect(func(shrine_id: StringName, pos: Vector2) -> void:
+		var sdef: Dictionary = GrandCatalog.get_shrine(shrine_id)
+		var scol: Color = sdef["color"]
+		_spawn_floating_text(pos + Vector2(0, -28), str(sdef["name"]) + "!", scol)
+		if defense != null:
+			defense.spawn_burst(pos, scol, 16)
+	)
+	_place_island_shrines(clicky.run_seed)
+
+	clicky.biome_lookup = func(world_pos: Vector2) -> StringName:
+		var b: int = ground.get_biome_at_tile(ground.world_to_tile(world_pos))
+		if b == IslandMap.Biome.PLAINS:
+			return &"plains"
+		if b == IslandMap.Biome.ROCK:
+			return &"rock"
+		return &"autumn"
+	clicky.synergy_triggered.connect(func(world_pos: Vector2, bonus_pct: int, label: String) -> void:
+		_spawn_floating_text(world_pos + Vector2(0, -28), "SYNERGY +%d%% (%s)" % [bonus_pct, label], Color("#7ef5ff"))
+		if defense != null:
+			defense.spawn_burst(world_pos, Color("#7ef5ff"), 12)
+	)
+
+	ecosystem = CreatureEcosystem.new()
+	ecosystem.name = "CreatureEcosystem"
+	add_child(ecosystem)
+	ecosystem.setup(clicky, ground, player, starter_base, buildings_root, defense, atmosphere, villager)
+	ecosystem.floating_text_requested.connect(_spawn_floating_text)
+	if defense != null:
+		defense.ecosystem = ecosystem
+
+	juice_hud = HudJuice.new()
+	juice_hud.name = "HudJuice"
+	add_child(juice_hud)
+	juice_hud.setup(clicky, defense, ecosystem)
+	_record_player_biome()
 
 	cloud_shadows = CloudShadows.new()
 	cloud_shadows.name = "CloudShadows"
@@ -227,22 +308,25 @@ func _ready() -> void:
 		fog.reset(ground.world_to_tile(starter_base.position), START_VISION_RADIUS)
 	_last_player_tile = ground.world_to_tile(player.position)
 
-	villager = VILLAGER_SCENE.instantiate() as Villager
-	villager.name = "StarterVillager"
-	add_child(villager)
-	villager.conveyors = conveyors
-	villager.setup(
-		starter_base.position + Vector2(-18, 16),
-		starter_base.position + Vector2(0, 14),
-		trees,
-		fog,
-		ground,
-		clicky,
-		ores,
-		_get_walking_obstacles()
-	)
-	villager.wood_delivered.connect(_on_villager_wood_delivered)
-	villager.ore_delivered.connect(_on_villager_ore_delivered)
+	if starter_villager_enabled:
+		villager = VILLAGER_SCENE.instantiate() as Villager
+		villager.name = "StarterVillager"
+		add_child(villager)
+		villager.conveyors = conveyors
+		villager.setup(
+			starter_base.position + Vector2(-18, 16),
+			starter_base.position + Vector2(0, 14),
+			trees,
+			fog,
+			ground,
+			clicky,
+			ores,
+			_get_walking_obstacles()
+		)
+		villager.wood_delivered.connect(_on_villager_wood_delivered)
+		villager.ore_delivered.connect(_on_villager_ore_delivered)
+		if ecosystem != null:
+			ecosystem.villager = villager
 	_setup_inventory()
 	health_bar = HealthBar.new()
 	health_bar.name = "HealthBar"
@@ -320,6 +404,7 @@ func _on_villager_wood_delivered(amount: int) -> void:
 
 
 func _process(_delta: float) -> void:
+	_record_player_biome()
 	if fog == null or not fog_enabled:
 		return
 	var base_tile: Vector2i = ground.world_to_tile(starter_base.position)
@@ -334,9 +419,10 @@ func _refresh_vision(animate: bool) -> void:
 		return
 	_last_base_tile = ground.world_to_tile(starter_base.position)
 	_last_player_tile = ground.world_to_tile(player.position)
+	var vision_mult: float = 1.30 if clicky != null and clicky.clan == &"raven" else 1.0
 	var sources: Array[Vector3] = [
-		Vector3(float(_last_base_tile.x), float(_last_base_tile.y), START_VISION_RADIUS),
-		Vector3(float(_last_player_tile.x), float(_last_player_tile.y), PLAYER_VISION_RADIUS),
+		Vector3(float(_last_base_tile.x), float(_last_base_tile.y), START_VISION_RADIUS * vision_mult),
+		Vector3(float(_last_player_tile.x), float(_last_player_tile.y), PLAYER_VISION_RADIUS * vision_mult),
 	]
 	if villager != null:
 		_last_villager_tile = ground.world_to_tile(villager.position)
@@ -350,12 +436,14 @@ func _refresh_vision(animate: bool) -> void:
 
 ## Resource sites a new island is populated with, for the voyage screen.
 func get_next_island_resources() -> Dictionary[StringName, int]:
+	var next_tier: int = clicky.get_island_size_tier()
+	var ores_per: int = scattered_ores_per_type_for_tier(next_tier) + 1
 	return {
-		&"trees": BIRCH_TARGET_COUNT,
+		&"trees": birch_target_for_tier(next_tier),
 		&"stone": SCATTERED_DEPOSITS_PER_KIND + 1,
 		&"berries": SCATTERED_DEPOSITS_PER_KIND + 1,
-		&"copper": SCATTERED_ORES_PER_TYPE + 1,
-		&"iron": SCATTERED_ORES_PER_TYPE + 1,
+		&"copper": ores_per,
+		&"iron": ores_per,
 	}
 
 
@@ -364,13 +452,53 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		town_builder.cancel()
 		voyage_requested.emit()
+	elif event is InputEventKey:
+		var ke: InputEventKey = event as InputEventKey
+		if ke.pressed and not ke.echo and ke.keycode == KEY_H:
+			if clicky != null and clicky.trigger_rally() and defense != null:
+				defense.trigger_rally_effect()
+				get_viewport().set_input_as_handled()
+
+
+func _place_island_shrines(seed_val: int) -> void:
+	if atmosphere == null or ground == null:
+		return
+	var playable: Rect2i = ground.get_playable_bounds()
+	var center: Vector2 = ground.tile_to_world_center(playable.get_center())
+	var offsets: Array[Vector2] = [
+		Vector2(-155, -88),
+		Vector2(165, -72),
+		Vector2(-120, 72),
+		Vector2(138, 86),
+	]
+	var spots: Array[Vector2] = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val + 4242
+	for off: Vector2 in offsets:
+		var jitter := Vector2(rng.randf_range(-24.0, 24.0), rng.randf_range(-18.0, 18.0))
+		spots.append(_snap_to_land(center + off + jitter))
+	atmosphere.place_shrines(spots)
 
 
 func load_saved_game() -> bool:
 	if not clicky.load_from_disk():
 		return false
+	clicky.claim_offline_progress()
 	_on_island_regenerated(clicky.run_seed, clicky.run_size_tier)
 	return true
+
+
+## Generates a fresh, small starter island (tier 0) on first launch and begins gameplay immediately.
+func start_first_island() -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var fresh_seed: int = rng.randi_range(1000, 999999)
+	clicky.run_seed = fresh_seed
+	clicky.run_size_tier = 0
+	_on_island_regenerated(fresh_seed, 0)
+	var island_name: String = ClickyCatalog.generate_island_name(fresh_seed)
+	_spawn_floating_text(player.position + Vector2(0, -34), island_name, Color("#ffe89c"))
+	return fresh_seed
 
 
 func _generate_clouds(seed_val: int) -> void:
@@ -379,6 +507,8 @@ func _generate_clouds(seed_val: int) -> void:
 
 func _place_camp_belt() -> void:
 	conveyors.clear()
+	if not starter_camp_belt_enabled:
+		return
 	var tent: Vector2i = ground.world_to_tile(starter_base.position)
 	for offset: Vector2i in CAMP_BELT:
 		conveyors.set_belt(tent + offset, CAMP_BELT[offset])
@@ -424,6 +554,8 @@ func _place_work_stations() -> void:
 	for child: Node in work_stations.get_children():
 		work_stations.remove_child(child)
 		child.queue_free()
+	if not starter_work_stations_enabled:
+		return
 	for kind: WorkStation.Kind in STATION_OFFSETS:
 		var station: WorkStation = STATION_SCENE.instantiate() as WorkStation
 		var key: String = WorkStation.Kind.find_key(kind)
@@ -449,6 +581,8 @@ func _would_crowd_camp(tree_pos: Vector2) -> bool:
 	for station: WorkStation in work_stations.get_children():
 		if STATION_TREE_CLEARANCE.has_point(tree_pos - station.position):
 			return true
+	if chest != null and CHEST_TREE_CLEARANCE.has_point(tree_pos - chest.position):
+		return true
 	return false
 
 
@@ -465,6 +599,9 @@ func _get_walking_obstacles() -> Array[Rect2]:
 	if deposits != null:
 		for deposit: WorldDeposit in deposits.get_children():
 			obstacles.append(Rect2(WorldDeposit.FOOTPRINT.position + deposit.position, WorldDeposit.FOOTPRINT.size))
+	if ruins != null:
+		for ruin: WorldRuin in ruins.get_children():
+			obstacles.append(Rect2(WorldRuin.FOOTPRINT.position + ruin.position, WorldRuin.FOOTPRINT.size))
 	for building: TownBuilding in buildings_root.get_children():
 		obstacles.append(Rect2(TownBuilding.FOOTPRINT.position + building.position, TownBuilding.FOOTPRINT.size))
 	return obstacles
@@ -498,19 +635,24 @@ func _populate_birch_trees(seed_val: int) -> void:
 		candidates[j] = tmp
 
 	var spawned: int = placed.size()
+	var target_count: int = birch_target_for_tier(ground.current_size_tier)
+	var spawn_pos: Vector2 = ground.get_south_coast_world_pos()
+	var spacing: float = lerpf(52.0, BIRCH_MIN_SPACING, clampf(float(ground.current_size_tier) / 2.0, 0.0, 1.0))
 	for pos: Vector2 in candidates:
-		if spawned >= BIRCH_TARGET_COUNT:
+		if spawned >= target_count:
 			break
-		if pos.distance_to(center) < PLAYER_CLEARING_RADIUS:
+		if pos.distance_to(starter_base.position) < PLAYER_CLEARING_RADIUS:
+			continue
+		if pos.distance_to(spawn_pos) < 48.0:
 			continue
 		if _would_crowd_camp(pos):
 			continue
-		# Keep the south lane below spawn clear so tall birch canopies never cover the player on boot.
-		if absf(pos.x - center.x) < 56.0 and pos.y >= center.y and pos.y < center.y + 132.0:
+		# Keep the lane directly in front of the coastal base tent clear of tall canopies.
+		if absf(pos.x - starter_base.position.x) < 56.0 and pos.y >= starter_base.position.y - 16.0 and pos.y < starter_base.position.y + 96.0:
 			continue
 		var too_close: bool = false
 		for existing: Vector2 in placed:
-			if existing.distance_to(pos) < BIRCH_MIN_SPACING:
+			if existing.distance_to(pos) < spacing:
 				too_close = true
 				break
 		if too_close:
@@ -562,10 +704,20 @@ func _spawn_birch(
 
 
 func _on_tree_chopped(tree: WorldTree, damage: int) -> void:
-	clicky.add_resource(&"wood", damage)
+	var is_crit: bool = clicky.register_hit(true)
+	var extra: int = maxi(1, damage) if is_crit else 0
+	clicky.add_resource(&"wood", damage + extra)
+	clicky.add_xp(5 + (6 if is_crit else 0))
 	if inventory != null and damage > 0:
 		inventory.add_item(&"wood", "Birch Wood", _wood_icon, damage, "Resource", "Freshly harvested birch timber.")
-	_spawn_floating_text(tree.global_position + Vector2(0, -28), "+%d Wood" % damage, Color("#d49b57"))
+	if is_crit:
+		_spawn_floating_text(tree.global_position + Vector2(0, -28), "CRIT! +%d Wood" % (damage + extra), Color("#ffe85c"))
+		if defense != null:
+			defense.spawn_burst(tree.global_position + Vector2(0, -14), Color("#ffe85c"), 9)
+	else:
+		_spawn_floating_text(tree.global_position + Vector2(0, -28), "+%d Wood" % damage, Color("#d49b57"))
+		if defense != null:
+			defense.spawn_burst(tree.global_position + Vector2(0, -14), Color("#d49b57"), 4)
 
 
 func _populate_ores(seed_val: int) -> void:
@@ -600,8 +752,9 @@ func _populate_ores(seed_val: int) -> void:
 		candidates[i] = candidates[j]
 		candidates[j] = tmp
 
+	var scattered_per: int = scattered_ores_per_type_for_tier(ground.current_size_tier)
 	var scattered: Array[Vector2] = _pick_scattered_ore_positions(
-		SCATTERED_ORES_PER_TYPE * 2, candidates, placed, tree_positions
+		scattered_per * 2, candidates, placed, tree_positions
 	)
 	# Alternate the types while going around the camp, so both appear on every side.
 	scattered.sort_custom(func(a: Vector2, b: Vector2) -> bool:
@@ -652,7 +805,50 @@ func _pick_scattered_ore_positions(
 			continue
 		if _is_ore_position_clear(pos, placed, tree_positions):
 			clear.append(pos)
-	return _pick_spread_positions(count, clear, ORE_SCATTER_SPACING, ORE_MIN_SPACING)
+	# Seed one clear spot per quadrant first so ores always appear across every side of the island.
+	var picked: Array[Vector2] = []
+	var seen_quads: Dictionary[Vector2, bool] = {}
+	for pos: Vector2 in clear:
+		var q: Vector2 = (pos - starter_base.position).sign()
+		if seen_quads.has(q):
+			continue
+		var too_close: bool = false
+		for existing: Vector2 in picked:
+			if existing.distance_to(pos) < ORE_MIN_SPACING:
+				too_close = true
+				break
+		if too_close:
+			continue
+		seen_quads[q] = true
+		picked.append(pos)
+		if picked.size() == count:
+			return picked
+	var remaining: Array[Vector2] = clear.filter(func(p: Vector2) -> bool: return not picked.has(p))
+	var spread: Array[Vector2] = _pick_spread_positions(count - picked.size(), remaining, ORE_SCATTER_SPACING, ORE_MIN_SPACING)
+	for pos: Vector2 in spread:
+		var ok: bool = true
+		for existing: Vector2 in picked:
+			if existing.distance_to(pos) < ORE_MIN_SPACING:
+				ok = false
+				break
+		if ok:
+			picked.append(pos)
+		if picked.size() == count:
+			break
+	if picked.size() < count:
+		for pos: Vector2 in remaining:
+			if picked.has(pos):
+				continue
+			var ok: bool = true
+			for existing: Vector2 in picked:
+				if existing.distance_to(pos) < ORE_MIN_SPACING:
+					ok = false
+					break
+			if ok:
+				picked.append(pos)
+			if picked.size() == count:
+				break
+	return picked
 
 
 ## Picks up to `count` positions, preferring those listed first, with the widest
@@ -685,6 +881,8 @@ func _pick_spread_positions(
 func _is_ore_position_clear(pos: Vector2, placed: Array[Vector2], tree_positions: Array[Vector2]) -> bool:
 	if ground.get_pond_rect(2).has_point(pos) or conveyors.has_belt(ground.world_to_tile(pos)):
 		return false
+	if pos.distance_to(ground.get_south_coast_world_pos()) < 48.0:
+		return false
 	for existing: Vector2 in placed:
 		if existing.distance_to(pos) < ORE_MIN_SPACING:
 			return false
@@ -705,7 +903,7 @@ func _populate_bushes(seed_val: int) -> void:
 		return
 
 	var clear: Array[Vector2] = []
-	for pos: Vector2 in ground.get_interior_land_positions(2):
+	for pos: Vector2 in ground.get_interior_land_positions(1):
 		if _is_bush_position_clear(pos):
 			clear.append(pos)
 	var rng := RandomNumberGenerator.new()
@@ -715,7 +913,40 @@ func _populate_bushes(seed_val: int) -> void:
 		var tmp: Vector2 = clear[i]
 		clear[i] = clear[j]
 		clear[j] = tmp
-	clear.push_front(starter_base.position + CAMP_BUSH_OFFSET)
+	var camp_bush: Vector2 = starter_base.position + CAMP_BUSH_OFFSET
+	var camp_tile: Vector2i = ground.world_to_tile(starter_base.position)
+	if _is_bush_position_clear(camp_bush) and Vector2(ground.world_to_tile(camp_bush) - camp_tile).length() <= START_VISION_RADIUS - 0.5:
+		clear.push_front(camp_bush)
+	else:
+		# Find the clear spot inside camp vision (preferring closest to camp_bush).
+		var best: Vector2 = Vector2.ZERO
+		var best_score: float = INF
+		for c: Vector2 in clear:
+			var d: float = c.distance_to(starter_base.position)
+			var in_camp_sight: bool = Vector2(ground.world_to_tile(c) - camp_tile).length() <= START_VISION_RADIUS - 0.5
+			var score: float = d if in_camp_sight else d + 1000.0
+			if score < best_score:
+				best_score = score
+				best = c
+		if best_score < INF:
+			clear.erase(best)
+			clear.push_front(best)
+		# Still nothing in sight of camp? Try a gentler check around the camp clearing (never overlapping ores/trees/water).
+		if best_score >= 1000.0:
+			var camp_only: Array[Vector2] = []
+			for dy: int in range(-6, 7):
+				for dx: int in range(-6, 7):
+					var t: Vector2i = camp_tile + Vector2i(dx, dy)
+					if Vector2(t - camp_tile).length() > START_VISION_RADIUS - 0.5:
+						continue
+					var p: Vector2 = ground.tile_to_world_center(t)
+					if _is_bush_position_clear(p, true):
+						camp_only.append(p)
+			if not camp_only.is_empty():
+				camp_only.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+					return a.distance_to(starter_base.position) < b.distance_to(starter_base.position)
+				)
+				clear.push_front(camp_only[0])
 
 	for pos: Vector2 in _pick_spread_positions(BUSH_COUNT, clear, BUSH_SPACING, BUSH_MIN_SPACING):
 		var bush: WorldBush = BUSH_SCENE.instantiate() as WorldBush
@@ -725,29 +956,36 @@ func _populate_bushes(seed_val: int) -> void:
 		bushes.add_child(bush)
 
 
-func _is_bush_position_clear(pos: Vector2) -> bool:
+func _is_bush_position_clear(pos: Vector2, allow_near_camp: bool = false) -> bool:
 	var leaves := Rect2(WorldBush.LEAVES.position + pos, WorldBush.LEAVES.size)
 	if leaves.grow(8.0).intersects(ground.get_pond_rect(1)):
 		return false
 	# Keep the tent and the ground in front of it open.
 	var camp := Rect2(starter_base.position + Vector2(-40, -70), Vector2(80, 130))
-	if leaves.intersects(camp):
+	if not allow_near_camp and leaves.intersects(camp):
+		return false
+	var tent := Rect2(TENT_FOOTPRINT.position + starter_base.position, TENT_FOOTPRINT.size)
+	if leaves.grow(6.0).intersects(tent):
 		return false
 	for solid: Node2D in work_stations.get_children() + ores.get_children():
-		if BUSH_CLEARANCE.has_point(solid.position - pos):
+		var pad: float = 13.0 if allow_near_camp else 14.0
+		if leaves.grow(pad).has_point(solid.position) or (not allow_near_camp and BUSH_CLEARANCE.has_point(solid.position - pos)):
 			return false
 	for corner: Vector2 in [leaves.position, leaves.end, Vector2(leaves.position.x, pos.y), Vector2(leaves.end.x, leaves.position.y)]:
 		if not ground.is_land(corner):
 			return false
 	var covered: float = 0.0
 	for tree: WorldTree in trees.get_children():
-		if BUSH_TREE_CLEARANCE.has_point(tree.position - pos):
+		if allow_near_camp:
+			if leaves.has_point(tree.position):
+				return false
+		elif BUSH_TREE_CLEARANCE.has_point(tree.position - pos):
 			return false
 		if tree.position.y > pos.y:
 			var canopy: Rect2 = WorldTree.CANOPIES[tree.species]
 			canopy.position += tree.position
 			covered += canopy.intersection(leaves).get_area()
-	return covered <= BUSH_MAX_COVERED * leaves.get_area()
+	return allow_near_camp or covered <= BUSH_MAX_COVERED * leaves.get_area()
 
 
 func _spawn_ore(node_name: StringName, pos: Vector2, ore_type: WorldOre.OreType) -> WorldOre:
@@ -773,8 +1011,10 @@ func _on_villager_ore_delivered(ore_type: WorldOre.OreType, amount: int) -> void
 
 func _collect_ore(ore_type: WorldOre.OreType, amount: int, text_position: Vector2) -> void:
 	var display_name: String = WorldOre.DISPLAY_NAMES[ore_type]
+	var is_crit: bool = clicky.register_hit(true)
+	clicky.add_xp(6 + (6 if is_crit else 0))
 	if ore_type == WorldOre.OreType.IRON:
-		clicky.add_resource(&"iron_ore", amount)
+		clicky.add_resource(&"iron_ore", amount + (amount if is_crit else 0))
 	if inventory != null and amount > 0:
 		inventory.add_item(
 			WorldOre.ITEM_IDS[ore_type],
@@ -784,15 +1024,24 @@ func _collect_ore(ore_type: WorldOre.OreType, amount: int, text_position: Vector
 			WorldOre.ITEM_CATEGORY,
 			WorldOre.DESCRIPTIONS[ore_type]
 		)
-	_spawn_floating_text(text_position, "+%d %s" % [amount, display_name], WorldOre.TEXT_COLORS[ore_type])
+	if is_crit:
+		_spawn_floating_text(text_position, "CRIT! +%d %s" % [amount * 2, display_name], Color("#ffe85c"))
+		if defense != null:
+			defense.spawn_burst(text_position + Vector2(0, 12), Color("#ffe85c"), 9)
+	else:
+		_spawn_floating_text(text_position, "+%d %s" % [amount, display_name], WorldOre.TEXT_COLORS[ore_type])
+
+
+func _place_coastal_base_and_player() -> void:
+	var coast: Vector2 = ground.get_south_coast_world_pos()
+	starter_base.position = coast + Vector2(0, -18)
+	player.position = coast + Vector2(0, 8)
 
 
 func _on_island_regenerated(seed_val: int, size_tier: int) -> void:
 	town_builder.cancel()
 	ground.regenerate(seed_val, size_tier)
-	var center: Vector2 = ground.get_center_world_pos()
-	starter_base.position = center + Vector2(0, -10)
-	player.position = center + Vector2(0, 14)
+	_place_coastal_base_and_player()
 	_place_work_stations()
 	_place_camp_belt()
 	_populate_birch_trees(seed_val)
@@ -803,6 +1052,16 @@ func _on_island_regenerated(seed_val: int, size_tier: int) -> void:
 		chest.reset()
 	_spawn_buildings()
 	_populate_deposits(seed_val + DEPOSIT_SEED)
+	_populate_ruins(seed_val + 9137)
+	if coastal_ship != null:
+		coastal_ship.position = _find_coast_dock_pos()
+	if defense != null:
+		defense.set_camp_center(starter_base.position)
+	_place_island_shrines(seed_val)
+	if starter_base is StarterTent:
+		(starter_base as StarterTent).set_level(clicky.stage, str(ClickyCatalog.get_stage(clicky.stage)["name"]), false)
+	_last_player_biome = -1
+	_record_player_biome()
 	_generate_clouds(seed_val)
 	if fog != null and fog_enabled:
 		fog.reset(ground.world_to_tile(starter_base.position), START_VISION_RADIUS)
@@ -817,15 +1076,19 @@ func _on_island_regenerated(seed_val: int, size_tier: int) -> void:
 			ores,
 			_get_walking_obstacles()
 		)
+	if ecosystem != null:
+		ecosystem.villager = villager
+		ecosystem.populate_wildlife(CreatureCatalog.MAX_WILDLIFE - 2)
 	_refresh_vision(false)
 
 
 ## Puts a node on the island for every building that has been paid for.
 func _sync_town() -> void:
-	if villager == null or buildings_root.get_child_count() == clicky.buildings.size():
+	if buildings_root == null or buildings_root.get_child_count() == clicky.buildings.size():
 		return
 	_spawn_buildings()
-	villager.set_obstacles(_get_walking_obstacles())
+	if villager != null:
+		villager.set_obstacles(_get_walking_obstacles())
 	_refresh_vision(true)
 
 
@@ -898,6 +1161,8 @@ func _populate_deposits(seed_val: int) -> void:
 func _is_deposit_position_clear(spot: Vector2, placed: Array[Vector2], tree_positions: Array[Vector2]) -> bool:
 	if spot.distance_to(starter_base.position) < SCATTERED_ORE_MIN_CAMP_DISTANCE:
 		return false
+	if spot.distance_to(ground.get_south_coast_world_pos()) < 48.0:
+		return false
 	if ground.get_pond_rect(2).has_point(spot) or conveyors.has_belt(ground.world_to_tile(spot)):
 		return false
 	for other: Vector2 in placed:
@@ -917,12 +1182,102 @@ func _is_under_building(spot: Vector2) -> bool:
 
 
 func _on_deposit_gathered(deposit: WorldDeposit) -> void:
+	var is_crit: bool = clicky.register_hit(true)
 	clicky.manual_gather(deposit.kind, deposit.global_position + Vector2(0, -16))
+	clicky.add_xp(4 + (6 if is_crit else 0))
+	if is_crit:
+		var bonus: int = maxi(1, roundi(float(clicky.get_click_power()) * clicky.get_fever_multiplier() * 1.5))
+		clicky.add_resource(deposit.kind, bonus)
+		_spawn_floating_text(deposit.global_position + Vector2(0, -30), "CRIT! +%d" % bonus, Color("#ffe85c"))
+		if defense != null:
+			defense.spawn_burst(deposit.global_position + Vector2(0, -8), Color("#ffe85c"), 10)
+	elif defense != null:
+		defense.spawn_burst(deposit.global_position + Vector2(0, -8), Color("#e8d4a2"), 4)
 
 
-func _on_stage_upgraded(_new_stage: int) -> void:
+func _on_stage_upgraded(new_stage: int) -> void:
 	_populate_deposits(clicky.run_seed + DEPOSIT_SEED)
-	villager.set_obstacles(_get_walking_obstacles())
+	if starter_base is StarterTent:
+		var stage_name: String = ClickyCatalog.get_stage(new_stage)["name"]
+		(starter_base as StarterTent).set_level(new_stage, stage_name, true)
+		_spawn_floating_text(starter_base.position + Vector2(0, -86), "BASE LV.%d: %s!" % [new_stage, stage_name], Color("#ffd54f"))
+	if villager != null:
+		villager.set_obstacles(_get_walking_obstacles())
+
+
+func _populate_ruins(seed_val: int) -> void:
+	if ruins == null:
+		return
+	for child: Node in ruins.get_children():
+		ruins.remove_child(child)
+		child.queue_free()
+	var count: int = clicky.get_ruin_spawn_count()
+	var placed: Array[Vector2] = []
+	for solid: Node2D in work_stations.get_children() + ores.get_children():
+		placed.append(solid.position)
+	if chest != null:
+		placed.append(chest.position)
+	var tree_positions: Array[Vector2] = []
+	for tree: Node2D in trees.get_children():
+		tree_positions.append(tree.position)
+	var candidates: Array[Vector2] = ground.get_interior_land_positions(2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	for i: int in range(candidates.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: Vector2 = candidates[i]
+		candidates[i] = candidates[j]
+		candidates[j] = tmp
+
+	# Guarantee one visible ancient ruin near camp so the Fossil -> Artifact loop is obvious immediately.
+	var spots: Array[Vector2] = []
+	var near_camp: Vector2 = _find_camp_ore_position(
+		starter_base.position + Vector2(-78, -32), candidates, placed, tree_positions
+	)
+	spots.append(near_camp)
+	placed.append(near_camp)
+	if count > 1:
+		var more: Array[Vector2] = _pick_spread_positions(
+			count - 1,
+			candidates.filter(_is_deposit_position_clear.bind(placed, tree_positions)),
+			160.0,
+			56.0
+		)
+		spots.append_array(more)
+	for i: int in spots.size():
+		var ruin := WorldRuin.new()
+		ruin.name = "AncientRuin_%d" % (i + 1)
+		ruin.position = spots[i]
+		ruin.fossil_dug.connect(_on_ruin_dug)
+		ruins.add_child(ruin)
+
+
+func _on_ruin_dug(ruin: WorldRuin) -> void:
+	clicky.register_hit(false)
+	clicky.add_resource(&"fossils", 1)
+	clicky.add_xp(22)
+	if defense != null:
+		defense.spawn_burst(ruin.global_position + Vector2(0, -10), Color("#8ef6ff"), 14)
+	_spawn_floating_text(ruin.global_position + Vector2(0, -24), "+1 Fossil! (Voyage -> Research)", Color("#8ef6ff"))
+
+
+func _find_coast_dock_pos() -> Vector2:
+	return ground.get_coastal_dock_world_pos()
+
+
+func _record_player_biome() -> void:
+	if ground == null or player == null or clicky == null:
+		return
+	var b: IslandMap.Biome = ground.get_biome_at_world(player.position)
+	if int(b) == _last_player_biome:
+		return
+	_last_player_biome = int(b)
+	var biome_id: StringName = &"autumn"
+	if b == IslandMap.Biome.PLAINS:
+		biome_id = &"plains"
+	elif b == IslandMap.Biome.ROCK:
+		biome_id = &"rock"
+	clicky.discover_biome(biome_id)
 
 
 ## The spot a building near `world_position` would stand on: the bottom of a tile.
@@ -947,7 +1302,7 @@ func is_building_spot_free(spot: Vector2) -> bool:
 		if harvest.position.distance_to(spot) < 24.0:
 			return false
 	for walker: Node2D in [player, villager]:
-		if area.grow(6.0).has_point(walker.position):
+		if walker != null and area.grow(6.0).has_point(walker.position):
 			return false
 	return true
 
@@ -971,9 +1326,12 @@ func _setup_town() -> void:
 	town_panel = TownPanel.new()
 	town_panel.name = "TownPanel"
 	add_child(town_panel)
-	town_panel.setup(clicky)
+	town_panel.setup(clicky, defense, ecosystem)
 	town_panel.build_requested.connect(town_builder.start)
+	town_panel.voyage_requested.connect(func() -> void: voyage_requested.emit())
 	clicky.stage_upgraded.connect(_on_stage_upgraded)
+	if starter_base is StarterTent:
+		(starter_base as StarterTent).set_level(clicky.stage, str(ClickyCatalog.get_stage(clicky.stage)["name"]), false)
 
 
 func _start_build_placement(kind: StringName) -> void:

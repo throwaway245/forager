@@ -10,6 +10,10 @@ static func get_node_texture(kind: StringName) -> ImageTexture:
 	var key: String = "node_" + String(kind)
 	if _cache.has(key):
 		return _cache[key]
+	if kind == &"chest":
+		var chest_tex: ImageTexture = _get_chest_frame_texture(0)
+		_cache[key] = chest_tex
+		return chest_tex
 	var tex: ImageTexture
 	match kind:
 		&"wood":
@@ -28,13 +32,36 @@ static func get_node_texture(kind: StringName) -> ImageTexture:
 			tex = _make_pearl_oyster()
 		&"ruin":
 			tex = _make_ancient_ruin()
-		&"chest":
-			tex = _make_treasure_chest()
 		_:
 			tex = _make_berry_bush()
 	tex = _add_outline(tex)
 	_cache[key] = tex
 	return tex
+
+
+static func get_chest_texture(frame_index: int = 0) -> ImageTexture:
+	var key: String = "chest_%d" % frame_index
+	if _cache.has(key):
+		return _cache[key]
+	var tex: ImageTexture = _get_chest_frame_texture(frame_index)
+	_cache[key] = tex
+	return tex
+
+
+static func _get_chest_frame_texture(frame_index: int) -> ImageTexture:
+	var sheet: Texture2D = WorldChest.get_sheet()
+	if sheet == null:
+		return ImageTexture.create_from_image(
+			Image.create(WorldChest.FRAME_SIZE.x, WorldChest.FRAME_SIZE.y, false, Image.FORMAT_RGBA8)
+		)
+	var src: Image = sheet.get_image()
+	var clamped_frame: int = clampi(frame_index, 0, WorldChest.FRAME_COUNT - 1)
+	var region := Rect2i(
+		Vector2i(clamped_frame * WorldChest.FRAME_SIZE.x, 0),
+		WorldChest.FRAME_SIZE
+	)
+	var frame_img: Image = src.get_region(region)
+	return ImageTexture.create_from_image(frame_img)
 
 
 static func get_building_texture(kind: StringName) -> ImageTexture:
@@ -213,15 +240,6 @@ static func _make_ancient_ruin() -> ImageTexture:
 	# Glowing rune
 	_rect(img, 8, 8, 2, 3, Color("#6cf2dc"))
 	img.set_pixel(8, 7, Color("#d4fff7"))
-	return ImageTexture.create_from_image(img)
-
-
-static func _make_treasure_chest() -> ImageTexture:
-	var img: Image = Image.create(16, 16, false, Image.FORMAT_RGBA8)
-	_rect(img, 2, 6, 12, 8, Color("#422616"))
-	_rect(img, 3, 7, 10, 6, Color("#995c2d"))
-	_rect(img, 2, 9, 12, 1, Color("#e8b842"))
-	_rect(img, 7, 8, 2, 3, Color("#ffe37a"))
 	return ImageTexture.create_from_image(img)
 
 

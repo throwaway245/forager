@@ -21,10 +21,10 @@ func test_island_is_tile_based_and_surrounded_by_water() -> void:
 	assert_eq(_world.ground.ocean.tile_set.tile_size, Vector2i(16, 16))
 	assert_true(_world.ground.is_land(_world.ground.get_center_world_pos()))
 	assert_false(_world.ground.is_land(Vector2(64, 32)))
-	assert_false(_world.ground.is_land(Vector2(1280, 32)))
-	assert_false(_world.ground.is_land(Vector2(680, 832)))
-	assert_false(_world.ground.is_land(Vector2(32, 432)))
-	assert_false(_world.ground.is_land(Vector2(1312, 432)))
+	assert_false(_world.ground.is_land(Vector2(2176, 32)))
+	assert_false(_world.ground.is_land(Vector2(1120, 1504)))
+	assert_false(_world.ground.is_land(Vector2(32, 768)))
+	assert_false(_world.ground.is_land(Vector2(2208, 768)))
 
 
 func test_island_is_cleared_and_only_birch_trees_sit_on_land() -> void:
@@ -36,7 +36,8 @@ func test_island_is_cleared_and_only_birch_trees_sit_on_land() -> void:
 	assert_true(_world.starter_base != null, "expected StarterBase tent")
 	assert_true(_world.ground.is_land(_world.starter_base.position), "starter tent is in water")
 	assert_true(_world.fog.is_revealed(_world.ground.world_to_tile(_world.starter_base.position)))
-	assert_true(_world.trees.get_child_count() >= 30, "expected a grove of birch trees")
+	var min_trees: int = floori(float(WorldScreen.birch_target_for_tier(_world.ground.current_size_tier)) * 0.75)
+	assert_true(_world.trees.get_child_count() >= min_trees, "expected a grove of birch trees (>= %d), got %d" % [min_trees, _world.trees.get_child_count()])
 	for tree: Node in _world.trees.get_children():
 		var wt: WorldTree = tree as WorldTree
 		assert_true(wt != null, "%s is not a WorldTree" % tree.name)

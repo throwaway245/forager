@@ -9,7 +9,8 @@ var _world: WorldScreen
 func before_each() -> void:
 	_world = WORLD_SCENE.instantiate() as WorldScreen
 	add_child(_world)
-	_world.villager.set_physics_process(false)
+	if _world.villager != null:
+		_world.villager.set_physics_process(false)
 	_move_mouse(Vector2(0.5, 0.5))
 	await _settle()
 
@@ -62,6 +63,9 @@ func test_highlight_hides_over_the_ui_and_outside_the_window() -> void:
 
 
 func test_view_leans_slightly_towards_the_cursor() -> void:
+	_world.player.position = _world.ground.get_center_world_pos()
+	_move_mouse(Vector2(0.5, 0.5))
+	await _settle()
 	var rest: Vector2 = _world.camera.get_screen_center_position()
 	var lean: Vector2 = _world.camera.max_lean
 	var expected: Dictionary[Vector2, Vector2] = {

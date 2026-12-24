@@ -10,7 +10,7 @@ A Godot 4 game written in typed GDScript with a code-first workflow. You never n
 
 **Town:** press B (or the Town button) to upgrade the island's stage, construct buildings and ship goods for gold. Stone, driftwood, berries and later iron, amber and pearls are gathered from deposits with the tool button. Click a building's Build button, then click a free spot (right-click or Esc cancels). Stage upgrades, buildings and challenges pay Reputation. Buildings produce by themselves for now, as there is no way to assign workers yet.
 
-**Chest:** stand next to the chest by the tent and press the tool button to open or close it. It also shuts when you walk away. It holds nothing yet. Its art is paid and not included: see [how to add it](app/assets/environment/chest/CREDITS.md).
+**Chest:** stand next to the wooden chest by the tent and press the tool button to open or close it (4-frame lid animation). It also shuts when you walk away. See [asset credits](app/assets/environment/chest/CREDITS.md).
 
 **Voyage screen:** press V (or the gamepad's back button) to leave the island for the screen between worlds. Spend Reputation on the perk tree (click to unlock, right-click to refund, drag to move), choose Artifacts and Challenges, then Set Sail to a new island. Tab switches pages and Esc goes back; the island is paused meanwhile. Reputation is earned by growing the island (below).
 

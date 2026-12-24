@@ -17,6 +17,8 @@ func _ready() -> void:
 	world.voyage_requested.connect(_open_voyage.bind(world))
 	if FileAccess.file_exists(ClickyState.DEFAULT_SAVE_PATH):
 		world.load_saved_game()
+	else:
+		world.start_first_island()
 
 
 func _open_voyage(world: WorldScreen) -> void:
