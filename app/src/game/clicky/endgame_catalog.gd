@@ -169,6 +169,7 @@ const CONTRACT_TEMPLATES: Array[Dictionary] = [
 	{"id": &"catch_event", "label": "Claim %d world events", "base": 1, "scale": 1.45, "gold": 50, "xp": 50, "gems": 2},
 	{"id": &"place_tower", "label": "Build/upgrade %d towers", "base": 2, "scale": 1.45, "gold": 50, "xp": 45, "gems": 2},
 	{"id": &"crit_hits", "label": "Land %d critical hits", "base": 5, "scale": 1.50, "gold": 45, "xp": 50, "gems": 2},
+	{"id": &"trade_any", "label": "Complete %d trades", "base": 2, "scale": 1.50, "gold": 50, "xp": 50, "gems": 2},
 ]
 
 # 36 Achievement Medals (4 tiers per category across 9 categories = ~50h mastery checklist!)

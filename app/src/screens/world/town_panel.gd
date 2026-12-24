@@ -12,7 +12,7 @@ signal wave_requested()
 const WIDTH: float = 304.0
 const TOAST_SECONDS: float = 3.0
 
-enum Tab { BUILD, SELL, UPGRADES, DEFEND, CLAN, CHARTER, PRESTIGE }
+enum Tab { BUILD, SELL, UPGRADES, DEFEND, CLAN, CHARTER, PRESTIGE, TRADE }
 
 var upgrade_button: Button
 var prestige_button: Button
@@ -78,6 +78,9 @@ var chronicle_claim_button: Button
 var _chronicle_labels: Dictionary[StringName, Label] = {}
 var _contracts_box: VBoxContainer
 var _last_contract_signature: String = ""
+var _trade_box: VBoxContainer
+var _trade_reroll_button: Button
+var _last_trade_signature: String = ""
 var _ascend_label: Label
 var _prestige_breakdown_label: Label
 var _prestige_total_label: Label
@@ -186,8 +189,8 @@ func _build_panel() -> void:
 	upgrade_button.pressed.connect(func() -> void: _state.upgrade_stage())
 	_panel.add_child(upgrade_button)
 
-	# 7 evenly spaced tabs inside the usable width
-	var tab_w: float = (280.0 - 18.0) / 7.0
+	# 8 evenly spaced tabs inside the usable width
+	var tab_w: float = (280.0 - 18.0) / 8.0
 	var tabs: Array[Dictionary] = [
 		{"id": Tab.BUILD, "label": "Build"},
 		{"id": Tab.SELL, "label": "Sell"},
@@ -195,6 +198,7 @@ func _build_panel() -> void:
 		{"id": Tab.DEFEND, "label": "Def."},
 		{"id": Tab.CLAN, "label": "Clan"},
 		{"id": Tab.CHARTER, "label": "Chart."},
+		{"id": Tab.TRADE, "label": "Trade"},
 		{"id": Tab.PRESTIGE, "label": "Meta"},
 	]
 	for i: int in tabs.size():
@@ -211,7 +215,22 @@ func _build_panel() -> void:
 	var defend_list: VBoxContainer = _list(Tab.DEFEND)
 	var clan_list: VBoxContainer = _list(Tab.CLAN)
 	var charter_list: VBoxContainer = _list(Tab.CHARTER)
+	var trade_list: VBoxContainer = _list(Tab.TRADE)
 	var meta_list: VBoxContainer = _list(Tab.PRESTIGE)
+	# --- TRADE TAB (Trader Caravan) ---
+	var trade_head: Label = UiStyle.label("Trader Caravan — fresh bargains dock hourly", 10, UiStyle.GOLD, true)
+	trade_list.add_child(trade_head)
+	_trade_reroll_button = UiStyle.red_button("New offers — 25g", Rect2(0, 0, 264, 24), 11)
+	_trade_reroll_button.custom_minimum_size = Vector2(264, 24)
+	_trade_reroll_button.pressed.connect(func() -> void:
+		if _state != null:
+			_state.reroll_trader()
+	)
+	trade_list.add_child(_trade_reroll_button)
+	_trade_box = VBoxContainer.new()
+	_trade_box.add_theme_constant_override(&"separation", 4)
+	trade_list.add_child(_trade_box)
+
 	show_tab(Tab.BUILD)
 
 	# --- BUILD TAB ---
@@ -770,6 +789,7 @@ func _refresh() -> void:
 		if needed > _state.stage and (locked_stage == 0 or needed < locked_stage):
 			locked_stage = needed
 	_sync_placed_buildings()
+	_sync_trader_offers()
 	_next_buildings.visible = locked_stage > 0
 	if locked_stage > 0:
 		var locked_name: String = ClickyCatalog.get_stage(locked_stage)["name"]
@@ -1014,6 +1034,59 @@ func _refresh_charter() -> void:
 		else:
 			olbl2.text = "%s" % oname
 			olbl2.add_theme_color_override(&"font_color", UiStyle.DIM)
+
+
+func _sync_trader_offers() -> void:
+	if _state == null or _trade_box == null:
+		return
+	var offers: Array[Dictionary] = _state.get_trader_offers()
+	var sig: String = "%d|" % _state.gold
+	for offer: Dictionary in offers:
+		var okind: String = str(offer.get("kind", ""))
+		var ogive: StringName = StringName(str(offer.get("give_id", "")))
+		var oget_id_str: String = str(offer.get("get_id", ""))
+		var ogive_amt: int = offer.get("give_amt", 0)
+		var oget_amt: int = offer.get("get_amt", 0)
+		var ogold: int = offer.get("gold", 0)
+		var osold: bool = offer.get("sold", false)
+		var ogive_have: int = _state.get_resource(ogive) if okind != "buy" else 0
+		sig += "%s:%s:%d:%d:%d:%s:%d|" % [
+			okind, oget_id_str, ogive_amt, oget_amt, ogold, str(osold), ogive_have,
+		]
+	if sig == _last_trade_signature:
+		return
+	_last_trade_signature = sig
+	for c: Node in _trade_box.get_children():
+		c.queue_free()
+	if offers.is_empty():
+		_trade_box.add_child(UiStyle.label("No trader today — check back soon!", 11, UiStyle.DIM))
+		return
+	for i: int in range(offers.size()):
+		var offer: Dictionary = offers[i]
+		var row := Panel.new()
+		row.custom_minimum_size = Vector2(272, 54)
+		row.add_theme_stylebox_override(&"panel", UiStyle.box(UiStyle.NODE_BG, UiStyle.PANEL_BORDER, 1))
+		_trade_box.add_child(row)
+		var sold_flag: bool = offer.get("sold", false)
+		var title_text: String = _state.describe_trade_offer(offer)
+		if sold_flag:
+			title_text += "  ✓"
+		var title_l: Label = UiStyle.label(title_text, 11, UiStyle.CREAM, true)
+		title_l.position = Vector2(8, 4)
+		row.add_child(title_l)
+		var sub_l: Label = UiStyle.label("Caravan stock — one per docking", 9, UiStyle.DIM)
+		sub_l.position = Vector2(8, 22)
+		row.add_child(sub_l)
+		var btn: Button = UiStyle.red_button("Sold" if sold_flag else "Trade", Rect2(200, 8, 64, 38), 11)
+		btn.disabled = sold_flag or not _state.can_execute_trade(i)
+		var idx: int = i
+		btn.pressed.connect(func() -> void:
+			if _state != null:
+				_state.execute_trade(idx)
+		)
+		row.add_child(btn)
+	if _trade_reroll_button != null:
+		_trade_reroll_button.disabled = _state.gold < ClickyState.TRADER_REROLL_GOLD
 
 
 func _sync_placed_buildings() -> void:

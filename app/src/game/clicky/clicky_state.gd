@@ -30,6 +30,8 @@ signal expedition_completed(exp_id: StringName, summary: String)
 signal gear_upgraded(tier: int)
 signal synergy_triggered(world_pos: Vector2, bonus_pct: int, label: String)
 signal chronicle_objective_claimed(chronicle_id: StringName)
+signal trader_trade(desc: String)
+signal trader_offers_refreshed
 
 const DEFAULT_SAVE_PATH: String = "user://clicky_save.json"
 const AUTOSAVE_SECONDS: float = 120.0
@@ -40,6 +42,9 @@ const BASE_ARTIFACT_SLOTS: int = 3
 const DUPLICATE_RELIC_REPUTATION: int = 10
 const CAULDRON_WOOD_COST: int = 40
 const CAULDRON_BERRY_COST: int = 25
+const TRADER_REFRESH_SECONDS: float = 75.0
+const TRADER_REROLL_GOLD: int = 25
+const TRADER_OFFER_COUNT: int = 3
 
 var save_path: String = DEFAULT_SAVE_PATH
 var enable_autosave: bool = true
@@ -129,6 +134,9 @@ var lifetime_honey: int = 0
 var lifetime_mead: int = 0
 var lifetime_decor_placed: int = 0
 var peak_beauty: float = 0.0
+var lifetime_trades: int = 0
+var trader_offers: Array[Dictionary] = []
+var trader_timer: float = 0.0
 
 # === Active island run state ===
 ## Matches the island a new game starts on, so that a save brings back the same one.
@@ -269,6 +277,12 @@ func step(delta: float) -> void:
 
 	# 5. Cross-genre simulation (Seasons, Winter warmth, Lore, Feast, Rally, Shrines, Drone, Expeditions)
 	_step_grand_systems(delta)
+
+	# 5b. Trader caravan rotation
+	if not trader_offers.is_empty():
+		trader_timer -= delta
+		if trader_timer <= 0.0:
+			_generate_trader_offers(true)
 
 	# 6. Challenge checks
 	_check_challenges()
@@ -926,6 +940,165 @@ func _run_market_sale(level: int = 1) -> bool:
 	return true
 
 
+# === Trader Caravan (rotating offers) ===
+
+func get_trader_offers() -> Array[Dictionary]:
+	if trader_offers.is_empty():
+		_generate_trader_offers(false)
+	return trader_offers
+
+
+func _trader_pool() -> Array[StringName]:
+	var pool: Array[StringName] = []
+	for rid: StringName in ClickyCatalog.RESOURCE_ORDER:
+		if rid == &"fossils":
+			continue
+		var rdef: Dictionary = ClickyCatalog.RESOURCES.get(rid, {})
+		var sell_val: int = rdef.get("sell", 0)
+		var unlock_stage: int = rdef.get("stage", 1)
+		if sell_val > 0 and unlock_stage <= stage:
+			pool.append(rid)
+	return pool
+
+
+func _pick_trader_resource(pool: Array[StringName], exclude: StringName) -> StringName:
+	if pool.is_empty():
+		return &"wood"
+	for _try: int in range(8):
+		var pick: StringName = pool[_rng.randi_range(0, pool.size() - 1)]
+		if pick != exclude:
+			return pick
+	return pool[0]
+
+
+func _generate_trader_offers(announce: bool) -> void:
+	trader_offers.clear()
+	trader_timer = TRADER_REFRESH_SECONDS
+	var pool: Array[StringName] = _trader_pool()
+	var guild_bonus: float = 1.10 if has_temperament(&"guild_port") else 1.0
+	for i: int in range(TRADER_OFFER_COUNT):
+		var roll: float = _rng.randf()
+		var kind: StringName = &"swap"
+		if roll >= 0.75:
+			kind = &"sell"
+		elif roll >= 0.50:
+			kind = &"buy"
+		if kind == &"swap":
+			var give_id: StringName = _pick_trader_resource(pool, &"")
+			var get_id: StringName = _pick_trader_resource(pool, give_id)
+			var give_amt: int = _rng.randi_range(6, 18)
+			var give_def: Dictionary = ClickyCatalog.RESOURCES[give_id]
+			var get_def: Dictionary = ClickyCatalog.RESOURCES[get_id]
+			var give_sell: int = give_def["sell"]
+			var get_sell: int = get_def["sell"]
+			var factor: float = (0.85 + _rng.randf() * 0.40) * guild_bonus
+			var get_amt: int = clampi(roundi(float(give_amt) * float(give_sell) / float(maxi(1, get_sell)) * factor), 1, 80)
+			trader_offers.append({
+				"kind": "swap", "give_id": String(give_id), "give_amt": give_amt,
+				"get_id": String(get_id), "get_amt": get_amt, "gold": 0, "sold": false,
+			})
+		elif kind == &"buy":
+			var buy_id: StringName = _pick_trader_resource(pool, &"")
+			var buy_amt: int = _rng.randi_range(4, 12)
+			var buy_def: Dictionary = ClickyCatalog.RESOURCES[buy_id]
+			var buy_sell: int = buy_def["sell"]
+			var buy_factor: float = (1.15 + _rng.randf() * 0.45) / guild_bonus
+			var buy_gold: int = maxi(1, roundi(float(buy_amt) * float(buy_sell) * buy_factor))
+			trader_offers.append({
+				"kind": "buy", "give_id": "", "give_amt": 0,
+				"get_id": String(buy_id), "get_amt": buy_amt, "gold": buy_gold, "sold": false,
+			})
+		else:
+			var sell_id: StringName = _pick_trader_resource(pool, &"")
+			var sell_amt: int = _rng.randi_range(4, 12)
+			var sell_def: Dictionary = ClickyCatalog.RESOURCES[sell_id]
+			var sell_sell: int = sell_def["sell"]
+			var sell_factor: float = (1.10 + _rng.randf() * 0.25) * guild_bonus
+			var sell_gold: int = maxi(1, roundi(float(sell_amt) * float(sell_sell) * sell_factor))
+			trader_offers.append({
+				"kind": "sell", "give_id": String(sell_id), "give_amt": sell_amt,
+				"get_id": "", "get_amt": 0, "gold": sell_gold, "sold": false,
+			})
+	trader_offers_refreshed.emit()
+	if announce:
+		notice.emit("A trader caravan docks! New offers in Town → Trade.")
+
+
+func describe_trade_offer(offer: Dictionary) -> String:
+	var kind: String = _s(offer.get("kind", "swap"))
+	var give_id: StringName = _sn(offer.get("give_id", ""))
+	var get_id: StringName = _sn(offer.get("get_id", ""))
+	var give_def: Dictionary = ClickyCatalog.RESOURCES.get(give_id, {})
+	var get_def: Dictionary = ClickyCatalog.RESOURCES.get(get_id, {})
+	var give_label: String = _s(give_def.get("name", String(give_id)))
+	var recv_label: String = _s(get_def.get("name", String(get_id)))
+	if kind == "buy":
+		return "Buy %d %s for %dg" % [_i(offer.get("get_amt", 0)), recv_label, _i(offer.get("gold", 0))]
+	if kind == "sell":
+		return "Sell %d %s for %dg" % [_i(offer.get("give_amt", 0)), give_label, _i(offer.get("gold", 0))]
+	return "Give %d %s → %d %s" % [_i(offer.get("give_amt", 0)), give_label, _i(offer.get("get_amt", 0)), recv_label]
+
+
+func can_execute_trade(index: int) -> bool:
+	if index < 0 or index >= trader_offers.size():
+		return false
+	var offer: Dictionary = trader_offers[index]
+	var sold_flag: bool = offer.get("sold", false)
+	if sold_flag:
+		return false
+	var kind: String = _s(offer.get("kind", ""))
+	if kind == "buy":
+		return gold >= _i(offer.get("gold", 0))
+	var give_id: StringName = _sn(offer.get("give_id", ""))
+	return get_resource(give_id) >= _i(offer.get("give_amt", 0))
+
+
+func execute_trade(index: int) -> bool:
+	if not can_execute_trade(index):
+		return false
+	var offer: Dictionary = trader_offers[index]
+	var kind: String = _s(offer.get("kind", ""))
+	var give_id: StringName = _sn(offer.get("give_id", ""))
+	var get_id: StringName = _sn(offer.get("get_id", ""))
+	var give_amt: int = _i(offer.get("give_amt", 0))
+	var get_amt: int = _i(offer.get("get_amt", 0))
+	var gold_amt: int = _i(offer.get("gold", 0))
+	if kind == "buy":
+		if not spend(gold_amt, {}):
+			return false
+		add_resource(get_id, get_amt)
+	elif kind == "sell":
+		if not spend(0, {give_id: give_amt}):
+			return false
+		add_gold(gold_amt)
+	else:
+		if not spend(0, {give_id: give_amt}):
+			return false
+		add_resource(get_id, get_amt)
+	var sold_dict: Dictionary = trader_offers[index]
+	sold_dict["sold"] = true
+	trader_offers[index] = sold_dict
+	lifetime_trades += 1
+	track_contract(&"trade_any", 1)
+	add_xp(12)
+	var desc: String = describe_trade_offer(offer)
+	trader_trade.emit(desc)
+	notice.emit("Trade done: %s!" % desc)
+	state_changed.emit()
+	return true
+
+
+func reroll_trader() -> bool:
+	if gold < TRADER_REROLL_GOLD:
+		notice.emit("Need %dg to attract new traders." % TRADER_REROLL_GOLD)
+		return false
+	if not spend(TRADER_REROLL_GOLD, {}):
+		return false
+	_generate_trader_offers(true)
+	state_changed.emit()
+	return true
+
+
 # === Shipping Boat ===
 
 func get_ship_cargo_total() -> int:
@@ -1343,6 +1516,9 @@ func reset_run_values_only(seed_value: int) -> void:
 	_coin_jar_timer = 0.0
 	_treasure_map_timer = 0.0
 	market_sell_resource = &"planks"
+	trader_offers.clear()
+	trader_timer = 0.0
+	_generate_trader_offers(false)
 
 	# Apply Meta Tree starting perks & artifacts
 	var start_workers: int = 1 # 1 starter villager always ready!
@@ -2377,6 +2553,9 @@ func to_save_dict() -> Dictionary:
 		"lifetime_mead": lifetime_mead,
 		"lifetime_decor_placed": lifetime_decor_placed,
 		"peak_beauty": peak_beauty,
+		"lifetime_trades": lifetime_trades,
+		"trader_offers": trader_offers,
+		"trader_timer": trader_timer,
 		"reputation": reputation,
 		"unlocked_perks": _to_str_array(unlocked_perks),
 		"unopened_fossils": unopened_fossils,
@@ -2539,6 +2718,15 @@ func from_save_dict(data: Dictionary) -> void:
 	lifetime_mead = _i(data.get("lifetime_mead", 0))
 	lifetime_decor_placed = _i(data.get("lifetime_decor_placed", 0))
 	peak_beauty = _f(data.get("peak_beauty", 0.0))
+	lifetime_trades = _i(data.get("lifetime_trades", 0))
+	trader_offers.clear()
+	var tro_in: Variant = data.get("trader_offers", [])
+	if tro_in is Array:
+		for tv2: Variant in tro_in:
+			if tv2 is Dictionary:
+				var tod: Dictionary = tv2
+				trader_offers.append(tod)
+	trader_timer = _f(data.get("trader_timer", TRADER_REFRESH_SECONDS))
 	_next_tower_id = maxi(1, _i(data.get("next_tower_id", 1)))
 	current_wave = _i(data.get("current_wave", 0))
 	auto_wave = data.get("auto_wave", false) == true
