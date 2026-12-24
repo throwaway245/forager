@@ -466,7 +466,7 @@ func _build_challenges_page() -> void:
 func _build_journal_page() -> void:
 	var tab_islands: Button = UiStyle.red_button("Islands (%d)" % (_state.island_history.size() + 1), Rect2(440, 222, 174, 28), 10)
 	var tab_discoveries: Button = UiStyle.red_button("Discoveries", Rect2(621, 222, 174, 28), 10)
-	var tab_medals: Button = UiStyle.red_button("Medals (%d/36)" % _state.unlocked_achievements.size(), Rect2(802, 222, 174, 28), 10)
+	var tab_medals: Button = UiStyle.red_button("Medals (%d/%d)" % [_state.unlocked_achievements.size(), EndgameCatalog.ACHIEVEMENTS.size()], Rect2(802, 222, 174, 28), 10)
 	tab_islands.name = "JournalIslands"
 	tab_discoveries.name = "JournalDiscoveries"
 	tab_medals.name = "JournalMedals"

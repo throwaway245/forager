@@ -77,7 +77,7 @@ func test_defense_towers_waves_and_events() -> void:
 
 
 func test_contracts_achievements_forge_and_ascension() -> void:
-	assert_eq(EndgameCatalog.ACHIEVEMENTS.size(), 36)
+	assert_eq(EndgameCatalog.ACHIEVEMENTS.size(), 44)
 	assert_eq(_state.active_contracts.size(), 3)
 	var c0: Dictionary = _state.active_contracts[0]
 	var cid: StringName = StringName(str(c0["id"]))

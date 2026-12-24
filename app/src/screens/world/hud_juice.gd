@@ -136,12 +136,12 @@ func _refresh() -> void:
 	_xp_fill.size.x = 204.0 * pct
 
 	if _state.ascension_level > 0:
-		_meta_label.text = "★ %d  ·  Realm %d (%.0fx)  ·  %d/36" % [
-			_state.star_gems, _state.ascension_level, _state.get_realm_multiplier(), _state.unlocked_achievements.size(),
+		_meta_label.text = "★ %d  ·  Realm %d (%.0fx)  ·  %d/%d" % [
+			_state.star_gems, _state.ascension_level, _state.get_realm_multiplier(), _state.unlocked_achievements.size(), EndgameCatalog.ACHIEVEMENTS.size(),
 		]
 	else:
-		_meta_label.text = "★ %d Gems  ·  Wave %d  ·  %d/36" % [
-			_state.star_gems, _state.highest_wave, _state.unlocked_achievements.size(),
+		_meta_label.text = "★ %d Gems  ·  Wave %d  ·  %d/%d" % [
+			_state.star_gems, _state.highest_wave, _state.unlocked_achievements.size(), EndgameCatalog.ACHIEVEMENTS.size(),
 		]
 
 	var sid: StringName = _state.get_current_season()

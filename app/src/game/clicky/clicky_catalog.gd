@@ -164,6 +164,7 @@ const GOLD_UPGRADES: Array[Dictionary] = [
 	{"id": &"ship_speed", "name": "Ship Sails", "base_gold": 35, "mult": 1.9, "max": 8, "desc": "-12% voyage cooldown"},
 	{"id": &"double_drop", "name": "Lucky Harvest", "base_gold": 40, "mult": 2.0, "max": 8, "desc": "+10% chance for 2x yield"},
 	{"id": &"export_value", "name": "Trade Bargain", "base_gold": 50, "mult": 2.1, "max": 10, "desc": "+18% gold sell value"},
+	{"id": &"caravan_favor", "name": "Caravan Favor", "base_gold": 45, "mult": 2.0, "max": 10, "desc": "+12% trader offer quality per level"},
 ]
 
 const META_PERKS: Array[Dictionary] = [
@@ -185,6 +186,10 @@ const META_PERKS: Array[Dictionary] = [
 	{"id": &"starting_blessing", "name": "Elder Favor", "cost": 65, "req": [&"comfort_mastery"], "desc": "Start each island with 1 Blessing"},
 	{"id": &"artifact_slot_2", "name": "Relic Pouch II", "cost": 95, "req": [&"artifact_slot_1"], "desc": "+1 more Artifact equip slot"},
 	{"id": &"starting_stage", "name": "Royal Charter", "cost": 120, "req": [&"island_size_2", &"export_mastery"], "desc": "Start new islands at Stage 2 (Hamlet)"},
+	{"id": &"master_trader", "name": "Master Trader", "cost": 70, "req": [&"ship_boost"], "desc": "Trader caravan offers are 25% better"},
+	{"id": &"foreman", "name": "Foreman", "cost": 65, "req": [&"worker_boost_1"], "desc": "Workers earn +1 bonus XP per task (levels faster)"},
+	{"id": &"grand_surveyor", "name": "Grand Surveyor", "cost": 75, "req": [&"extra_ruins"], "desc": "+1 Ancient Ruin on every island"},
+	{"id": &"bee_whisperer", "name": "Bee Whisperer", "cost": 55, "req": [&"comfort_mastery"], "desc": "Apiaries produce +60% honey & wax"},
 ]
 
 const ARTIFACTS: Array[Dictionary] = [
@@ -200,6 +205,9 @@ const ARTIFACTS: Array[Dictionary] = [
 	{"id": &"grand_cookie", "name": "The Grand Cookie", "rarity": "Epic", "desc": "2x manual click power"},
 	{"id": &"ace_card", "name": "Ace Card", "rarity": "Epic", "desc": "Start each island with a free Blessing draft"},
 	{"id": &"golem_heart", "name": "Golem Heart", "rarity": "Legendary", "desc": "Start each island with a 2x-speed Golem worker"},
+	{"id": &"queens_veil", "name": "Queen's Veil", "rarity": "Rare", "desc": "Apiaries produce +50% (the queen approves)"},
+	{"id": &"storm_lantern", "name": "Storm Lantern", "rarity": "Epic", "desc": "Storms & snow no longer slow your workers"},
+	{"id": &"merchants_seal", "name": "Merchant's Seal", "rarity": "Legendary", "desc": "+25% gold value on all exports"},
 ]
 
 const BLESSINGS: Array[Dictionary] = [
@@ -211,6 +219,9 @@ const BLESSINGS: Array[Dictionary] = [
 	{"id": &"double_yield", "name": "Midwinter Luck", "rarity": "Rare", "desc": "+25% double-drop chance"},
 	{"id": &"extra_settlers", "name": "Fleet of Settlers", "rarity": "Epic", "desc": "+3 free Workers & +4 Housing"},
 	{"id": &"summon_golem", "name": "Ancient Golem", "rarity": "Legendary", "desc": "Summon a Golem (2x work speed!)"},
+	{"id": &"harvest_moon", "name": "Harvest Moon", "rarity": "Rare", "desc": "+40% Farm, Apiary & Meadery output"},
+	{"id": &"golden_caravan", "name": "Golden Caravan", "rarity": "Epic", "desc": "Trader offers are 25% better"},
+	{"id": &"stone_skin", "name": "Stone Skin", "rarity": "Rare", "desc": "The shore-fort grows thicker (+4 Base HP)"},
 ]
 
 const CHALLENGES: Array[Dictionary] = [

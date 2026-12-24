@@ -399,12 +399,13 @@ func get_worker_speed_multiplier() -> float:
 		mult *= 1.60
 	if get_current_season() == &"winter" and not winter_warm and not has_lore(&"eco_2"):
 		mult *= 0.72
-	if weather == &"storm":
+	if weather == &"storm" and not has_artifact(&"storm_lantern"):
 		mult *= 0.85
-	elif weather == &"snow":
+	elif weather == &"snow" and not has_artifact(&"storm_lantern"):
 		mult *= 0.88
 	mult *= get_automation_chain_mult()
 	var beauty_speed: float = _f(GrandCatalog.get_beauty_tier(get_beauty()).get("speed_bonus", 0.0))
+	beauty_speed *= 1.0 + 0.15 * float(get_gem_upgrade_level(&"harmony_core"))
 	mult *= (1.0 + beauty_speed)
 	return mult
 
@@ -431,7 +432,10 @@ func get_export_value_multiplier() -> float:
 		mult *= 1.75
 	if has_temperament(&"golden_shoals"):
 		mult *= 1.35
+	if has_artifact(&"merchants_seal"):
+		mult *= 1.25
 	var beauty_export: float = _f(GrandCatalog.get_beauty_tier(get_beauty()).get("export_bonus", 0.0))
+	beauty_export *= 1.0 + 0.15 * float(get_gem_upgrade_level(&"harmony_core"))
 	mult *= (1.0 + beauty_export)
 	return mult
 
@@ -803,6 +807,8 @@ func get_best_worker_level(track: StringName) -> int:
 func credit_worker_xp(target_kind: StringName, target_id: int, track: StringName, amount: int) -> void:
 	if amount <= 0:
 		return
+	if has_perk(&"foreman"):
+		amount += 1
 	var xp_key: String = String(track) + "_xp"
 	for wi: int in range(workers.size()):
 		var w: Dictionary = workers[wi]
@@ -992,6 +998,12 @@ func _try_run_recipe(def: Dictionary, bld: Dictionary) -> bool:
 		syn_mult *= 1.35
 	elif kind == &"apiary" and get_current_season() == &"winter":
 		syn_mult *= 0.60
+	if kind == &"apiary" and has_perk(&"bee_whisperer"):
+		syn_mult *= 1.60
+	if kind == &"apiary" and has_artifact(&"queens_veil"):
+		syn_mult *= 1.50
+	if kind in [&"farm", &"apiary", &"meadery"] and has_blessing(&"harvest_moon"):
+		syn_mult *= 1.40
 	if kind in [&"farm", &"apiary"]:
 		if weather == &"rain":
 			syn_mult *= 1.30
@@ -1074,6 +1086,11 @@ func _generate_trader_offers(announce: bool) -> void:
 	trader_timer = TRADER_REFRESH_SECONDS
 	var pool: Array[StringName] = _trader_pool()
 	var guild_bonus: float = 1.10 if has_temperament(&"guild_port") else 1.0
+	if has_perk(&"master_trader"):
+		guild_bonus *= 1.25
+	if has_blessing(&"golden_caravan"):
+		guild_bonus *= 1.25
+	guild_bonus *= 1.0 + 0.12 * float(_i(gold_upgrades.get(&"caravan_favor", 0)))
 	for i: int in range(TRADER_OFFER_COUNT):
 		var roll: float = _rng.randf()
 		var kind: StringName = &"swap"
@@ -1895,7 +1912,10 @@ func get_tower_range_mult() -> float:
 
 
 func get_base_hp_max() -> int:
-	return 15 if has_lore(&"war_4") else 10
+	var hp: int = 15 if has_lore(&"war_4") else 10
+	if has_blessing(&"stone_skin"):
+		hp += 4
+	return hp
 
 
 ## Island Temperaments: two seeded mutators rolled from run_seed (see GrandCatalog).
@@ -2105,6 +2125,7 @@ func _roll_weather(announce: bool) -> void:
 	weather = next_weather
 	weather_timer = WEATHER_ROLL_SECONDS
 	lifetime_weather_rolls += 1
+	check_achievements()
 	weather_changed.emit(weather)
 	if announce and weather != &"clear":
 		var wdef: Dictionary = GrandCatalog.get_weather(weather)
@@ -2493,12 +2514,20 @@ func check_achievements() -> void:
 			&"b_4": done = contracts_completed >= 100
 			&"i_1": done = islands_settled >= 2
 			&"i_2": done = owned_artifacts.size() >= 6
-			&"i_3": done = owned_artifacts.size() >= 12
+			&"i_3": done = owned_artifacts.size() >= 15
 			&"i_4": done = islands_settled >= 25
 			&"a_1": done = maxi(best_stage, stage) >= 10
 			&"a_2": done = ascension_level >= 1
 			&"a_3": done = ascension_level >= 5
 			&"a_4": done = ascension_level >= 10
+			&"x_1": done = lifetime_decor_placed >= 5
+			&"x_2": done = peak_beauty >= 25.0
+			&"x_3": done = lifetime_trades >= 10
+			&"x_4": done = lifetime_honey >= 300
+			&"x_5": done = lifetime_mead >= 15
+			&"x_6": done = lifetime_storms >= 3
+			&"x_7": done = best_worker_level >= 5
+			&"x_8": done = maxi(best_stage, stage) >= 11
 		if done:
 			unlocked_achievements.append(aid)
 			var gems: int = _i(a.get("gems", 2))

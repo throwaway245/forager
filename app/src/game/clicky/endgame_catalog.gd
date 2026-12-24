@@ -132,7 +132,7 @@ const RAIDER_TYPES: Dictionary = {
 }
 
 const GEM_UPGRADE_ORDER: Array[StringName] = [
-	&"fever_core", &"crit_lens", &"tower_overclock", &"meteor_magnet", &"xp_surge", &"fossil_fortune",
+	&"fever_core", &"crit_lens", &"tower_overclock", &"meteor_magnet", &"xp_surge", &"fossil_fortune", &"harmony_core",
 ]
 
 const GEM_UPGRADES: Dictionary = {
@@ -142,6 +142,7 @@ const GEM_UPGRADES: Dictionary = {
 	&"meteor_magnet": {"name": "Event Magnet", "base_gems": 5, "mult": 1.65, "max": 10, "desc": "+25% event loot & spawn rate"},
 	&"xp_surge": {"name": "XP Surge", "base_gems": 4, "mult": 1.60, "max": 15, "desc": "+20% Mastery XP earned"},
 	&"fossil_fortune": {"name": "Relic Sense", "base_gems": 8, "mult": 1.80, "max": 8, "desc": "+8% Fossil drop on events/boss"},
+	&"harmony_core": {"name": "Harmony Core", "base_gems": 6, "mult": 1.70, "max": 8, "desc": "+15% Beauty tier bonuses per level"},
 }
 
 const REALMS: Array[Dictionary] = [
@@ -212,13 +213,22 @@ const ACHIEVEMENTS: Array[Dictionary] = [
 	# Islands & Artifacts
 	{"id": &"i_1", "cat": "Voyage", "tier": "Bronze", "name": "Castaway", "desc": "Settle 2 islands", "gems": 3, "bonus": 0.02},
 	{"id": &"i_2", "cat": "Voyage", "tier": "Silver", "name": "Relic Hunter", "desc": "Own 6 Artifacts", "gems": 6, "bonus": 0.04},
-	{"id": &"i_3", "cat": "Voyage", "tier": "Gold", "name": "Curator", "desc": "Own all 12 Artifacts", "gems": 15, "bonus": 0.06},
+	{"id": &"i_3", "cat": "Voyage", "tier": "Gold", "name": "Curator", "desc": "Own all 15 Artifacts", "gems": 15, "bonus": 0.06},
 	{"id": &"i_4", "cat": "Voyage", "tier": "Mythic", "name": "World Hopper", "desc": "Settle 25 islands", "gems": 24, "bonus": 0.08},
 	# Kingdom & Ascension
 	{"id": &"a_1", "cat": "Ascend", "tier": "Bronze", "name": "True Monarch", "desc": "Reach Base Level 10 Kingdom", "gems": 8, "bonus": 0.04},
 	{"id": &"a_2", "cat": "Ascend", "tier": "Silver", "name": "Emerald Ascent", "desc": "Ascend to Realm 1", "gems": 12, "bonus": 0.05},
 	{"id": &"a_3", "cat": "Ascend", "tier": "Gold", "name": "Gilded Ascent", "desc": "Ascend to Realm 5", "gems": 22, "bonus": 0.08},
 	{"id": &"a_4", "cat": "Ascend", "tier": "Mythic", "name": "Eternal Sovereign", "desc": "Ascend to Realm 10", "gems": 50, "bonus": 0.15},
+	# Hearth & Harvest (Batch 6b: decor, trades, honey, weather, crew, empire)
+	{"id": &"x_1", "cat": "Hearth", "tier": "Bronze", "name": "Home Decorator", "desc": "Place 5 decorations", "gems": 2, "bonus": 0.02},
+	{"id": &"x_2", "cat": "Hearth", "tier": "Silver", "name": "Picture Perfect", "desc": "Reach 25 Island Beauty", "gems": 5, "bonus": 0.03},
+	{"id": &"x_3", "cat": "Hearth", "tier": "Bronze", "name": "Trader's Friend", "desc": "Complete 10 caravan trades", "gems": 2, "bonus": 0.02},
+	{"id": &"x_4", "cat": "Hearth", "tier": "Gold", "name": "Honey Baron", "desc": "Earn 300 lifetime Honey", "gems": 8, "bonus": 0.05},
+	{"id": &"x_5", "cat": "Hearth", "tier": "Silver", "name": "Mead Master", "desc": "Brew 15 lifetime Mead", "gems": 5, "bonus": 0.03},
+	{"id": &"x_6", "cat": "Hearth", "tier": "Bronze", "name": "Storm Rider", "desc": "Weather 3 storms", "gems": 3, "bonus": 0.02},
+	{"id": &"x_7", "cat": "Hearth", "tier": "Gold", "name": "Master Foreman", "desc": "Train a worker to Lv.5", "gems": 10, "bonus": 0.05},
+	{"id": &"x_8", "cat": "Hearth", "tier": "Mythic", "name": "Empire Builder", "desc": "Reach Base Lv.11 Empire", "gems": 20, "bonus": 0.08},
 ]
 
 

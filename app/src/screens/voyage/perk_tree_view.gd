@@ -25,6 +25,10 @@ const CELLS: Dictionary[StringName, Vector2i] = {
 	&"double_challenge": Vector2i(0, 4),
 	&"comfort_mastery": Vector2i(2, 4),
 	&"starting_blessing": Vector2i(3, 4),
+	&"master_trader": Vector2i(-1, 2),
+	&"grand_surveyor": Vector2i(1, 2),
+	&"foreman": Vector2i(2, 2),
+	&"bee_whisperer": Vector2i(1, 4),
 }
 ## The two island perks form the trunk and are drawn larger.
 const HUBS: Array[StringName] = [&"island_size_1", &"island_size_2"]
