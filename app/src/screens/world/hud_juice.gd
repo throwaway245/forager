@@ -148,8 +148,8 @@ func _refresh() -> void:
 	var sdef: Dictionary = GrandCatalog.get_season(sid)
 	var scol: Color = sdef["color"]
 	var chill_tag: String = " [CHILL!]" if sid == &"winter" and not _state.winter_warm and not _state.has_lore(&"eco_2") else ""
-	_season_label.text = "Y%d %s%s  ·  Lore %d  ·  Gear T%d" % [
-		_state.year, str(sdef["name"]), chill_tag, _state.lore, _state.gear_tier,
+	_season_label.text = "Y%d %s%s  ·  %s  ·  Lore %d  ·  Gear T%d" % [
+		_state.year, str(sdef["name"]), chill_tag, _state.get_weather_label(), _state.lore, _state.gear_tier,
 	]
 	_season_label.add_theme_color_override(&"font_color", Color("#ff7c7c") if chill_tag != "" else scol)
 

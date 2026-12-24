@@ -68,6 +68,21 @@ const SEASONS: Dictionary = {
 	},
 }
 
+# Island weather, rolled per season (weights) with temperament shifts.
+const WEATHER_ORDER: Array[StringName] = [&"clear", &"rain", &"storm", &"snow"]
+const WEATHERS: Dictionary = {
+	&"clear": {"name": "Clear Skies", "desc": "Calm seas, honest work."},
+	&"rain": {"name": "Rain", "desc": "Farms & apiaries +30%; berry/wheat gathering +30%."},
+	&"storm": {"name": "Storm", "desc": "Farms & apiaries slow to 60%; workers trudge at 85%."},
+	&"snow": {"name": "Snowfall", "desc": "Workers at 88% speed; farms & bees slow down."},
+}
+const WEATHER_WEIGHTS: Dictionary = {
+	&"spring": {&"clear": 34, &"rain": 40, &"storm": 8, &"snow": 0},
+	&"summer": {&"clear": 55, &"rain": 22, &"storm": 15, &"snow": 0},
+	&"autumn": {&"clear": 40, &"rain": 32, &"storm": 12, &"snow": 4},
+	&"winter": {&"clear": 34, &"rain": 6, &"storm": 8, &"snow": 44},
+}
+
 const CLAN_ORDER: Array[StringName] = [&"stag", &"wolf", &"raven"]
 const CLANS: Dictionary = {
 	&"stag": {
@@ -238,6 +253,10 @@ const TARGET_MODE_LABELS: Dictionary = {
 	&"strong": "STRONG",
 	&"close": "CLOSE",
 }
+
+
+static func get_weather(weather_id: StringName) -> Dictionary:
+	return WEATHERS.get(weather_id, WEATHERS[&"clear"])
 
 
 static func get_season(season_id: StringName) -> Dictionary:

@@ -32,6 +32,7 @@ signal synergy_triggered(world_pos: Vector2, bonus_pct: int, label: String)
 signal chronicle_objective_claimed(chronicle_id: StringName)
 signal trader_trade(desc: String)
 signal trader_offers_refreshed
+signal weather_changed(weather_id: StringName)
 
 const DEFAULT_SAVE_PATH: String = "user://clicky_save.json"
 const AUTOSAVE_SECONDS: float = 120.0
@@ -45,6 +46,7 @@ const CAULDRON_BERRY_COST: int = 25
 const TRADER_REFRESH_SECONDS: float = 75.0
 const TRADER_REROLL_GOLD: int = 25
 const TRADER_OFFER_COUNT: int = 3
+const WEATHER_ROLL_SECONDS: float = 40.0
 
 var save_path: String = DEFAULT_SAVE_PATH
 var enable_autosave: bool = true
@@ -138,6 +140,10 @@ var lifetime_trades: int = 0
 var best_worker_level: int = 1
 var trader_offers: Array[Dictionary] = []
 var trader_timer: float = 0.0
+var weather: StringName = &"clear"
+var weather_timer: float = 0.0
+var lifetime_storms: int = 0
+var lifetime_weather_rolls: int = 0
 
 # === Active island run state ===
 ## Matches the island a new game starts on, so that a save brings back the same one.
@@ -391,6 +397,10 @@ func get_worker_speed_multiplier() -> float:
 		mult *= 1.60
 	if get_current_season() == &"winter" and not winter_warm and not has_lore(&"eco_2"):
 		mult *= 0.72
+	if weather == &"storm":
+		mult *= 0.85
+	elif weather == &"snow":
+		mult *= 0.88
 	mult *= get_automation_chain_mult()
 	var beauty_speed: float = _f(GrandCatalog.get_beauty_tier(get_beauty()).get("speed_bonus", 0.0))
 	mult *= (1.0 + beauty_speed)
@@ -618,6 +628,7 @@ func worker_gather(res_id: StringName, world_pos: Vector2, is_golem: bool, is_fo
 		amount += 1
 	if has_temperament(&"bountiful"):
 		amount = ceili(float(amount) * 1.30)
+	amount = ceili(float(amount) * _weather_gather_mult(res_id))
 	if _rng.randf() < get_double_drop_chance():
 		amount *= 2
 	if is_fossil_ruin:
@@ -641,6 +652,7 @@ func _perform_gather(res_id: StringName, world_pos: Vector2, is_fossil_ruin: boo
 		amount = ceili(float(amount) * 1.30)
 	if has_temperament(&"bountiful"):
 		amount = ceili(float(amount) * 1.30)
+	amount = ceili(float(amount) * _weather_gather_mult(res_id))
 	var doubled: bool = _rng.randf() < get_double_drop_chance()
 	if doubled:
 		amount *= 2
@@ -970,6 +982,13 @@ func _try_run_recipe(def: Dictionary, bld: Dictionary) -> bool:
 		syn_mult *= 1.35
 	elif kind == &"apiary" and get_current_season() == &"winter":
 		syn_mult *= 0.60
+	if kind in [&"farm", &"apiary"]:
+		if weather == &"rain":
+			syn_mult *= 1.30
+		elif weather == &"storm":
+			syn_mult *= 0.60
+		elif weather == &"snow":
+			syn_mult *= 0.85 if kind == &"farm" else 0.80
 	if has_lore(&"auto_4"):
 		syn_mult *= 1.45
 	if has_temperament(&"fertile") and kind in [&"farm", &"bakery", &"brewery", &"apiary", &"meadery"]:
@@ -1588,6 +1607,8 @@ func reset_run_values_only(seed_value: int) -> void:
 	trader_offers.clear()
 	trader_timer = 0.0
 	_generate_trader_offers(false)
+	weather = &"clear"
+	weather_timer = WEATHER_ROLL_SECONDS
 
 	# Apply Meta Tree starting perks & artifacts
 	var start_workers: int = 1 # 1 starter villager always ready!
@@ -2028,6 +2049,61 @@ func claim_contract(index: int) -> bool:
 
 # === Grand Cross-Genre Systems ===
 
+func get_weather() -> StringName:
+	return weather
+
+
+func get_weather_label() -> String:
+	var wdef: Dictionary = GrandCatalog.get_weather(weather)
+	var wname: String = wdef.get("name", "Clear Skies")
+	return wname
+
+
+func _weather_gather_mult(res_id: StringName) -> float:
+	if weather == &"rain" and (res_id == &"berries" or res_id == &"wheat"):
+		return 1.30
+	if weather == &"snow" and res_id == &"berries":
+		return 0.80
+	return 1.0
+
+
+func _roll_weather(announce: bool) -> void:
+	var weights: Dictionary = GrandCatalog.WEATHER_WEIGHTS.get(get_current_season(), {})
+	var table: Dictionary = {}
+	var total: int = 0
+	for wid: StringName in GrandCatalog.WEATHER_ORDER:
+		var w: int = _i(weights.get(wid, 0))
+		if wid == &"snow" and has_temperament(&"frostbitten"):
+			w += 18
+		if wid == &"storm" and has_temperament(&"raider_seas"):
+			w += 10
+		if wid == &"clear" and has_temperament(&"frostbitten"):
+			w = maxi(0, w - 8)
+		table[wid] = w
+		total += w
+	var next_weather: StringName = weather
+	if total > 0:
+		var roll: int = _rng.randi_range(1, total)
+		var acc: int = 0
+		for wid: StringName in GrandCatalog.WEATHER_ORDER:
+			acc += _i(table.get(wid, 0))
+			if roll <= acc:
+				next_weather = wid
+				break
+	if weather == &"storm" and next_weather != &"storm":
+		lifetime_storms += 1
+	weather = next_weather
+	weather_timer = WEATHER_ROLL_SECONDS
+	lifetime_weather_rolls += 1
+	weather_changed.emit(weather)
+	if announce and weather != &"clear":
+		var wdef: Dictionary = GrandCatalog.get_weather(weather)
+		var wname: String = wdef.get("name", "Clear")
+		var wdesc: String = wdef.get("desc", "")
+		notice.emit("Weather: %s — %s" % [wname, wdesc])
+	state_changed.emit()
+
+
 func get_current_season() -> StringName:
 	return GrandCatalog.SEASON_ORDER[posmod(season_index, GrandCatalog.SEASON_ORDER.size())]
 
@@ -2339,6 +2415,12 @@ func _step_grand_systems(delta: float) -> void:
 	if exp_changed:
 		state_changed.emit()
 
+	# 7. Weather fronts (rain / storm / snow by season & temperament)
+	if weather_timer > 0.0:
+		weather_timer -= delta
+		if weather_timer <= 0.0:
+			_roll_weather(true)
+
 
 func _complete_expedition(exp_id: StringName) -> void:
 	lifetime_expeditions += 1
@@ -2629,6 +2711,10 @@ func to_save_dict() -> Dictionary:
 		"best_worker_level": best_worker_level,
 		"trader_offers": trader_offers,
 		"trader_timer": trader_timer,
+		"weather": String(weather),
+		"weather_timer": weather_timer,
+		"lifetime_storms": lifetime_storms,
+		"lifetime_weather_rolls": lifetime_weather_rolls,
 		"reputation": reputation,
 		"unlocked_perks": _to_str_array(unlocked_perks),
 		"unopened_fossils": unopened_fossils,
@@ -2801,6 +2887,12 @@ func from_save_dict(data: Dictionary) -> void:
 				var tod: Dictionary = tv2
 				trader_offers.append(tod)
 	trader_timer = _f(data.get("trader_timer", TRADER_REFRESH_SECONDS))
+	weather = _sn(data.get("weather", "clear"))
+	if weather not in GrandCatalog.WEATHER_ORDER:
+		weather = &"clear"
+	weather_timer = _f(data.get("weather_timer", WEATHER_ROLL_SECONDS))
+	lifetime_storms = _i(data.get("lifetime_storms", 0))
+	lifetime_weather_rolls = _i(data.get("lifetime_weather_rolls", 0))
 	_next_tower_id = maxi(1, _i(data.get("next_tower_id", 1)))
 	current_wave = _i(data.get("current_wave", 0))
 	auto_wave = data.get("auto_wave", false) == true
