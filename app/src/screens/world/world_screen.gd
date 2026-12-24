@@ -447,6 +447,7 @@ func get_next_island_resources() -> Dictionary[StringName, int]:
 		&"trees": birch_target_for_tier(next_tier),
 		&"stone": SCATTERED_DEPOSITS_PER_KIND + 1,
 		&"berries": SCATTERED_DEPOSITS_PER_KIND + 1,
+		&"honey": SCATTERED_DEPOSITS_PER_KIND + 1,
 		&"copper": ores_per,
 		&"iron": ores_per,
 	}

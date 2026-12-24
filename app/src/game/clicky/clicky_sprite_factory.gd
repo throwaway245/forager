@@ -20,6 +20,8 @@ static func get_node_texture(kind: StringName) -> ImageTexture:
 			tex = _make_driftwood()
 		&"berries":
 			tex = _make_berry_bush()
+		&"honey":
+			tex = _make_beehive()
 		&"wheat":
 			tex = _make_wheat_patch()
 		&"fish":
@@ -94,6 +96,10 @@ static func get_building_texture(kind: StringName) -> ImageTexture:
 			tex = _make_cauldron()
 		&"watchtower":
 			tex = _make_watchtower()
+		&"apiary":
+			tex = _make_apiary()
+		&"meadery":
+			tex = _make_workshop(Color("#8a5b24"), Color("#d98a2c"), Color("#f2b63c"))
 		_:
 			tex = _make_house(Color("#8a5b34"), Color("#c9924c"), false)
 	tex = _add_outline(tex)
@@ -240,6 +246,43 @@ static func _make_ancient_ruin() -> ImageTexture:
 	# Glowing rune
 	_rect(img, 8, 8, 2, 3, Color("#6cf2dc"))
 	img.set_pixel(8, 7, Color("#d4fff7"))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_beehive() -> ImageTexture:
+	var img: Image = Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	# Log stump with a golden skep hive and busy bees.
+	_rect(img, 3, 11, 10, 4, Color("#7a5228"))
+	_rect(img, 5, 5, 6, 6, Color("#e8a83c"))
+	_rect(img, 6, 3, 4, 2, Color("#f2b63c"))
+	_rect(img, 5, 7, 6, 1, Color("#c47f24"))
+	_rect(img, 5, 9, 6, 1, Color("#c47f24"))
+	img.set_pixel(7, 8, Color("#8a5a14"))
+	for pt: Vector2i in [Vector2i(1, 4), Vector2i(13, 3), Vector2i(12, 6), Vector2i(2, 6)]:
+		img.set_pixel(pt.x, pt.y, Color("#1b1519"))
+		img.set_pixel(pt.x + 1, pt.y, Color("#f5e6a8"))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_apiary() -> ImageTexture:
+	var img: Image = Image.create(28, 24, false, Image.FORMAT_RGBA8)
+	# Three stacked hive boxes on legs, flowers below, bees orbiting.
+	_rect(img, 6, 18, 16, 2, Color("#7a5228"))
+	_rect(img, 4, 20, 3, 3, Color("#5e3d1e"))
+	_rect(img, 21, 20, 3, 3, Color("#5e3d1e"))
+	for row: int in range(3):
+		var y: int = 6 + row * 4
+		var shade: Color = Color("#e8a83c") if row == 1 else Color("#f2c04e")
+		_rect(img, 6, y, 16, 4, shade)
+		_rect(img, 6, y + 3, 16, 1, Color("#b57e20"))
+		img.set_pixel(13, y + 1, Color("#8a5a14"))
+	_rect(img, 12, 2, 4, 4, Color("#f5d98a"))
+	for pt: Vector2i in [Vector2i(2, 6), Vector2i(24, 8), Vector2i(22, 3), Vector2i(4, 10)]:
+		img.set_pixel(pt.x, pt.y, Color("#1b1519"))
+		img.set_pixel(pt.x + 1, pt.y, Color("#ffe9a8"))
+	for fx: int in [3, 10, 17, 24]:
+		img.set_pixel(fx, 22, Color("#d94158"))
+		img.set_pixel(fx, 23, Color("#3d6e3b"))
 	return ImageTexture.create_from_image(img)
 
 

@@ -10,7 +10,7 @@ const ROCK_SHEET: Texture2D = preload("res://assets/environment/stranded_props/r
 const FOOTPRINT: Rect2 = Rect2(-6, -8, 12, 8)
 ## Island stage at which each material appears.
 const UNLOCK_STAGES: Dictionary[StringName, int] = {
-	&"stone": 1, &"wood": 1, &"berries": 1, &"wheat": 2, &"fish": 2, &"iron_ore": 4, &"amber": 5, &"pearls": 7,
+	&"stone": 1, &"wood": 1, &"berries": 1, &"wheat": 2, &"fish": 2, &"honey": 3, &"iron_ore": 4, &"amber": 5, &"pearls": 7,
 }
 
 var kind: StringName = &"stone"
@@ -22,7 +22,7 @@ var worker_progress: float = 0.0
 
 const WORKER_CYCLES: Dictionary = {
 	&"wood": 2.4, &"stone": 2.8, &"berries": 2.5, &"wheat": 2.6,
-	&"fish": 2.8, &"iron_ore": 3.6, &"amber": 4.4, &"pearls": 5.2,
+	&"fish": 2.8, &"honey": 3.0, &"iron_ore": 3.6, &"amber": 4.4, &"pearls": 5.2,
 }
 
 var _sprite: Sprite2D

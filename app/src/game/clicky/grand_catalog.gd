@@ -192,7 +192,7 @@ const EXPEDITIONS: Dictionary = {
 
 # Mini Land Adjacency & Biome Synergies
 const BUILDING_SYNERGY: Dictionary = {
-	&"farm": {"biome": &"plains", "near": [&"bakery", &"brewery"], "bonus": 0.35, "label": "Plains / Mill +35%"},
+	&"farm": {"biome": &"plains", "near": [&"bakery", &"brewery", &"apiary"], "bonus": 0.35, "label": "Plains / Mill +35%"},
 	&"lumber_mill": {"biome": &"autumn", "near": [&"hut", &"cottage"], "bonus": 0.30, "label": "Autumn / Home +30%"},
 	&"masonry": {"biome": &"rock", "near": [&"smeltery"], "bonus": 0.35, "label": "Cliff / Smelter +35%"},
 	&"smeltery": {"biome": &"rock", "near": [&"masonry", &"jeweler"], "bonus": 0.35, "label": "Cliff / Forge +35%"},
@@ -201,6 +201,8 @@ const BUILDING_SYNERGY: Dictionary = {
 	&"market": {"biome": &"plains", "near": [&"watchtower", &"cottage"], "bonus": 0.25, "label": "Near Town +25%"},
 	&"jeweler": {"biome": &"rock", "near": [&"smeltery", &"market"], "bonus": 0.30, "label": "Near Forge +30%"},
 	&"cauldron": {"biome": &"autumn", "near": [&"watchtower", &"jeweler"], "bonus": 0.25, "label": "Mystic Spot +25%"},
+	&"apiary": {"biome": &"plains", "near": [&"farm"], "bonus": 0.50, "label": "Near Farm +50% (pollinators!)"},
+	&"meadery": {"biome": &"autumn", "near": [&"brewery", &"apiary"], "bonus": 0.35, "label": "Near Brewery/Apiary +35%"},
 }
 
 # Island Temperaments: two positive mutators rolled deterministically from the

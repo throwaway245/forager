@@ -5,8 +5,8 @@ extends RefCounted
 ## 12 artifacts, 8 cauldron blessings, and 6 run challenges.
 
 const RESOURCE_ORDER: Array[StringName] = [
-	&"wood", &"stone", &"berries", &"wheat", &"fish", &"iron_ore", &"amber", &"pearls",
-	&"planks", &"bricks", &"flour", &"bread", &"berry_pie", &"cider", &"iron_ingots", &"tools", &"fossils",
+	&"wood", &"stone", &"berries", &"wheat", &"fish", &"iron_ore", &"amber", &"pearls", &"honey",
+	&"planks", &"bricks", &"flour", &"wax", &"bread", &"berry_pie", &"cider", &"iron_ingots", &"tools", &"mead", &"fossils",
 ]
 
 const RESOURCES: Dictionary = {
@@ -18,23 +18,26 @@ const RESOURCES: Dictionary = {
 	&"iron_ore": {"name": "Iron Ore", "sell": 5, "layer": "raw", "color": Color("#7c8796"), "stage": 4},
 	&"amber": {"name": "Amber", "sell": 12, "layer": "raw", "color": Color("#f29d38"), "stage": 5},
 	&"pearls": {"name": "Pearls", "sell": 25, "layer": "raw", "color": Color("#eef2f5"), "stage": 7},
+	&"honey": {"name": "Honey", "sell": 6, "layer": "raw", "color": Color("#f2b63c"), "stage": 3},
 	&"planks": {"name": "Planks", "sell": 4, "layer": "processed", "color": Color("#d49b57"), "stage": 1},
 	&"bricks": {"name": "Bricks", "sell": 6, "layer": "processed", "color": Color("#b86b52"), "stage": 2},
 	&"flour": {"name": "Flour", "sell": 5, "layer": "processed", "color": Color("#f5edd6"), "stage": 2},
+	&"wax": {"name": "Beeswax", "sell": 9, "layer": "processed", "color": Color("#f5d98a"), "stage": 3},
 	&"bread": {"name": "Bread", "sell": 10, "layer": "export", "color": Color("#d68e42"), "stage": 2},
 	&"berry_pie": {"name": "Berry Pie", "sell": 16, "layer": "export", "color": Color("#c94f7c"), "stage": 3},
 	&"cider": {"name": "Cider", "sell": 18, "layer": "export", "color": Color("#e8a838"), "stage": 3},
 	&"iron_ingots": {"name": "Ingots", "sell": 14, "layer": "processed", "color": Color("#b6c0cc"), "stage": 5},
 	&"tools": {"name": "Tools", "sell": 32, "layer": "export", "color": Color("#6da2d9"), "stage": 6},
+	&"mead": {"name": "Mead", "sell": 34, "layer": "export", "color": Color("#e8a83c"), "stage": 5},
 	&"fossils": {"name": "Fossils", "sell": 0, "layer": "meta", "color": Color("#d7ccb8"), "stage": 1},
 }
 
 const STAGES: Array[Dictionary] = [
 	{"id": 1, "name": "Camp", "gold": 0, "cost": {}, "rep": 0, "unlock": "Gathering, Hut, Lumber Mill, Ship"},
 	{"id": 2, "name": "Hamlet", "gold": 40, "cost": {&"wood": 15, &"stone": 10}, "rep": 12, "unlock": "Farm, Bakery, Masonry, Watchtower"},
-	{"id": 3, "name": "Village I", "gold": 110, "cost": {&"planks": 15, &"berries": 20}, "rep": 18, "unlock": "Cottage, Brewery, Cauldron"},
+	{"id": 3, "name": "Village I", "gold": 110, "cost": {&"planks": 15, &"berries": 20}, "rep": 18, "unlock": "Cottage, Brewery, Cauldron, Apiary"},
 	{"id": 4, "name": "Village II", "gold": 260, "cost": {&"bricks": 12, &"bread": 10}, "rep": 25, "unlock": "Market (Auto-Sell!), Iron Ore"},
-	{"id": 5, "name": "Town I", "gold": 550, "cost": {&"berry_pie": 10, &"cider": 8}, "rep": 32, "unlock": "Smeltery, Amber"},
+	{"id": 5, "name": "Town I", "gold": 550, "cost": {&"berry_pie": 10, &"cider": 8}, "rep": 32, "unlock": "Smeltery, Amber, Meadery"},
 	{"id": 6, "name": "Town II", "gold": 1100, "cost": {&"iron_ingots": 12, &"planks": 35}, "rep": 40, "unlock": "Jeweler & Tools"},
 	{"id": 7, "name": "City I", "gold": 2200, "cost": {&"tools": 10, &"bricks": 25}, "rep": 55, "unlock": "Pearl Oysters & Grand Exports"},
 	{"id": 8, "name": "City II", "gold": 4500, "cost": {&"pearls": 8, &"tools": 16}, "rep": 70, "unlock": "+25% Export Value & Extra Ruin"},
@@ -50,6 +53,7 @@ const BUILDING_UPGRADE_COST_MULT: Array[float] = [1.5, 3.0]
 const BUILDING_ORDER: Array[StringName] = [
 	&"hut", &"cottage", &"lumber_mill", &"masonry", &"farm", &"bakery",
 	&"brewery", &"smeltery", &"jeweler", &"market", &"cauldron", &"watchtower",
+	&"apiary", &"meadery",
 ]
 
 const BUILDINGS: Dictionary = {
@@ -112,6 +116,16 @@ const BUILDINGS: Dictionary = {
 		"name": "Jeweler", "stage": 6, "gold": 280, "cost": {&"bricks": 20, &"iron_ingots": 8},
 		"housing": 0, "comfort": 2.0, "rep": 14, "cycle": 5.0, "in": {&"iron_ingots": 1, &"amber": 1}, "out": {&"tools": 2},
 		"desc": "1 Ingot + 1 Amber -> 2 Tools", "color": Color("#e0a63b"),
+	},
+	&"apiary": {
+		"name": "Apiary", "stage": 3, "gold": 75, "cost": {"planks": 10, "berries": 8},
+		"housing": 0, "comfort": 0.5, "rep": 7, "cycle": 5.0, "in": {}, "out": {"honey": 2, "wax": 1},
+		"desc": "Bees make 2 Honey + 1 Beeswax", "color": Color("#f2b63c"),
+	},
+	&"meadery": {
+		"name": "Meadery", "stage": 5, "gold": 220, "cost": {"planks": 16, "bricks": 8},
+		"housing": 0, "comfort": 1.0, "rep": 12, "cycle": 5.5, "in": {"honey": 2, "wheat": 1}, "out": {"mead": 1},
+		"desc": "2 Honey + 1 Wheat -> 1 Mead", "color": Color("#d98a2c"),
 	},
 }
 

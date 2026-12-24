@@ -125,6 +125,8 @@ var lifetime_towers_placed: int = 0
 var best_gear_tier: int = 0
 var highest_year: int = 1
 var peak_comfort: float = 0.0
+var lifetime_honey: int = 0
+var lifetime_mead: int = 0
 
 # === Active island run state ===
 ## Matches the island a new game starts on, so that a save brings back the same one.
@@ -466,6 +468,10 @@ func add_resource(res_id: StringName, amount: int) -> void:
 	if amount > 0:
 		run_resources_gathered += amount
 		total_resources_lifetime += amount
+		if res_id == &"honey":
+			lifetime_honey += amount
+		elif res_id == &"mead":
+			lifetime_mead += amount
 		discover_resource(res_id)
 		track_contract(&"gather_any", amount)
 	if res_id == &"fossils" and amount > 0:
@@ -851,9 +857,13 @@ func _try_run_recipe(def: Dictionary, bld: Dictionary) -> bool:
 		syn_mult *= 1.25
 	elif kind == &"farm" and get_current_season() == &"winter":
 		syn_mult *= 0.75
+	if kind == &"apiary" and get_current_season() == &"spring":
+		syn_mult *= 1.35
+	elif kind == &"apiary" and get_current_season() == &"winter":
+		syn_mult *= 0.60
 	if has_lore(&"auto_4"):
 		syn_mult *= 1.45
-	if has_temperament(&"fertile") and kind in [&"farm", &"bakery", &"brewery"]:
+	if has_temperament(&"fertile") and kind in [&"farm", &"bakery", &"brewery", &"apiary", &"meadery"]:
 		syn_mult *= 1.40
 	if has_temperament(&"stony_reach") and kind in [&"masonry", &"smeltery", &"jeweler"]:
 		syn_mult *= 1.40
@@ -865,6 +875,10 @@ func _try_run_recipe(def: Dictionary, bld: Dictionary) -> bool:
 			amt *= 2
 		resources[rid] = get_resource(rid) + amt
 		run_resources_gathered += amt
+		if rid == &"honey":
+			lifetime_honey += amt
+		elif rid == &"mead":
+			lifetime_mead += amt
 		discover_resource(rid)
 		var rdef_o: Dictionary = ClickyCatalog.RESOURCES.get(rid, {})
 		var col: Color = rdef_o.get("color", Color.WHITE)
@@ -924,7 +938,7 @@ func auto_fill_ship() -> int:
 	var loaded_total: int = 0
 	# Prefer high-value export goods first!
 	var order: Array[StringName] = [
-		&"tools", &"pearls", &"cider", &"berry_pie", &"iron_ingots", &"amber",
+		&"mead", &"tools", &"pearls", &"cider", &"berry_pie", &"iron_ingots", &"amber", &"wax", &"honey",
 		&"bread", &"bricks", &"flour", &"planks", &"iron_ore", &"fish", &"wheat", &"berries", &"stone", &"wood",
 	]
 	for rid: StringName in order:
@@ -2333,6 +2347,8 @@ func to_save_dict() -> Dictionary:
 		"best_gear_tier": best_gear_tier,
 		"highest_year": highest_year,
 		"peak_comfort": peak_comfort,
+		"lifetime_honey": lifetime_honey,
+		"lifetime_mead": lifetime_mead,
 		"reputation": reputation,
 		"unlocked_perks": _to_str_array(unlocked_perks),
 		"unopened_fossils": unopened_fossils,
@@ -2491,6 +2507,8 @@ func from_save_dict(data: Dictionary) -> void:
 	best_gear_tier = clampi(_i(data.get("best_gear_tier", 0)), 0, GrandCatalog.GEAR_TIERS.size() - 1)
 	highest_year = maxi(1, _i(data.get("highest_year", 1)))
 	peak_comfort = _f(data.get("peak_comfort", 0.0))
+	lifetime_honey = _i(data.get("lifetime_honey", 0))
+	lifetime_mead = _i(data.get("lifetime_mead", 0))
 	_next_tower_id = maxi(1, _i(data.get("next_tower_id", 1)))
 	current_wave = _i(data.get("current_wave", 0))
 	auto_wave = data.get("auto_wave", false) == true
