@@ -114,6 +114,8 @@ static func get_building_texture(kind: StringName) -> ImageTexture:
 			tex = _make_lantern_post()
 		&"banner_pole":
 			tex = _make_banner_pole()
+		&"fountain":
+			tex = _make_fountain()
 		&"stone_statue":
 			tex = _make_statue()
 		_:
@@ -402,6 +404,23 @@ static func _make_banner_pole() -> ImageTexture:
 		img.set_pixel(16 - (1 if y > 8 else 0), y, Color("#a83a3a"))
 	img.set_pixel(11, 7, Color("#f5edd6"))
 	img.set_pixel(5, 1, Color("#f2c04e"))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_fountain() -> ImageTexture:
+	var img: Image = Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	# Basin and shadow
+	_rect(img, 2, 20, 20, 2, Color("#3a424a"))
+	_rect(img, 3, 15, 18, 5, Color("#8b8fa3"))
+	_rect(img, 3, 15, 18, 2, Color("#a6abb3"))
+	_rect(img, 5, 17, 14, 1, Color("#7ec8e3"))
+	# Pillar and upper tier
+	_rect(img, 10, 8, 4, 8, Color("#8b8fa3"))
+	_rect(img, 7, 10, 10, 2, Color("#a6abb3"))
+	# Spouting water
+	_rect(img, 11, 3, 2, 4, Color("#bfe9ff"))
+	_rect(img, 8, 5, 2, 2, Color("#bfe9ff"))
+	_rect(img, 14, 5, 2, 2, Color("#bfe9ff"))
 	return ImageTexture.create_from_image(img)
 
 

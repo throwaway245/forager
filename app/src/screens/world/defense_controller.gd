@@ -196,6 +196,15 @@ func spawn_world_event(forced_kind: StringName = &"") -> Dictionary:
 				kind = &"bloom"
 			else:
 				kind = &"bottle"
+		elif season_now == &"autumn":
+			if roll < 0.30:
+				kind = &"meteor"
+			elif roll < 0.52:
+				kind = &"beetle"
+			elif roll < 0.80:
+				kind = &"harvest"
+			else:
+				kind = &"bottle"
 		elif roll < 0.42:
 			kind = &"meteor"
 		elif roll < 0.74:
@@ -212,8 +221,8 @@ func spawn_world_event(forced_kind: StringName = &"") -> Dictionary:
 	ev.life = 16.0 if kind == &"beetle" else 34.0
 	ev.bob = _rng.randf_range(0.0, TAU)
 	_events.append(ev)
-	spawn_burst(pos, Color("#ffaa44") if kind == &"meteor" else (Color("#ff9ecb") if kind == &"bloom" else Color("#7ef5ff")), 10)
-	var msg: String = "Falling Star landed!" if kind == &"meteor" else ("Golden Beetle spotted!" if kind == &"beetle" else ("Spring Bloom opened!" if kind == &"bloom" else "Treasure Bottle washed up!"))
+	spawn_burst(pos, Color("#ffaa44") if kind == &"meteor" else (Color("#ff9ecb") if kind == &"bloom" else (Color("#e8a83c") if kind == &"harvest" else Color("#7ef5ff"))), 10)
+	var msg: String = "Falling Star landed!" if kind == &"meteor" else ("Golden Beetle spotted!" if kind == &"beetle" else ("Spring Bloom opened!" if kind == &"bloom" else ("Harvest Bounty gathered!" if kind == &"harvest" else "Treasure Bottle washed up!")))
 	floating_text_requested.emit(pos + Vector2(0, -16), msg, Color("#ffe27a"))
 	return {"kind": kind, "pos": pos}
 
@@ -369,6 +378,12 @@ func _claim_event_index(idx: int) -> void:
 		gem_amt = 2
 		xp_amt = 30
 		spawn_burst(pos, Color("#ff9ecb"), 16)
+	elif kind == &"harvest":
+		state.add_resource(&"wheat", 12 + state.stage * 2)
+		state.add_resource(&"berries", 6 + state.stage)
+		gem_amt = 1
+		xp_amt = 26
+		spawn_burst(pos, Color("#e8a83c"), 16)
 	else:
 		state.add_resource(&"berries", 8 + state.stage * 2)
 		gem_amt = 2
@@ -417,6 +432,8 @@ func _spawn_enemy(kind: StringName, hp_scale: float, affix: StringName = &"") ->
 		e.phasing = true
 		e.speed = spd_f * 1.10
 		e.max_hp *= 0.90
+	elif affix == &"brooding":
+		spl_i = maxi(spl_i, 1)
 	e.hp = e.max_hp
 	e.splits = spl_i
 	e.gold = g_i
@@ -850,6 +867,12 @@ func _draw() -> void:
 				var fang: float = float(fi) * TAU / 5.0 + _time * 0.7
 				draw_circle(ev.pos + Vector2(cos(fang) * 5.0, -4.0 + bob * 0.5 + sin(fang) * 3.0), 2.6, Color("#ff77b7") if fi % 2 == 0 else Color("#ffd7ee"))
 			draw_circle(ev.pos + Vector2(0, -4 + bob * 0.5), 2.2, Color("#ffe27a"))
+		elif ev.kind == &"harvest":
+			draw_circle(ev.pos, 10.0, Color("#e8a83c", 0.26 + 0.10 * sin(_time * 5.0)))
+			for wi: int in range(5):
+				var woff: float = float(wi - 2) * 4.0
+				draw_rect(Rect2(ev.pos + Vector2(woff - 1.0, -10.0 + bob * 0.5), Vector2(2, 12)), Color("#e8c85a"))
+				draw_circle(ev.pos + Vector2(woff, -11.0 + bob * 0.5), 1.8, Color("#f2d98c"))
 		elif ev.kind == &"beetle":
 			draw_circle(ev.pos, 8.0, Color("#ffe85c", 0.28))
 			draw_circle(ev.pos + Vector2(0, -2 + bob * 0.5), 5.0, Color("#ffd54f"))

@@ -111,6 +111,9 @@ const VILLAGER_VISION_RADIUS: float = 4.5
 @export var starter_chest_enabled: bool = false
 @export var starter_villager_enabled: bool = false
 
+var _fast_forward: bool = false
+
+
 @onready var ground: IslandMap = $Ground
 @onready var player: Player = $Player
 @onready var camera: WorldCamera = $Player/Camera
@@ -164,6 +167,7 @@ var _last_player_biome: int = -1
 
 
 func _ready() -> void:
+	Engine.time_scale = 1.0
 	resource_nodes_root = Node2D.new()
 	resource_nodes_root.name = "ClickyNodes"
 	resource_nodes_root.y_sort_enabled = true
@@ -474,10 +478,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		if ke.pressed and not ke.echo and ke.keycode == KEY_M and clicky != null:
 			clicky.toggle_sound()
 			get_viewport().set_input_as_handled()
+		elif ke.pressed and not ke.echo and ke.keycode == KEY_F:
+			_toggle_fast_forward()
+			get_viewport().set_input_as_handled()
 		elif ke.pressed and not ke.echo and ke.keycode == KEY_H:
 			if clicky != null and clicky.trigger_rally() and defense != null:
 				defense.trigger_rally_effect()
 				get_viewport().set_input_as_handled()
+
+
+func _toggle_fast_forward() -> void:
+	_fast_forward = not _fast_forward
+	Engine.time_scale = 2.0 if _fast_forward else 1.0
+	if clicky != null:
+		clicky.notice.emit("Fast-forward ON (F)" if _fast_forward else "Fast-forward OFF (F)")
 
 
 func _place_island_shrines(seed_val: int) -> void:

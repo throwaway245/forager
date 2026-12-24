@@ -57,7 +57,7 @@ const BUILDING_ORDER: Array[StringName] = [
 	&"hut", &"cottage", &"lumber_mill", &"masonry", &"farm", &"bakery",
 	&"brewery", &"smeltery", &"jeweler", &"market", &"cauldron", &"watchtower",
 	&"apiary", &"meadery", &"windmill", &"smokehouse", &"fishing_pier",
-	&"flower_bed", &"park_bench", &"lantern_post", &"banner_pole", &"stone_statue",
+	&"flower_bed", &"park_bench", &"lantern_post", &"banner_pole", &"stone_statue", &"fountain",
 ]
 
 const BUILDINGS: Dictionary = {
@@ -165,6 +165,11 @@ const BUILDINGS: Dictionary = {
 		"name": "Banner Pole", "stage": 4, "gold": 60, "cost": {"planks": 8, "berries": 6},
 		"housing": 0, "comfort": 0.5, "rep": 2, "cycle": 0.0, "in": {}, "out": {},
 		"desc": "Decor: +0.5 Comfort, +5 Beauty", "color": Color("#c94f4f"), "decor": true, "beauty": 5.0,
+	},
+	&"fountain": {
+		"name": "Fountain", "stage": 4, "gold": 45, "cost": {"stone": 14, "planks": 4},
+		"housing": 0, "comfort": 1.5, "rep": 2, "cycle": 0.0, "in": {}, "out": {},
+		"desc": "Decor: +1.5 Comfort, +5 Beauty", "color": Color("#5b93b5"), "decor": true, "beauty": 5.0,
 	},
 	&"stone_statue": {
 		"name": "Stone Statue", "stage": 5, "gold": 90, "cost": {"stone": 14, "bricks": 4},
