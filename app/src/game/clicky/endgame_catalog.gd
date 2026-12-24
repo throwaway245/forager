@@ -4,7 +4,7 @@ extends RefCounted
 ## BTD6-style Defense Towers & Raider Waves, Star Gem Relic Forge,
 ## 11 Ascension Realms, 10 rotating Bounty Contract templates, and 36 Achievement Medals.
 
-const TOWER_ORDER: Array[StringName] = [&"arrow", &"cannon", &"frost", &"tesla", &"ballista", &"beacon"]
+const TOWER_ORDER: Array[StringName] = [&"arrow", &"cannon", &"frost", &"tesla", &"ballista", &"beacon", &"hive"]
 
 const TOWERS: Dictionary = {
 	&"arrow": {
@@ -68,6 +68,20 @@ const TOWERS: Dictionary = {
 		"accent": Color("#ffd56a"),
 		"desc": "Long-range armor pierce",
 	},
+	&"hive": {
+		"name": "Hive Tower",
+		"gold": 130,
+		"cost": {&"planks": 10, &"honey": 6},
+		"range": 118.0,
+		"damage": 16.0,
+		"fire_rate": 1.10,
+		"pierce": 2,
+		"splash": 16.0,
+		"slow_time": 1.6,
+		"color": Color("#c9962e"),
+		"accent": Color("#ffe27a"),
+		"desc": "Bee swarms sting & slow (Spring +25%)",
+	},
 	&"beacon": {
 		"name": "Sun Beacon",
 		"gold": 195,
@@ -106,6 +120,10 @@ const TOWER_PATHS: Dictionary = {
 		&"a": {"name": "Siege Piercer", "short": "PIERCE", "desc": "+40% dmg, +2 pierce", "dmg": 1.40, "rate": 1.0, "range": 1.05, "splash": 1.0, "pierce_add": 2, "chains_add": 0, "slow_time_add": 0.0, "aura_add": 0.0},
 		&"b": {"name": "Deadeye", "short": "DEADEYE", "desc": "+80% dmg, +45% range", "dmg": 1.80, "rate": 1.0, "range": 1.45, "splash": 1.0, "pierce_add": 0, "chains_add": 0, "slow_time_add": 0.0, "aura_add": 0.0},
 	},
+	&"hive": {
+		&"a": {"name": "Royal Guard", "short": "ROYAL", "desc": "+35% dmg, +1 pierce sting", "dmg": 1.35, "rate": 1.0, "range": 1.0, "splash": 1.0, "pierce_add": 1, "chains_add": 0, "slow_time_add": 0.0, "aura_add": 0.0},
+		&"b": {"name": "Honey Trap", "short": "TRAP", "desc": "Slow +1.2s, +40% splash cloud", "dmg": 1.0, "rate": 1.15, "range": 1.0, "splash": 1.40, "pierce_add": 0, "chains_add": 0, "slow_time_add": 1.2, "aura_add": 0.0},
+	},
 	&"beacon": {
 		&"a": {"name": "Solar Lance", "short": "LANCE", "desc": "+80% dmg, +10% range", "dmg": 1.80, "rate": 1.0, "range": 1.10, "splash": 1.0, "pierce_add": 0, "chains_add": 0, "slow_time_add": 0.0, "aura_add": 0.0},
 		&"b": {"name": "War Aura", "short": "AURA", "desc": "Ally buff +17% rate, +15% range", "dmg": 1.10, "rate": 1.0, "range": 1.15, "splash": 1.0, "pierce_add": 0, "chains_add": 0, "slow_time_add": 0.0, "aura_add": 0.17},
@@ -128,6 +146,8 @@ const RAIDER_TYPES: Dictionary = {
 	&"regen": {"name": "Moss Troll", "hp": 84.0, "speed": 26.0, "gold": 11, "xp": 12, "color": Color("#3fa86b"), "radius": 6.8, "regen": 4.5},
 	&"shield": {"name": "Shell Guard", "hp": 96.0, "speed": 24.0, "gold": 13, "xp": 13, "color": Color("#567494"), "radius": 7.2, "armor": 0.35},
 	&"siege": {"name": "Longboat Ram", "hp": 165.0, "speed": 20.0, "gold": 22, "xp": 22, "gems": 1, "color": Color("#7c4738"), "radius": 8.8, "armor": 0.25, "splits": 2},
+	&"lurker": {"name": "Storm Heron", "hp": 20.0, "speed": 88.0, "gold": 8, "xp": 9, "color": Color("#9fd8e8"), "radius": 4.6},
+	&"golem_hulk": {"name": "Stone Golem", "hp": 260.0, "speed": 16.0, "gold": 30, "xp": 30, "gems": 2, "color": Color("#8b8fa3"), "radius": 9.5, "armor": 0.45},
 	&"boss": {"name": "Kraken Lord", "hp": 320.0, "speed": 21.0, "gold": 48, "xp": 55, "gems": 3, "color": Color("#c93b6b"), "radius": 10.5, "is_boss": true},
 }
 
@@ -306,6 +326,10 @@ static func wave_enemy_plan(wave: int, realm: int) -> Array[Dictionary]:
 			kind = &"regen"
 		if wave >= 10 and i % 11 == 10:
 			kind = &"siege"
+		if wave >= 12 and i % 13 == 12:
+			kind = &"lurker"
+		if wave >= 15 and i % 15 == 14:
+			kind = &"golem_hulk"
 		out.append({"kind": kind, "hp_scale": hp_scale, "affix": affix})
 	if wave % 5 == 0:
 		out.append({"kind": &"boss", "hp_scale": hp_scale * (1.1 + float(wave) * 0.04), "affix": &""})
@@ -326,6 +350,10 @@ static func wave_forecast(wave: int) -> String:
 		tags.append("Regen")
 	if wave >= 10:
 		tags.append("Siege")
+	if wave >= 12:
+		tags.append("Hunters")
+	if wave >= 15:
+		tags.append("Golems")
 	if wave % 5 == 0:
 		tags.append("BOSS!")
 	var affix_name: String = get_wave_affix_name(wave)

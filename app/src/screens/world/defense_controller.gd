@@ -446,6 +446,7 @@ func _update_enemies(delta: float) -> void:
 func _update_towers(delta: float) -> void:
 	var overclock: float = state.get_tower_overclock_mult()
 	var range_mult: float = state.get_tower_range_mult()
+	var is_spring: bool = state.get_current_season() == &"spring"
 	var is_summer: bool = state.get_current_season() == &"summer"
 	var is_winter: bool = state.get_current_season() == &"winter"
 	# Collect Sun Beacon buffs (position + buff fraction, War Aura path included)
@@ -498,6 +499,8 @@ func _update_towers(delta: float) -> void:
 		var dmg: float = base_dmg * pow(1.38, float(lvl - 1)) * overclock * ps_dmg
 		if kind == &"beacon" and is_summer:
 			dmg *= 1.15
+		if kind == &"hive" and is_spring:
+			dmg *= 1.25
 		if kind == &"frost":
 			dmg *= state.get_temperament_frost_mult()
 			if is_winter:
@@ -526,7 +529,7 @@ func _update_towers(delta: float) -> void:
 			pr.pos = tpos + Vector2(0, -10)
 			pr.target_idx = target_idx
 			pr.target_pos = _enemies[target_idx].pos
-			pr.speed = 290.0 if kind == &"ballista" else (210.0 if kind == &"arrow" else 165.0)
+			pr.speed = 290.0 if kind == &"ballista" else (210.0 if kind == &"arrow" else (175.0 if kind == &"hive" else 165.0))
 			pr.damage = dmg
 			var spl_base: float = def.get("splash", 0.0)
 			pr.splash = (spl_base + float(lvl - 1) * 4.0) * ps_splash
@@ -600,6 +603,15 @@ func _try_fire_at_ecosystem_monster(
 		r.max_life = 0.22
 		_rings.append(r)
 		spawn_burst(best_pos, acc_col, 7)
+	elif kind == &"hive":
+		var hr := RingObj.new()
+		hr.pos = best_pos
+		hr.radius = 18.0
+		hr.color = Color("#ffe27a")
+		hr.life = 0.20
+		hr.max_life = 0.20
+		_rings.append(hr)
+		spawn_burst(best_pos, acc_col, 6)
 	elif kind == &"frost":
 		var rr := RingObj.new()
 		rr.pos = best_pos
@@ -669,17 +681,19 @@ func _update_projectiles(delta: float) -> void:
 		var diff: Vector2 = pr.target_pos - pr.pos
 		var step: float = pr.speed * delta
 		if diff.length() <= step + 3.0:
-			if pr.kind == &"cannon":
+			if pr.kind == &"cannon" or pr.splash > 0.0:
 				var r := RingObj.new()
 				r.pos = pr.target_pos
 				r.radius = pr.splash
-				r.color = Color("#ff9944")
+				r.color = Color("#ff9944") if pr.kind == &"cannon" else Color("#ffe27a")
 				r.life = 0.25
 				r.max_life = 0.25
 				_rings.append(r)
-				spawn_burst(pr.target_pos, Color("#ffaa44"), 8)
+				spawn_burst(pr.target_pos, Color("#ffaa44") if pr.kind == &"cannon" else Color("#ffd75e"), 8)
 				for j: int in range(_enemies.size() - 1, -1, -1):
 					if pr.target_pos.distance_to(_enemies[j].pos) <= pr.splash:
+						if pr.slow_time > 0.0:
+							_enemies[j].slow_time = pr.slow_time
 						_damage_enemy(j, pr.damage)
 			else:
 				if pr.target_idx >= 0 and pr.target_idx < _enemies.size():
@@ -776,6 +790,12 @@ func _draw() -> void:
 			elif kind == &"ballista":
 				draw_line(pos + Vector2(-10, -15), pos + Vector2(10, -15), acc_col, 2.5)
 				draw_line(pos + Vector2(0, -21), pos + Vector2(0, -11), Color("#ffffff"), 2.0)
+			elif kind == &"hive":
+				draw_rect(Rect2(pos + Vector2(-7, -16), Vector2(14, 6)), acc_col)
+				draw_rect(Rect2(pos + Vector2(-5, -21), Vector2(10, 5)), base_col.lightened(0.3))
+				for bi: int in range(3):
+					var bang: float = _time * 3.0 + float(bi) * TAU / 3.0
+					draw_circle(pos + Vector2(cos(bang) * 12.0, -14.0 + sin(bang) * 4.0), 1.6, Color("#1b1519"))
 			elif kind == &"beacon":
 				draw_circle(pos + Vector2(0, -18), 6.0 + sin(_time * 5.0) * 1.0, Color("#fff5a8"))
 				draw_circle(pos + Vector2(0, -18), 3.0, Color("#ffffff"))
