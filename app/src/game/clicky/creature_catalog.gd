@@ -21,7 +21,7 @@ const MAX_WILDLIFE: int = 10
 const MAX_MONSTERS: int = 12
 const BUILDING_MAX_HP: float = 100.0
 
-const WILDLIFE_ORDER: Array[StringName] = [&"bunny", &"deer", &"duck", &"fox"]
+const WILDLIFE_ORDER: Array[StringName] = [&"bunny", &"deer", &"duck", &"fox", &"pond_turtle"]
 
 const WILDLIFE: Dictionary = {
 	&"bunny": {
@@ -71,6 +71,18 @@ const WILDLIFE: Dictionary = {
 		"gold": 12,
 		"xp": 14,
 		"lore": 2,
+	},
+	&"pond_turtle": {
+		"name": "Pond Turtle",
+		"hp": 34.0,
+		"speed": 11.0,
+		"color": Color("#56713f"),
+		"accent": Color("#8aa864"),
+		"drop_res": &"fish",
+		"drop_amt": 3,
+		"gold": 8,
+		"xp": 10,
+		"lore": 1,
 	},
 }
 

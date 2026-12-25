@@ -234,6 +234,7 @@ const ARTIFACTS: Array[Dictionary] = [
 	{"id": &"queens_veil", "name": "Queen's Veil", "rarity": "Rare", "desc": "Apiaries produce +50% (the queen approves)"},
 	{"id": &"storm_lantern", "name": "Storm Lantern", "rarity": "Epic", "desc": "Storms & snow no longer slow your workers"},
 	{"id": &"merchants_seal", "name": "Merchant's Seal", "rarity": "Legendary", "desc": "+25% gold value on all exports"},
+	{"id": &"ember_charm", "name": "Ember Charm", "rarity": "Epic", "desc": "Towers deal +10% damage"},
 ]
 
 const BLESSINGS: Array[Dictionary] = [
@@ -257,6 +258,7 @@ const CHALLENGES: Array[Dictionary] = [
 	{"id": &"idle_god", "name": "Idle God", "rep": 65, "desc": "Reach Village I with 0 manual clicks", "available": true},
 	{"id": &"one_man_army", "name": "One-Man Army", "rep": 80, "desc": "Reach Village II with <= 1 hired worker", "available": true},
 	{"id": &"kingdom_rush", "name": "Royal Governor", "rep": 130, "desc": "Upgrade the island to Kingdom (Stage 10)", "available": true},
+	{"id": &"elder_bane", "name": "Elder Bane", "rep": 70, "desc": "Defeat the Elder Kraken (it anchors every 10th wave)", "available": true},
 ]
 
 const BIOME_ORDER: Array[StringName] = [&"autumn", &"plains", &"rock"]

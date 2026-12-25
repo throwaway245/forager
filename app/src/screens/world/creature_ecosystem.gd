@@ -671,6 +671,12 @@ func _draw() -> void:
 			draw_rect(Rect2(p + Vector2(-4, -4), Vector2(8, 5)), col)
 			draw_rect(Rect2(p + Vector2(f * 2 - 2, -8), Vector2(4.5, 4.5)), acc)
 			draw_rect(Rect2(p + Vector2(f * 5 - 1, -6.5), Vector2(3, 1.8)), Color("#f59e0b"))
+		elif w.kind == &"pond_turtle":
+			draw_rect(Rect2(p + Vector2(-6, -5), Vector2(12, 6)), col)
+			draw_rect(Rect2(p + Vector2(-4, -7), Vector2(8, 3)), acc)
+			draw_rect(Rect2(p + Vector2(f * 5 - 1.5, -4), Vector2(4, 3.5)), col.lightened(0.25))
+			draw_rect(Rect2(p + Vector2(-5, 0), Vector2(2.5, 2)), col.darkened(0.25))
+			draw_rect(Rect2(p + Vector2(3, 0), Vector2(2.5, 2)), col.darkened(0.25))
 		else:
 			draw_rect(Rect2(p + Vector2(-5, -5), Vector2(10, 6)), col)
 			draw_rect(Rect2(p + Vector2(-f * 8, -5), Vector2(4, 3)), acc)

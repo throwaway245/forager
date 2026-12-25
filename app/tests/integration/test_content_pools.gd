@@ -55,7 +55,7 @@ func CELLS_has(req: Variant) -> bool:
 
 
 func test_new_artifacts_and_blessings_in_pools() -> void:
-	assert_eq(ClickyCatalog.ARTIFACTS.size(), 15)
+	assert_eq(ClickyCatalog.ARTIFACTS.size(), 16)
 	assert_eq(ClickyCatalog.BLESSINGS.size(), 11)
 	for aid: StringName in [&"queens_veil", &"storm_lantern", &"merchants_seal"]:
 		assert_false(ClickyCatalog.get_artifact(aid).is_empty())
@@ -65,7 +65,7 @@ func test_new_artifacts_and_blessings_in_pools() -> void:
 	# Fossil cracking can now award the new artifacts.
 	_state.unopened_fossils = 40
 	_state.crack_all_fossils()
-	assert_eq(_state.owned_artifacts.size(), 15)
+	assert_eq(_state.owned_artifacts.size(), 16)
 	assert_true(&"storm_lantern" in _state.owned_artifacts)
 
 

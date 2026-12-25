@@ -240,7 +240,7 @@ const BUILDING_SYNERGY: Dictionary = {
 # island seed, so every island plays differently yet is fully previewable (Voyage).
 const TEMPERAMENT_ORDER: Array[StringName] = [
 	&"bountiful", &"golden_shoals", &"raider_seas", &"lore_ruins",
-	&"fertile", &"stony_reach", &"frostbitten", &"guild_port",
+	&"fertile", &"stony_reach", &"frostbitten", &"guild_port", &"beekeepers", &"deepwater",
 ]
 
 const TEMPERAMENTS: Dictionary = {
@@ -252,6 +252,8 @@ const TEMPERAMENTS: Dictionary = {
 	&"stony_reach": {"name": "Stony Reach", "short": "Stony", "color": Color("#c0b8a8"), "desc": "Masonry, Smeltery & Jeweler output +40%"},
 	&"frostbitten": {"name": "Frostbitten", "short": "Frostbitten", "color": Color("#8cd8ff"), "desc": "Star Gem rewards +30% · Frost towers +30% damage"},
 	&"guild_port": {"name": "Guild Port", "short": "Guild Port", "color": Color("#6fd47c"), "desc": "Markets auto-sell 50% faster"},
+	&"beekeepers": {"name": "Apiarist's Isle", "short": "Apiaries", "color": Color("#f2b63c"), "desc": "Apiaries produce +40% honey & wax"},
+	&"deepwater": {"name": "Deepwater Isle", "short": "Deepwater", "color": Color("#4fa8c9"), "desc": "Fish & pearls gathered +30%"},
 }
 
 const TARGET_MODES: Array[StringName] = [&"first", &"strong", &"close", &"last"]

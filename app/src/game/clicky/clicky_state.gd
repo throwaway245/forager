@@ -1009,6 +1009,8 @@ func _try_run_recipe(def: Dictionary, bld: Dictionary) -> bool:
 		syn_mult *= 1.60
 	if kind == &"apiary" and has_artifact(&"queens_veil"):
 		syn_mult *= 1.50
+	if kind == &"apiary" and has_temperament(&"beekeepers"):
+		syn_mult *= 1.40
 	if kind in [&"farm", &"apiary", &"meadery"] and has_blessing(&"harvest_moon"):
 		syn_mult *= 1.40
 	if kind in [&"farm", &"apiary"]:
@@ -1532,6 +1534,8 @@ func _check_challenges() -> void:
 				done = stage >= 4 and hired_before_town2 <= 1
 			&"kingdom_rush":
 				done = stage >= 10
+			&"elder_bane":
+				done = elder_kills >= 1
 		if done:
 			completed_challenges.append(cid)
 			if not (cid in run_challenges_completed):
@@ -1915,6 +1919,8 @@ func get_tower_overclock_mult() -> float:
 		mult *= 1.55
 	if rally_timer > 0.0:
 		mult *= 1.60
+	if has_artifact(&"ember_charm"):
+		mult *= 1.10
 	return mult
 
 
@@ -2114,6 +2120,8 @@ func _weather_gather_mult(res_id: StringName) -> float:
 		return 1.30
 	if weather == &"snow" and res_id == &"berries":
 		return 0.80
+	if has_temperament(&"deepwater") and (res_id == &"fish" or res_id == &"pearls"):
+		return 1.30
 	return 1.0
 
 
