@@ -107,16 +107,39 @@ func _process(delta: float) -> void:
 		return
 	var sid: StringName = _state.get_current_season()
 	var sdef: Dictionary = GrandCatalog.get_season(sid)
-	var target_tint: Color = sdef.get("tint", Color(0, 0, 0, 0))
+	var season_tint: Color = sdef.get("tint", Color(0, 0, 0, 0))
+	var wid: StringName = _state.get_weather()
+	var weather_tint: Color = Color(0, 0, 0, 0)
+	if wid == &"rain":
+		weather_tint = Color(0.15, 0.20, 0.30, 0.24)
+	elif wid == &"storm":
+		weather_tint = Color(0.05, 0.06, 0.12, 0.38)
+	elif wid == &"snow":
+		weather_tint = Color(0.80, 0.87, 1.0, 0.20)
+	elif wid == &"fog":
+		weather_tint = Color(0.82, 0.85, 0.88, 0.30)
+	var target_tint: Color = season_tint.lerp(weather_tint, 0.65)
+	if wid == &"storm" and _rng.randf() < delta * 0.25:
+		target_tint = Color(0.75, 0.78, 0.95, 0.30)
 	_tint_rect.color = _tint_rect.color.lerp(target_tint, clampf(delta * 1.4, 0.0, 1.0))
 
 	for sh: ShrineObj in _shrines:
 		if sh.cooldown > 0.0:
 			sh.cooldown = maxf(0.0, sh.cooldown - delta)
 
+	var fall_mult: float = 1.0
+	if wid == &"rain":
+		fall_mult = 13.0
+	elif wid == &"storm":
+		fall_mult = 17.0
+	elif wid == &"snow":
+		fall_mult = 0.55
+	elif wid == &"fog":
+		fall_mult = 0.25
 	for wf: WeatherFlake in _flakes:
-		wf.pos.y += wf.speed * delta
-		wf.pos.x += (wf.drift + sin(_time * 1.5 + wf.phase) * 10.0) * delta
+		wf.pos.y += wf.speed * fall_mult * delta
+		var wind: float = 90.0 if wid == &"storm" else 0.0
+		wf.pos.x += (wf.drift + wind + sin(_time * 1.5 + wf.phase) * 10.0) * delta
 		if wf.pos.y > 740.0:
 			wf.pos.y = -12.0
 			wf.pos.x = _rng.randf_range(0.0, 1280.0)
@@ -129,6 +152,22 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if _state != null:
+		var wid2: StringName = _state.get_weather()
+		if wid2 == &"fog":
+			for mi: int in range(14):
+				var mx: float = fmod(_time * 16.0 + float(mi) * 173.0, 1400.0) - 60.0
+				var my: float = 110.0 + float(mi % 5) * 130.0 + sin(_time * 0.7 + float(mi) * 1.7) * 12.0
+				var mpos := Vector2(mx, my)
+				draw_circle(mpos, 52.0, Color(0.90, 0.93, 0.96, 0.08))
+				draw_circle(mpos + Vector2(18, 6), 34.0, Color(0.92, 0.95, 0.97, 0.10))
+		elif wid2 == &"snow":
+			for wf2: WeatherFlake in _flakes:
+				draw_circle(wf2.pos, wf2.size * 0.7, Color(1, 1, 1, 0.85))
+		elif wid2 == &"rain" or wid2 == &"storm":
+			var slant: float = 9.0 if wid2 == &"storm" else 3.0
+			for wf3: WeatherFlake in _flakes:
+				draw_line(wf3.pos, wf3.pos + Vector2(-slant, 11.0), Color(0.75, 0.85, 1.0, 0.55), 1.2)
 	for sh: ShrineObj in _shrines:
 		var sdef: Dictionary = GrandCatalog.get_shrine(sh.id)
 		var col: Color = sdef["color"]

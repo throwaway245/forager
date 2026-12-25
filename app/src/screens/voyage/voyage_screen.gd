@@ -251,18 +251,19 @@ func _rebuild_column() -> void:
 	_column_text("Next: %s" % ClickyCatalog.generate_island_name(preview_seed), 286, 12, true)
 	var tier: int = _state.get_island_size_tier()
 	var land: Vector2i = IslandMap.land_size_for_tier(tier)
-	_column_text("Size %dx%d  ·  +%d Rep on Sail" % [land.x, land.y, pending_rep], 306, 10)
-	_column_text("Resources", 323, 12, true)
+	_column_text("Size %dx%d  ·  +%d Rep on Sail" % [land.x, land.y, pending_rep], 304, 10)
+	_column_text("Tempered: %s" % GrandCatalog.get_temperament_names_for_seed(preview_seed), 319, 10)
+	_column_text("Resources", 336, 12, true)
 	var total: int = 0
 	for amount: int in _resources.values():
 		total += amount
-	_column_text("Approximate resources: %d" % total, 342, 10)
+	_column_text("Approximate resources: %d" % total, 354, 10)
 	var index: int = 0
 	for id: StringName in _resources:
 		var row: int = floori(index / 4.0)
 		var in_row: int = mini(4, _resources.size() - row * 4)
 		var chip_x: float = x + (COLUMN_WIDTH - (in_row * 52.0 - 4.0)) * 0.5 + (index % 4) * 52.0
-		var chip_y: float = 358.0 + row * 24.0
+		var chip_y: float = 369.0 + row * 24.0
 		index += 1
 		var chip: Panel = UiStyle.panel(Rect2(chip_x, chip_y, 48, 22))
 		chip.tooltip_text = "%s: %d sites" % [String(id).capitalize(), _resources[id]]
@@ -465,7 +466,7 @@ func _build_challenges_page() -> void:
 func _build_journal_page() -> void:
 	var tab_islands: Button = UiStyle.red_button("Islands (%d)" % (_state.island_history.size() + 1), Rect2(440, 222, 174, 28), 10)
 	var tab_discoveries: Button = UiStyle.red_button("Discoveries", Rect2(621, 222, 174, 28), 10)
-	var tab_medals: Button = UiStyle.red_button("Medals (%d/36)" % _state.unlocked_achievements.size(), Rect2(802, 222, 174, 28), 10)
+	var tab_medals: Button = UiStyle.red_button("Medals (%d/%d)" % [_state.unlocked_achievements.size(), EndgameCatalog.ACHIEVEMENTS.size()], Rect2(802, 222, 174, 28), 10)
 	tab_islands.name = "JournalIslands"
 	tab_discoveries.name = "JournalDiscoveries"
 	tab_medals.name = "JournalMedals"

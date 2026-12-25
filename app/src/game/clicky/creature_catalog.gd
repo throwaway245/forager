@@ -21,7 +21,7 @@ const MAX_WILDLIFE: int = 10
 const MAX_MONSTERS: int = 12
 const BUILDING_MAX_HP: float = 100.0
 
-const WILDLIFE_ORDER: Array[StringName] = [&"bunny", &"deer", &"duck", &"fox"]
+const WILDLIFE_ORDER: Array[StringName] = [&"bunny", &"deer", &"duck", &"fox", &"pond_turtle"]
 
 const WILDLIFE: Dictionary = {
 	&"bunny": {
@@ -72,9 +72,21 @@ const WILDLIFE: Dictionary = {
 		"xp": 14,
 		"lore": 2,
 	},
+	&"pond_turtle": {
+		"name": "Pond Turtle",
+		"hp": 34.0,
+		"speed": 11.0,
+		"color": Color("#56713f"),
+		"accent": Color("#8aa864"),
+		"drop_res": &"fish",
+		"drop_amt": 3,
+		"gold": 8,
+		"xp": 10,
+		"lore": 1,
+	},
 }
 
-const MONSTER_ORDER: Array[StringName] = [&"slime", &"goblin", &"wolf", &"golem", &"wraith"]
+const MONSTER_ORDER: Array[StringName] = [&"slime", &"goblin", &"wolf", &"golem", &"wraith", &"imp"]
 
 const MONSTERS: Dictionary = {
 	&"slime": {
@@ -129,6 +141,24 @@ const MONSTERS: Dictionary = {
 		"drop_res": &"stone",
 		"drop_amt": 2,
 		"radius": 7.0,
+		"target": &"player",
+	},
+	&"imp": {
+		"name": "Ember Imp",
+		"hp": 18.0,
+		"speed": 46.0,
+		"damage": 1,
+		"struct_dmg": 5.0,
+		"gold": 11,
+		"xp": 12,
+		"gems": 0,
+		"lore": 1,
+		"armor": 0.0,
+		"color": Color("#e06834"),
+		"eye": Color("#ffd54f"),
+		"drop_res": &"honey",
+		"drop_amt": 2,
+		"radius": 5.0,
 		"target": &"player",
 	},
 	&"golem": {

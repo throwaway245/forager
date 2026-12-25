@@ -60,11 +60,15 @@ func test_cannot_build_on_water_or_the_tent() -> void:
 	assert_false(_world.is_building_spot_free(_world.starter_base.position))
 
 
-func test_production_buildings_run_without_workers() -> void:
+func test_production_buildings_auto_staff_in_world() -> void:
 	_state.add_gold(100)
 	_state.add_resource(&"wood", 40)
 	_state.add_resource(&"stone", 10)
-	assert_false(_state.place_building(&"lumber_mill", _free_spot()).is_empty())
+	var mill: Dictionary = _state.place_building(&"lumber_mill", _free_spot())
+	assert_false(mill.is_empty())
+	# The world auto-staffs new production buildings with an idle worker.
+	var mill_id: int = mill["id"]
+	assert_eq(_state.count_workers_on(&"building", mill_id), 1)
 	_state.step(5.0)
 	assert_true(_state.get_resource(&"planks") >= 1)
 

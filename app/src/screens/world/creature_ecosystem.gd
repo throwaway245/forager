@@ -266,13 +266,15 @@ func try_spawn_night_monster(force_kind: StringName = &"") -> bool:
 	var kind: StringName = force_kind
 	if kind == &"":
 		var roll: float = _rng.randf()
-		if roll < 0.30:
+		if roll < 0.26:
 			kind = &"slime"
-		elif roll < 0.56:
+		elif roll < 0.48:
 			kind = &"goblin"
-		elif roll < 0.76:
+		elif roll < 0.66:
 			kind = &"wolf"
-		elif roll < 0.90:
+		elif roll < 0.80:
+			kind = &"imp"
+		elif roll < 0.92:
 			kind = &"golem"
 		else:
 			kind = &"wraith"
@@ -671,6 +673,12 @@ func _draw() -> void:
 			draw_rect(Rect2(p + Vector2(-4, -4), Vector2(8, 5)), col)
 			draw_rect(Rect2(p + Vector2(f * 2 - 2, -8), Vector2(4.5, 4.5)), acc)
 			draw_rect(Rect2(p + Vector2(f * 5 - 1, -6.5), Vector2(3, 1.8)), Color("#f59e0b"))
+		elif w.kind == &"pond_turtle":
+			draw_rect(Rect2(p + Vector2(-6, -5), Vector2(12, 6)), col)
+			draw_rect(Rect2(p + Vector2(-4, -7), Vector2(8, 3)), acc)
+			draw_rect(Rect2(p + Vector2(f * 5 - 1.5, -4), Vector2(4, 3.5)), col.lightened(0.25))
+			draw_rect(Rect2(p + Vector2(-5, 0), Vector2(2.5, 2)), col.darkened(0.25))
+			draw_rect(Rect2(p + Vector2(3, 0), Vector2(2.5, 2)), col.darkened(0.25))
 		else:
 			draw_rect(Rect2(p + Vector2(-5, -5), Vector2(10, 6)), col)
 			draw_rect(Rect2(p + Vector2(-f * 8, -5), Vector2(4, 3)), acc)
@@ -706,6 +714,13 @@ func _draw() -> void:
 			draw_rect(Rect2(p + Vector2(-8, -14), Vector2(16, 14)), Color("#1e1816"), false, 1.5)
 			draw_rect(Rect2(p + Vector2(-4, -10), Vector2(3, 2.5)), eye_col)
 			draw_rect(Rect2(p + Vector2(1, -10), Vector2(3, 2.5)), eye_col)
+		elif m.kind == &"imp":
+			draw_rect(Rect2(p + Vector2(-4, -7), Vector2(8, 9)), base_col)
+			draw_line(p + Vector2(-4, -7), p + Vector2(-8, -13), eye_col, 1.6)
+			draw_line(p + Vector2(4, -7), p + Vector2(8, -13), eye_col, 1.6)
+			draw_rect(Rect2(p + Vector2(-3, -3), Vector2(2, 2)), eye_col)
+			draw_rect(Rect2(p + Vector2(1, -3), Vector2(2, 2)), eye_col)
+			draw_circle(p + Vector2(-f * 5, -1), 2.0, Color("#ffd54f", 0.7))
 		else:
 			draw_circle(p + Vector2(0, -8), rad + 3.0, Color(eye_col.r, eye_col.g, eye_col.b, 0.16))
 			draw_colored_polygon(PackedVector2Array([

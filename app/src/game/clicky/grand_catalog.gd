@@ -68,6 +68,22 @@ const SEASONS: Dictionary = {
 	},
 }
 
+# Island weather, rolled per season (weights) with temperament shifts.
+const WEATHER_ORDER: Array[StringName] = [&"clear", &"rain", &"storm", &"snow", &"fog"]
+const WEATHERS: Dictionary = {
+	&"clear": {"name": "Clear Skies", "desc": "Calm seas, honest work."},
+	&"rain": {"name": "Rain", "desc": "Farms & apiaries +30%; berry/wheat gathering +30%."},
+	&"storm": {"name": "Storm", "desc": "Farms & apiaries slow to 60%; workers trudge at 85%."},
+	&"snow": {"name": "Snowfall", "desc": "Workers at 88% speed; farms & bees slow down."},
+	&"fog": {"name": "Coastal Fog", "desc": "Mist hides the shore: gathering at 85%, workers at 92% — but dew-gladdened bees hum 30% faster."},
+}
+const WEATHER_WEIGHTS: Dictionary = {
+	&"spring": {&"clear": 34, &"rain": 40, &"storm": 8, &"snow": 0, &"fog": 12},
+	&"summer": {&"clear": 55, &"rain": 22, &"storm": 15, &"snow": 0, &"fog": 4},
+	&"autumn": {&"clear": 40, &"rain": 32, &"storm": 12, &"snow": 4, &"fog": 16},
+	&"winter": {&"clear": 34, &"rain": 6, &"storm": 8, &"snow": 44, &"fog": 8},
+}
+
 const CLAN_ORDER: Array[StringName] = [&"stag", &"wolf", &"raven"]
 const CLANS: Dictionary = {
 	&"stag": {
@@ -120,6 +136,9 @@ const GEAR_TIERS: Array[Dictionary] = [
 	{"tier": 3, "name": "Iron Gear", "gold": 240, "cost": {&"iron_ore": 16, &"bricks": 16}, "click_bonus": 10, "crit_bonus": 0.10, "color": Color("#cbd5e1")},
 	{"tier": 4, "name": "Gold Gear", "gold": 680, "cost": {&"iron_ingots": 16, &"amber": 10}, "click_bonus": 18, "crit_bonus": 0.15, "color": Color("#facc15")},
 	{"tier": 5, "name": "Sunstone Gear", "gold": 1800, "cost": {&"tools": 16, &"pearls": 10}, "click_bonus": 32, "crit_bonus": 0.22, "color": Color("#ff944d")},
+	{"tier": 6, "name": "Starforged Gear", "gold": 4500, "cost": {&"tools": 24, &"mead": 10}, "click_bonus": 48, "crit_bonus": 0.30, "color": Color("#7dd3fc")},
+	{"tier": 7, "name": "Eternal Gear", "gold": 9000, "cost": {&"tools": 40, &"pearls": 22, &"mead": 16}, "click_bonus": 70, "crit_bonus": 0.38, "color": Color("#f0abfc")},
+	{"tier": 8, "name": "Primordial Gear", "gold": 16000, "cost": {&"tools": 60, &"pearls": 36, &"mead": 28, &"amber": 18}, "click_bonus": 95, "crit_bonus": 0.45, "color": Color("#e879f9")},
 ]
 
 # 6 Camp Comfort Tiers
@@ -132,17 +151,27 @@ const COMFORT_TIERS: Array[Dictionary] = [
 	{"min": 30.0, "name": "Mythic", "lore_per_min": 38, "speed_bonus": 0.80, "color": Color("#c084fc")},
 ]
 
+# Island Beauty Tiers (decorations raise Beauty; tiers boost speed & exports)
+const BEAUTY_TIERS: Array[Dictionary] = [
+	{"min": 0.0, "name": "Barren", "speed_bonus": 0.0, "export_bonus": 0.0, "color": Color("#a8a29e")},
+	{"min": 6.0, "name": "Tidy", "speed_bonus": 0.04, "export_bonus": 0.03, "color": Color("#86efac")},
+	{"min": 14.0, "name": "Charming", "speed_bonus": 0.08, "export_bonus": 0.06, "color": Color("#67e8f9")},
+	{"min": 24.0, "name": "Picturesque", "speed_bonus": 0.12, "export_bonus": 0.10, "color": Color("#fcd34d")},
+	{"min": 40.0, "name": "Breathtaking", "speed_bonus": 0.18, "export_bonus": 0.15, "color": Color("#f472b6")},
+]
+
 # 4 Forager-style World Shrines
-const SHRINE_ORDER: Array[StringName] = [&"industry", &"wealth", &"fury", &"wisdom"]
+const SHRINE_ORDER: Array[StringName] = [&"industry", &"wealth", &"fury", &"wisdom", &"luck"]
 const SHRINES: Dictionary = {
 	&"industry": {"name": "Shrine of Industry", "color": Color("#f59e0b"), "desc": "+60% production & gather (45s)"},
 	&"wealth": {"name": "Shrine of Wealth", "color": Color("#fde047"), "desc": "+75% Gold value (45s)"},
 	&"fury": {"name": "Shrine of Fury", "color": Color("#f87171"), "desc": "+55% Tower dmg & speed (45s)"},
 	&"wisdom": {"name": "Shrine of Wisdom", "color": Color("#60a5fa"), "desc": "2x Mastery XP & Lore (45s)"},
+	&"luck": {"name": "Shrine of Luck", "color": Color("#a78bfa"), "desc": "+25% double-drop chance (45s)"},
 }
 
 # 4 Timed Expeditions
-const EXPEDITION_ORDER: Array[StringName] = [&"coastal_dive", &"cliff_quarry", &"sunken_vault", &"kraken_hunt"]
+const EXPEDITION_ORDER: Array[StringName] = [&"coastal_dive", &"cliff_quarry", &"sunken_vault", &"kraken_hunt", &"honey_hollow"]
 const EXPEDITIONS: Dictionary = {
 	&"coastal_dive": {
 		"name": "Coastal Dive",
@@ -188,11 +217,22 @@ const EXPEDITIONS: Dictionary = {
 		"fossil_chance": 0.65,
 		"desc": "Huge Gold, Gems, Lore & Relic!",
 	},
+	&"honey_hollow": {
+		"name": "Honey Hollow",
+		"duration": 34.0,
+		"gold_cost": 70,
+		"gold": 85,
+		"lore": 18,
+		"gems": 4,
+		"res": {&"honey": 14, &"wax": 5},
+		"fossil_chance": 0.18,
+		"desc": "Honey, Beeswax & wild lore",
+	},
 }
 
 # Mini Land Adjacency & Biome Synergies
 const BUILDING_SYNERGY: Dictionary = {
-	&"farm": {"biome": &"plains", "near": [&"bakery", &"brewery"], "bonus": 0.35, "label": "Plains / Mill +35%"},
+	&"farm": {"biome": &"plains", "near": [&"bakery", &"brewery", &"apiary"], "bonus": 0.35, "label": "Plains / Mill +35%"},
 	&"lumber_mill": {"biome": &"autumn", "near": [&"hut", &"cottage"], "bonus": 0.30, "label": "Autumn / Home +30%"},
 	&"masonry": {"biome": &"rock", "near": [&"smeltery"], "bonus": 0.35, "label": "Cliff / Smelter +35%"},
 	&"smeltery": {"biome": &"rock", "near": [&"masonry", &"jeweler"], "bonus": 0.35, "label": "Cliff / Forge +35%"},
@@ -201,14 +241,45 @@ const BUILDING_SYNERGY: Dictionary = {
 	&"market": {"biome": &"plains", "near": [&"watchtower", &"cottage"], "bonus": 0.25, "label": "Near Town +25%"},
 	&"jeweler": {"biome": &"rock", "near": [&"smeltery", &"market"], "bonus": 0.30, "label": "Near Forge +30%"},
 	&"cauldron": {"biome": &"autumn", "near": [&"watchtower", &"jeweler"], "bonus": 0.25, "label": "Mystic Spot +25%"},
+	&"apiary": {"biome": &"plains", "near": [&"farm"], "bonus": 0.50, "label": "Near Farm +50% (pollinators!)"},
+	&"meadery": {"biome": &"autumn", "near": [&"brewery", &"apiary"], "bonus": 0.35, "label": "Near Brewery/Apiary +35%"},
+	&"windmill": {"biome": &"plains", "near": [&"farm", &"bakery"], "bonus": 0.30, "label": "Plains / Farm +30%"},
+	&"smokehouse": {"biome": &"plains", "near": [&"market", &"lumber_mill"], "bonus": 0.30, "label": "Near Market +30%"},
+	&"fishing_pier": {"biome": &"plains", "near": [&"smokehouse", &"market"], "bonus": 0.30, "label": "Near Smokehouse +30%"},
+	&"oyster_farm": {"biome": &"plains", "near": [&"fishing_pier", &"market"], "bonus": 0.30, "label": "Near Pier +30%"},
 }
 
-const TARGET_MODES: Array[StringName] = [&"first", &"strong", &"close"]
+# Island Temperaments: two positive mutators rolled deterministically from the
+# island seed, so every island plays differently yet is fully previewable (Voyage).
+const TEMPERAMENT_ORDER: Array[StringName] = [
+	&"bountiful", &"golden_shoals", &"raider_seas", &"lore_ruins",
+	&"fertile", &"stony_reach", &"frostbitten", &"guild_port", &"beekeepers", &"deepwater",
+]
+
+const TEMPERAMENTS: Dictionary = {
+	&"bountiful": {"name": "Bountiful Isle", "short": "Bountiful", "color": Color("#8ce07d"), "desc": "+30% all gathering (clicks & workers)"},
+	&"golden_shoals": {"name": "Golden Shoals", "short": "Golden Shoals", "color": Color("#ffd54f"), "desc": "+35% sell & ship gold value"},
+	&"raider_seas": {"name": "Raider Seas", "short": "Raider Seas", "color": Color("#ff7b6e"), "desc": "Raiders +18% HP, but wave rewards +40% gold & gems"},
+	&"lore_ruins": {"name": "Lore-Rich Ruins", "short": "Lore-Rich", "color": Color("#7ef5ff"), "desc": "+50% Lore gained everywhere"},
+	&"fertile": {"name": "Fertile Crescent", "short": "Fertile", "color": Color("#e0ba45"), "desc": "Farm, Bakery & Brewery output +40%"},
+	&"stony_reach": {"name": "Stony Reach", "short": "Stony", "color": Color("#c0b8a8"), "desc": "Masonry, Smeltery & Jeweler output +40%"},
+	&"frostbitten": {"name": "Frostbitten", "short": "Frostbitten", "color": Color("#8cd8ff"), "desc": "Star Gem rewards +30% · Frost towers +30% damage"},
+	&"guild_port": {"name": "Guild Port", "short": "Guild Port", "color": Color("#6fd47c"), "desc": "Markets auto-sell 50% faster"},
+	&"beekeepers": {"name": "Apiarist's Isle", "short": "Apiaries", "color": Color("#f2b63c"), "desc": "Apiaries produce +40% honey & wax"},
+	&"deepwater": {"name": "Deepwater Isle", "short": "Deepwater", "color": Color("#4fa8c9"), "desc": "Fish & pearls gathered +30%"},
+}
+
+const TARGET_MODES: Array[StringName] = [&"first", &"strong", &"close", &"last"]
 const TARGET_MODE_LABELS: Dictionary = {
 	&"first": "FIRST",
 	&"strong": "STRONG",
 	&"close": "CLOSE",
+	&"last": "LAST",
 }
+
+
+static func get_weather(weather_id: StringName) -> Dictionary:
+	return WEATHERS.get(weather_id, WEATHERS[&"clear"])
 
 
 static func get_season(season_id: StringName) -> Dictionary:
@@ -236,6 +307,15 @@ static func get_comfort_tier(comfort: float) -> Dictionary:
 	return best
 
 
+static func get_beauty_tier(beauty: float) -> Dictionary:
+	var best: Dictionary = BEAUTY_TIERS[0]
+	for t: Dictionary in BEAUTY_TIERS:
+		var req: float = t["min"]
+		if beauty >= req:
+			best = t
+	return best
+
+
 static func get_shrine(shrine_id: StringName) -> Dictionary:
 	return SHRINES.get(shrine_id, SHRINES[&"industry"])
 
@@ -247,3 +327,27 @@ static func get_expedition(exp_id: StringName) -> Dictionary:
 static func next_target_mode(current: StringName) -> StringName:
 	var idx: int = TARGET_MODES.find(current)
 	return TARGET_MODES[(idx + 1) % TARGET_MODES.size()]
+
+
+static func get_temperament(temp_id: StringName) -> Dictionary:
+	return TEMPERAMENTS.get(temp_id, {})
+
+
+static func get_temperaments_for_seed(seed_val: int) -> Array[StringName]:
+	var n: int = TEMPERAMENT_ORDER.size()
+	var a: int = posmod(seed_val * 31 + 17, n)
+	var b: int = posmod(seed_val * 57 + 91, n)
+	if b == a:
+		b = (b + 3) % n
+	return [TEMPERAMENT_ORDER[a], TEMPERAMENT_ORDER[b]]
+
+
+static func get_temperament_names_for_seed(seed_val: int) -> String:
+	var names: PackedStringArray = []
+	for tid: StringName in get_temperaments_for_seed(seed_val):
+		var tdef: Dictionary = get_temperament(tid)
+		var short_name: String = tdef.get("short", "")
+		if short_name == "":
+			short_name = String(tid)
+		names.append(short_name)
+	return " + ".join(names)
