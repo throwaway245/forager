@@ -378,6 +378,8 @@ func get_double_drop_chance() -> float:
 		chance += 0.20
 	if has_blessing(&"double_yield"):
 		chance += 0.25
+	if active_shrine == &"luck" and shrine_timer > 0.0:
+		chance += 0.25
 	return clampf(chance, 0.0, 0.95)
 
 

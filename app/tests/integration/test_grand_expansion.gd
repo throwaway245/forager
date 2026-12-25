@@ -136,7 +136,7 @@ func test_gear_tiers_synergies_and_automation_chain() -> void:
 
 
 func test_shrines_expeditions_town_clan_tab_and_save_load() -> void:
-	assert_eq(_world.atmosphere.get_shrine_count(), 4)
+	assert_eq(_world.atmosphere.get_shrine_count(), 5)
 	assert_true(_state.activate_shrine(&"wisdom"))
 	assert_eq(_state.active_shrine, &"wisdom")
 	assert_true(_state.shrine_timer > 0.0)
@@ -154,7 +154,7 @@ func test_shrines_expeditions_town_clan_tab_and_save_load() -> void:
 	_world.town_panel.show_tab(TownPanel.Tab.CLAN)
 	assert_eq(_world.town_panel.clan_buttons.size(), 3)
 	assert_eq(_world.town_panel.lore_buttons.size(), 12)
-	assert_eq(_world.town_panel.expedition_buttons.size(), 4)
+	assert_eq(_world.town_panel.expedition_buttons.size(), 5)
 
 	# Full save/load round-trip preserves all new fields
 	_state.set_clan(&"wolf")

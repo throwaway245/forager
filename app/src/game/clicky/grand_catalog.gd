@@ -161,16 +161,17 @@ const BEAUTY_TIERS: Array[Dictionary] = [
 ]
 
 # 4 Forager-style World Shrines
-const SHRINE_ORDER: Array[StringName] = [&"industry", &"wealth", &"fury", &"wisdom"]
+const SHRINE_ORDER: Array[StringName] = [&"industry", &"wealth", &"fury", &"wisdom", &"luck"]
 const SHRINES: Dictionary = {
 	&"industry": {"name": "Shrine of Industry", "color": Color("#f59e0b"), "desc": "+60% production & gather (45s)"},
 	&"wealth": {"name": "Shrine of Wealth", "color": Color("#fde047"), "desc": "+75% Gold value (45s)"},
 	&"fury": {"name": "Shrine of Fury", "color": Color("#f87171"), "desc": "+55% Tower dmg & speed (45s)"},
 	&"wisdom": {"name": "Shrine of Wisdom", "color": Color("#60a5fa"), "desc": "2x Mastery XP & Lore (45s)"},
+	&"luck": {"name": "Shrine of Luck", "color": Color("#a78bfa"), "desc": "+25% double-drop chance (45s)"},
 }
 
 # 4 Timed Expeditions
-const EXPEDITION_ORDER: Array[StringName] = [&"coastal_dive", &"cliff_quarry", &"sunken_vault", &"kraken_hunt"]
+const EXPEDITION_ORDER: Array[StringName] = [&"coastal_dive", &"cliff_quarry", &"sunken_vault", &"kraken_hunt", &"honey_hollow"]
 const EXPEDITIONS: Dictionary = {
 	&"coastal_dive": {
 		"name": "Coastal Dive",
@@ -215,6 +216,17 @@ const EXPEDITIONS: Dictionary = {
 		"res": {&"tools": 4, &"pearls": 3},
 		"fossil_chance": 0.65,
 		"desc": "Huge Gold, Gems, Lore & Relic!",
+	},
+	&"honey_hollow": {
+		"name": "Honey Hollow",
+		"duration": 34.0,
+		"gold_cost": 70,
+		"gold": 85,
+		"lore": 18,
+		"gems": 4,
+		"res": {&"honey": 14, &"wax": 5},
+		"fossil_chance": 0.18,
+		"desc": "Honey, Beeswax & wild lore",
 	},
 }
 

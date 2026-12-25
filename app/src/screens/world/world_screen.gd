@@ -504,6 +504,7 @@ func _place_island_shrines(seed_val: int) -> void:
 		Vector2(165, -72),
 		Vector2(-120, 72),
 		Vector2(138, 86),
+		Vector2(-12, -152),
 	]
 	var spots: Array[Vector2] = []
 	var rng := RandomNumberGenerator.new()
