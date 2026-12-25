@@ -406,6 +406,8 @@ func get_worker_speed_multiplier() -> float:
 		mult *= 0.85
 	elif weather == &"snow" and not has_artifact(&"storm_lantern"):
 		mult *= 0.88
+	elif weather == &"fog" and not has_artifact(&"storm_lantern"):
+		mult *= 0.92
 	mult *= get_automation_chain_mult()
 	var beauty_speed: float = _f(GrandCatalog.get_beauty_tier(get_beauty()).get("speed_bonus", 0.0))
 	beauty_speed *= 1.0 + 0.15 * float(get_gem_upgrade_level(&"harmony_core"))
@@ -1016,6 +1018,8 @@ func _try_run_recipe(def: Dictionary, bld: Dictionary) -> bool:
 			syn_mult *= 0.60
 		elif weather == &"snow":
 			syn_mult *= 0.85 if kind == &"farm" else 0.80
+		elif weather == &"fog" and kind == &"apiary":
+			syn_mult *= 1.30
 	if has_lore(&"auto_4"):
 		syn_mult *= 1.45
 	if has_temperament(&"fertile") and kind in [&"farm", &"bakery", &"brewery", &"apiary", &"meadery"]:
@@ -1034,6 +1038,8 @@ func _try_run_recipe(def: Dictionary, bld: Dictionary) -> bool:
 			lifetime_honey += amt
 		elif rid == &"mead":
 			lifetime_mead += amt
+		elif rid == &"smoked_fish":
+			lifetime_smoked_fish += amt
 		discover_resource(rid)
 		var rdef_o: Dictionary = ClickyCatalog.RESOURCES.get(rid, {})
 		var col: Color = rdef_o.get("color", Color.WHITE)
@@ -2102,6 +2108,8 @@ func get_weather_label() -> String:
 
 
 func _weather_gather_mult(res_id: StringName) -> float:
+	if weather == &"fog":
+		return 0.85
 	if weather == &"rain" and (res_id == &"berries" or res_id == &"wheat"):
 		return 1.30
 	if weather == &"snow" and res_id == &"berries":

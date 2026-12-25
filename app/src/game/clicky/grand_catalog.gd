@@ -69,18 +69,19 @@ const SEASONS: Dictionary = {
 }
 
 # Island weather, rolled per season (weights) with temperament shifts.
-const WEATHER_ORDER: Array[StringName] = [&"clear", &"rain", &"storm", &"snow"]
+const WEATHER_ORDER: Array[StringName] = [&"clear", &"rain", &"storm", &"snow", &"fog"]
 const WEATHERS: Dictionary = {
 	&"clear": {"name": "Clear Skies", "desc": "Calm seas, honest work."},
 	&"rain": {"name": "Rain", "desc": "Farms & apiaries +30%; berry/wheat gathering +30%."},
 	&"storm": {"name": "Storm", "desc": "Farms & apiaries slow to 60%; workers trudge at 85%."},
 	&"snow": {"name": "Snowfall", "desc": "Workers at 88% speed; farms & bees slow down."},
+	&"fog": {"name": "Coastal Fog", "desc": "Mist hides the shore: gathering at 85%, workers at 92% — but dew-gladdened bees hum 30% faster."},
 }
 const WEATHER_WEIGHTS: Dictionary = {
-	&"spring": {&"clear": 34, &"rain": 40, &"storm": 8, &"snow": 0},
-	&"summer": {&"clear": 55, &"rain": 22, &"storm": 15, &"snow": 0},
-	&"autumn": {&"clear": 40, &"rain": 32, &"storm": 12, &"snow": 4},
-	&"winter": {&"clear": 34, &"rain": 6, &"storm": 8, &"snow": 44},
+	&"spring": {&"clear": 34, &"rain": 40, &"storm": 8, &"snow": 0, &"fog": 12},
+	&"summer": {&"clear": 55, &"rain": 22, &"storm": 15, &"snow": 0, &"fog": 4},
+	&"autumn": {&"clear": 40, &"rain": 32, &"storm": 12, &"snow": 4, &"fog": 16},
+	&"winter": {&"clear": 34, &"rain": 6, &"storm": 8, &"snow": 44, &"fog": 8},
 }
 
 const CLAN_ORDER: Array[StringName] = [&"stag", &"wolf", &"raven"]
@@ -232,6 +233,7 @@ const BUILDING_SYNERGY: Dictionary = {
 	&"windmill": {"biome": &"plains", "near": [&"farm", &"bakery"], "bonus": 0.30, "label": "Plains / Farm +30%"},
 	&"smokehouse": {"biome": &"plains", "near": [&"market", &"lumber_mill"], "bonus": 0.30, "label": "Near Market +30%"},
 	&"fishing_pier": {"biome": &"plains", "near": [&"smokehouse", &"market"], "bonus": 0.30, "label": "Near Smokehouse +30%"},
+	&"oyster_farm": {"biome": &"plains", "near": [&"fishing_pier", &"market"], "bonus": 0.30, "label": "Near Pier +30%"},
 }
 
 # Island Temperaments: two positive mutators rolled deterministically from the

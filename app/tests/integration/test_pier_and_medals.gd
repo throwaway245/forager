@@ -77,3 +77,16 @@ func test_elder_slayer_medal_and_counters_persist() -> void:
 	_state.from_save_dict(data)
 	assert_eq(_state.elder_kills, 1)
 	assert_eq(_state.lifetime_smoked_fish, 7)
+
+
+func test_smokehouse_production_counts_lifetime() -> void:
+	_state.stage = 5
+	_state.add_gold(2000)
+	_state.add_resource(&"planks", 100)
+	_state.add_resource(&"wood", 100)
+	_state.add_resource(&"fish", 20)
+	var rec: Dictionary = _state.place_building(&"smokehouse", Vector2(480, 310))
+	assert_false(rec.is_empty())
+	_state.step(10.0)
+	assert_true(_state.get_resource(&"smoked_fish") >= 1)
+	assert_true(_state.lifetime_smoked_fish >= 1)

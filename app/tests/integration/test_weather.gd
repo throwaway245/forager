@@ -28,7 +28,7 @@ func after_each() -> void:
 
 
 func test_weather_catalog_complete() -> void:
-	assert_eq(GrandCatalog.WEATHER_ORDER.size(), 4)
+	assert_eq(GrandCatalog.WEATHER_ORDER.size(), 5)
 	for wid: StringName in GrandCatalog.WEATHER_ORDER:
 		var wdef: Dictionary = GrandCatalog.get_weather(wid)
 		var wname: String = wdef.get("name", "")

@@ -116,6 +116,8 @@ func _process(delta: float) -> void:
 		weather_tint = Color(0.05, 0.06, 0.12, 0.38)
 	elif wid == &"snow":
 		weather_tint = Color(0.80, 0.87, 1.0, 0.20)
+	elif wid == &"fog":
+		weather_tint = Color(0.82, 0.85, 0.88, 0.30)
 	var target_tint: Color = season_tint.lerp(weather_tint, 0.65)
 	if wid == &"storm" and _rng.randf() < delta * 0.25:
 		target_tint = Color(0.75, 0.78, 0.95, 0.30)
@@ -132,6 +134,8 @@ func _process(delta: float) -> void:
 		fall_mult = 17.0
 	elif wid == &"snow":
 		fall_mult = 0.55
+	elif wid == &"fog":
+		fall_mult = 0.25
 	for wf: WeatherFlake in _flakes:
 		wf.pos.y += wf.speed * fall_mult * delta
 		var wind: float = 90.0 if wid == &"storm" else 0.0
@@ -150,7 +154,14 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if _state != null:
 		var wid2: StringName = _state.get_weather()
-		if wid2 == &"snow":
+		if wid2 == &"fog":
+			for mi: int in range(14):
+				var mx: float = fmod(_time * 16.0 + float(mi) * 173.0, 1400.0) - 60.0
+				var my: float = 110.0 + float(mi % 5) * 130.0 + sin(_time * 0.7 + float(mi) * 1.7) * 12.0
+				var mpos := Vector2(mx, my)
+				draw_circle(mpos, 52.0, Color(0.90, 0.93, 0.96, 0.08))
+				draw_circle(mpos + Vector2(18, 6), 34.0, Color(0.92, 0.95, 0.97, 0.10))
+		elif wid2 == &"snow":
 			for wf2: WeatherFlake in _flakes:
 				draw_circle(wf2.pos, wf2.size * 0.7, Color(1, 1, 1, 0.85))
 		elif wid2 == &"rain" or wid2 == &"storm":

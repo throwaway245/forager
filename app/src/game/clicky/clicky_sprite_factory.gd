@@ -106,6 +106,8 @@ static func get_building_texture(kind: StringName) -> ImageTexture:
 			tex = _make_smokehouse()
 		&"fishing_pier":
 			tex = _make_pier()
+		&"oyster_farm":
+			tex = _make_oyster_farm()
 		&"flower_bed":
 			tex = _make_flower_bed()
 		&"park_bench":
@@ -351,6 +353,23 @@ static func _make_pier() -> ImageTexture:
 	# Crate of the catch
 	_rect(img, 4, 8, 7, 4, Color("#b88342"))
 	_rect(img, 5, 7, 5, 2, Color("#7ec8e3"))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_oyster_farm() -> ImageTexture:
+	var img: Image = Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	# Shallow lagoon
+	_rect(img, 0, 8, 24, 16, Color("#2e7d8a"))
+	_rect(img, 0, 8, 24, 2, Color("#4ba3b5"))
+	# Rack stakes and crossbars
+	for sx: int in [4, 9, 14, 19]:
+		_rect(img, sx, 6, 2, 14, Color("#6d4623"))
+	_rect(img, 2, 10, 20, 2, Color("#9c6b36"))
+	_rect(img, 2, 16, 20, 2, Color("#9c6b36"))
+	# Pale oysters along the racks
+	for oy: int in [10, 16]:
+		for ox: int in [4, 8, 12, 16, 20]:
+			_rect(img, ox, oy, 2, 2, Color("#eef2f5"))
 	return ImageTexture.create_from_image(img)
 
 
