@@ -27,15 +27,16 @@ func test_first_upgrade_can_be_earned_by_gathering_and_selling() -> void:
 	while _state.get_resource(&"stone") < 10:
 		stone.gather()
 	_state.add_resource(&"wood", 60)
-	_world.town_panel.sell(&"wood")
-	_state.step(20.0)
-	_world.town_panel.sell(&"wood")
+	_world.sell_resource(&"wood")
 	_state.step(20.0)
 	assert_true(_state.gold >= 40, "selling wood did not pay enough")
 	_state.add_resource(&"wood", 15)
 
-	_world.town_panel.set_open(true)
-	_world.town_panel.upgrade_button.pressed.emit()
+	_world.open_tent_menu()
+	_world.world_hud.refresh_now()
+	var upgrade: Button = _world.world_hud.camp_upgrade_button
+	assert_true(upgrade != null, "the camp menu has no upgrade button")
+	upgrade.pressed.emit()
 	assert_eq(_state.stage, 2)
 	var reward: int = ClickyCatalog.get_stage(2)["rep"]
 	assert_eq(_state.reputation, reward)
@@ -44,8 +45,9 @@ func test_first_upgrade_can_be_earned_by_gathering_and_selling() -> void:
 func test_building_pays_reputation_and_stands_on_the_island() -> void:
 	_state.add_gold(100)
 	_state.add_resource(&"wood", 50)
-	_world.town_panel.set_open(true)
-	_world.town_panel.build_buttons[&"hut"].pressed.emit()
+	_world.open_tent_menu()
+	_world.world_hud.refresh_now()
+	_world.world_hud.build_buttons[&"hut"].pressed.emit()
 	assert_true(_world.town_builder.is_active())
 	var spot: Vector2 = _free_spot()
 	assert_true(_world.town_builder.try_place(spot - Vector2(0, 8)), "could not build on a free spot")

@@ -2,17 +2,37 @@
 
 A Godot 4 game written in typed GDScript with a code-first workflow. You never need the Godot editor: scenes, scripts and settings are text files, and everything runs from the command line.
 
-**Status:** a playable character can run around an island, cut down trees and mine copper and iron. A villager gathers ore (pickaxe) and wood (axe) and brings each load back to the tent, past nine animated (not yet usable) crafting stations and a small pond. Conveyor belts carry items; one runs from the camp's iron ore into the tent. The villager puts ore on a belt that leads to the tent whenever that is a shorter walk. Bushes are ready but switched off (`bushes_enabled` in `world_screen.gd`). Hearts in the top left corner show the player's health (nothing causes damage yet). Shadows of procedurally generated clouds drift over the island.
+**Status:** a playable character can run around an island, cut down trees and mine copper and iron. A villager gathers ore (pickaxe) and wood (axe) and brings each load back to the tent, past nine animated crafting stations and a small pond. Conveyor belts carry items; one runs from the camp's iron ore into the tent. The villager puts ore on a belt that leads to the tent whenever that is a shorter walk. Bushes are ready but switched off (`bushes_enabled` in `world_screen.gd`). Hearts in the top left corner show the player's health (nothing causes damage yet). Shadows of procedurally generated clouds drift over the island.
 
-**Controls:** WASD, arrow keys or the left gamepad stick to move. Hold space, the left mouse button or the left gamepad face button (X on Xbox) to chop.
+## The interface
+
+While you play, the screen holds exactly two things: the **hearts** in the top left corner and your **hotbar** along the bottom. Nothing else opens on its own.
+
+There are only two ways to open a menu:
+
+1. **Your inventory**, at any time, with Tab, I or E (Esc closes it).
+2. **A physical object in the world.** Walk up to it and click it:
+
+| Object | What it opens |
+|---|---|
+| **Camp tent** | Camp upgrades, buildings, workers, defense and tower building, feasts and the lore tree, expeditions, gear, camp upgrades, the Living Charter and bounty contracts, the relic forge and ascension, sound and saving. |
+| **Coastal ship** | Trading: load and launch cargo, sell goods, the trader caravan's offers, and *Set Sail* to the next island. |
+| **Supply chest** | Its own storage, side by side with your pack. Click a stack to move it across. |
+| **A placed building** | Its level and production, worker assignment, upgrade and demolition. |
+| **A placed tower** | Level, target mode, its Lv.3 path choice, and dismantling. |
+| **A work station** | The bench's own crafting jobs. |
+
+Menus close with Esc, when you click the same object again, or when you walk away. A short one-line hint appears only while you are placing a building, a tower or a belt.
+
+**Controls:** WASD, arrow keys or the left gamepad stick to move. Hold space, the left mouse button or the left gamepad face button (X on Xbox) to chop. M mutes the sound, F fast-forwards time, H sounds the rally horn.
 
 **Mouse:** the tile under the cursor gets a border, and the view leans slightly towards the cursor. Set how far and how fast with `max_lean` and `lean_speed` on the `Camera` node in `app/src/screens/world/world_screen.tscn`.
 
-**Town:** press B (or the Town button) to upgrade the island's stage, construct buildings and ship goods for gold. Stone, driftwood, berries and later iron, amber and pearls are gathered from deposits with the tool button. Click a building's Build button, then click a free spot (right-click or Esc cancels). Stage upgrades, buildings and challenges pay Reputation. Buildings need a worker to produce: placing one auto-staffs it with an idle worker, and **right-clicking a building, deposit or ruin** in the world assigns/frees a worker — hired villagers visibly walk there and gather on their own. Buildings can be upgraded to Lv.3 (faster, more housing/comfort) or demolished for a refund from the Build tab's *Your Town* list. The **Chart.** tab tracks the Living Charter (below); the tracker under the hearts always shows the current objective.
+**Camp:** click the tent to upgrade the island's stage, construct buildings and ship goods for gold. Stone, driftwood, berries and later iron, amber and pearls are gathered from deposits with the tool button. Pick a building in the camp menu, then click a free spot (right-click or Esc cancels). Stage upgrades, buildings and challenges pay Reputation. Buildings need a worker to produce: placing one auto-staffs it with an idle worker, and **right-clicking a building, deposit or ruin** in the world assigns/frees a worker — hired villagers visibly walk there and gather on their own. Buildings can be upgraded to Lv.3 (faster, more housing/comfort) or demolished for a refund by clicking the building itself. The camp menu's Living Charter section shows the current objective; claim it there.
 
-**Chest:** stand next to the wooden chest by the tent and press the tool button to open or close it (4-frame lid animation). It also shuts when you walk away. See [asset credits](app/assets/environment/chest/CREDITS.md).
+**Chest:** stand next to the wooden chest by the tent and press the tool button to open or close it (4-frame lid animation). The chest menu follows the lid. It also shuts when you walk away. See [asset credits](app/assets/environment/chest/CREDITS.md).
 
-**Voyage screen:** press V (or the gamepad's back button) to leave the island for the screen between worlds. Spend Reputation on the perk tree (click to unlock, right-click to refund, drag to move), choose Artifacts and Challenges, then Set Sail to a new island. Tab switches pages and Esc goes back; the island is paused meanwhile. Reputation is earned by growing the island (below).
+**Voyage screen:** click the moored ship and choose *Set Sail*. The screen between worlds then opens: spend Reputation on the perk tree (click to unlock, right-click to refund, drag to move), choose Artifacts and Challenges, then Set Sail to a new island. Tab switches pages and Esc goes back; the island is paused meanwhile. Reputation is earned by growing the island (below).
 
 **Conveyor belts:** select the belts in the hotbar, then click to place one, or hold and drag to lay a line. R turns, right-click or X removes. Q puts one of the selected item on the nearest belt within reach, or on the ground. Belts that end at the tent unload into the inventory; elsewhere the item drops onto the ground, where walking over it picks it up. Placed belts are not saved.
 
@@ -144,23 +164,23 @@ Modular island tiles and blossom tree sprite by **h4rd3r** (from [Pinterest pin 
 
 The world includes the complete Clicky Islands incremental city-builder loop alongside movement and axe chopping:
 
-- **Click & Hover-Click Gathering:** Left-click berries, wheat, fish, iron ore, amber, pearl oysters, ancient ruins, or coastal chests (plus optional **Hover: ON** auto-click toggle). Chopping trees with the axe (`Space`) also yields Wood.
+- **Click & Hover-Click Gathering:** Left-click berries, wheat, fish, iron ore, amber, pearl oysters or ancient ruins. Chopping trees with the axe (`Space`) also yields Wood.
 - **Workers & Automation:** Hire villagers (capped by Hut/Cottage housing, boosted by Island Comfort), then **right-click** any resource node or building to assign/unassign an idle worker.
 - **Production Chains & 16 Buildings (+5 Decorations):** Snap-place `Hut`, `Cottage`, `Lumber Mill`, `Masonry`, `Farm`, `Bakery`, `Brewery`, `Smeltery`, `Jeweler`, `Market` (auto-sell at Stage 4), `Cauldron` (brew blessings at Stage 3), `Watchtower` (Reputation + discovers Ancient Ruins), `Apiary`/`Meadery` (honey chain), `Windmill` (Wheat → Flour) and `Smokehouse` (Fish → Smoked Fish), plus beauty-boosting decorations. Every building upgrades to Lv.3 and can be demolished for a refund.
-- **Shipping Boat:** Click the moored wooden ship (or use the **Ship** tab) to load goods and sail for Gold; unlock Markets at Village II to automate sales.
+- **Shipping Boat:** Click the moored wooden ship to open its trading menu: load goods, launch a run for Gold, sell directly to the crew, or take the caravan's offers. Unlock Markets at Village II to automate sales.
 - **12 Island Stages (`Camp` → `Eternal Realm`):** Upgrade stage by stage for new buildings, resources, bonuses, and Victory/Endless mode.
 - **Voyage / Meta Progression (`Set Sail`):** Spend permanent **Reputation** on a 22-perk **Meta Tree** (right-click owned leaf perks to refund), crack **Fossils** from Ancient Ruins at the **Researcher's Table** for 15 permanent **Artifacts**, toggle run **Challenges**, and regenerate larger procedural modular islands with autosave + manual Save (`user://clicky_save.json`).
 
 ### The Living Charter (0.3.0) — roughly 50 hours, guided
 
-Every system now feeds one **50-objective Charter** (Town → Chart.), claimed strictly in order for gold, gems, lore, XP and Reputation. Progress is lifetime-based, so it happily spans many islands and ascensions: gather and build (Ch. I), work the chains and brew blessings (Ch. II), hold the shore against waves and bosses (Ch. III), survive the Northgard year — seasons, winter, lore, gear, feasts (Ch. IV), raise a Kingdom and master the forge (Ch. V), chase 50/100 waves, Mastery 40 and Realm 5 in Endless (Ch. VI), complete the Eternal Hearth — decorations, beauty, the Trader Caravan, storms and mastered workers (Ch. VII), then chase the Smoke & Elder horizons — smoked fish, Elder Krakens, treasure hunting and the Eternal Realm (Ch. VIII). See [docs/living_charter.md](docs/living_charter.md) for the full roadmap.
+Every system now feeds one **50-objective Charter**, claimed strictly in order at the camp tent for gold, gems, lore, XP and Reputation. Progress is lifetime-based, so it happily spans many islands and ascensions: gather and build (Ch. I), work the chains and brew blessings (Ch. II), hold the shore against waves and bosses (Ch. III), survive the Northgard year — seasons, winter, lore, gear, feasts (Ch. IV), raise a Kingdom and master the forge (Ch. V), chase 50/100 waves, Mastery 40 and Realm 5 in Endless (Ch. VI), complete the Eternal Hearth — decorations, beauty, the Trader Caravan, storms and mastered workers (Ch. VII), then chase the Smoke & Elder horizons — smoked fish, Elder Krakens, treasure hunting and the Eternal Realm (Ch. VIII). See [docs/living_charter.md](docs/living_charter.md) for the full roadmap.
 
 New/refined systems in this pass:
 
 - **Workers in the world:** hired villagers/golems are visible, walk to their job, harvest deposits and dig ruins on their own, and staff production buildings. Right-click any deposit, ruin or building to assign/unassign.
 - **Building levels (Lv.1–3) & demolish:** upgrade any building for speed, multiplied housing/comfort, bigger market sales and more lore — or tear it down for a 50% refund and rebuild your base differently.
 - **BTD6 tower specializations:** at Lv.3 pick Path A or B for every tower (Sharpshooter/Multishot arrows, Mortar/Cluster cannons, Deep Chill/Ice Shards frost, Arc Storm/Overcharger tesla, Siege Piercer/Deadeye ballista, Solar Lance/War Aura beacon, and the honey-powered Hive Tower's Royal Guard/Honey Trap bee swarms); paths double in strength at Lv.5 and can be re-specialized for gold.
-- **Elite wave affixes:** every 10th wave is Swift, Armored, Regenerating, Giant, Phasing (ghostly raiders immune to slows) or Brooding (raiders burst into scouts on death) — check the forecast in the Defend tab and plan your towers (and Rally Horn) around it.
+- **Elite wave affixes:** every 10th wave is Swift, Armored, Regenerating, Giant, Phasing (ghostly raiders immune to slows) or Brooding (raiders burst into scouts on death) — call the raid from the camp tent and plan your towers (and Rally Horn) around it.
 - **0.3.0 additions:** Trader Caravan rotating offers, weather fronts (rain crops, storms slow workers), worker professions with XP levels, decorations & beauty tiers, the Hive Tower with honey costs, Windmill/Smokehouse production chains, Storm Heron & Stone Golem raiders, and a fully synthesized sound bank (**M** to mute).
 - **Island Temperaments:** each island rolls two seeded mutators (Bountiful, Golden Shoals, Raider Seas, Lore-Rich, Fertile, Stony, Frostbitten, Guild Port), previewable on the Voyage screen before you set sail — reroll the seed, pick your island's flavour, replay forever.
-- **Polish:** feasts now keep the camp warm in winter, the HUD tracker follows the Charter, and chopping/mining, town production, defense, seasons and the meta-progression all pay into the same lifetime counters and achievements.
+- **Polish:** feasts now keep the camp warm in winter, the camp menu follows the Charter, and chopping/mining, town production, defense, seasons and the meta-progression all pay into the same lifetime counters and achievements.

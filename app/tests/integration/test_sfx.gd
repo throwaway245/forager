@@ -99,12 +99,13 @@ func test_muted_world_stays_silent() -> void:
 	assert_false(any_assigned)
 
 
-func test_hud_sound_button_toggles() -> void:
-	var hud: HudJuice = _world.juice_hud
-	assert_true(hud != null)
-	assert_true(hud._sound_button != null)
+func test_camp_menu_sound_button_toggles() -> void:
+	_world.open_tent_menu()
+	_world.world_hud.refresh_now()
+	var button: Button = _world.world_hud.sound_button
+	assert_true(button != null)
 	assert_false(_state.sound_muted)
-	hud._sound_button.pressed.emit()
+	button.pressed.emit()
 	assert_true(_state.sound_muted)
-	hud._refresh()
-	assert_true(hud._sound_button.text.contains("OFF"))
+	_world.world_hud.refresh_now()
+	assert_true(_world.world_hud.sound_button.text.contains("OFF"))

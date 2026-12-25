@@ -122,6 +122,20 @@ func open(opener: Node2D) -> void:
 	sprite.play(&"open")
 
 
+## The chest is a physical object: clicking it opens or closes the lid (and the
+## menu that goes with it) just like pressing the tool button beside it.
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton):
+		return
+	var mb: InputEventMouseButton = event as InputEventMouseButton
+	if not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if get_local_mouse_position().distance_to(Vector2(0, -8)) > 20.0:
+		return
+	toggle(null)
+	get_viewport().set_input_as_handled()
+
+
 ## Plays the opening backwards, from wherever the lid is.
 func close() -> void:
 	_opener = null

@@ -616,7 +616,7 @@ func _execute_monster_attack(m: MonsterObj, target_info: Dictionary) -> void:
 			defense.spawn_burst(t_pos, Color("#ffaa44"), 7)
 		if _alert_cd <= 0.0 and state != null:
 			_alert_cd = 6.0
-			state.notice.emit("Structure under attack! Build towers or repair in Def. tab.")
+			state.notice.emit("Structure under attack! Raise towers or repair at the camp tent.")
 
 
 func _update_night_shader() -> void:

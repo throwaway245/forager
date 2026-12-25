@@ -6,13 +6,16 @@ extends StaticBody2D
 
 const HIDING_ALPHA: float = 0.55
 const FADE_SECONDS: float = 0.15
+## Clicking this box on the tent opens the camp menu.
+const CLICK_BOX: Rect2 = Rect2(-30, -72, 60, 72)
+
+## The player clicked the tent, which opens the camp menu.
+signal clicked
 
 var base_level: int = 1
 
 var _fade: Tween
 var _pop: Tween
-var _badge_bg: ColorRect
-var _badge_label: Label
 var _pennant: ColorRect
 
 @onready var sprite: Sprite2D = $Sprite
@@ -22,39 +25,33 @@ var _pennant: ColorRect
 func _ready() -> void:
 	behind_area.body_entered.connect(_on_behind_body_entered)
 	behind_area.body_exited.connect(_on_behind_body_exited)
-	_build_level_badge()
+	_build_pennant()
 	set_level(base_level, str(ClickyCatalog.get_stage(base_level)["name"]), false)
 
 
-func _build_level_badge() -> void:
+func _build_pennant() -> void:
 	_pennant = ColorRect.new()
 	_pennant.size = Vector2(5, 5)
 	_pennant.position = Vector2(-2, -69)
 	_pennant.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_pennant)
 
-	_badge_bg = ColorRect.new()
-	_badge_bg.color = Color("#1d1610", 0.90)
-	_badge_bg.size = Vector2(62, 15)
-	_badge_bg.position = Vector2(-31, -85)
-	_badge_bg.z_index = 6
-	_badge_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_badge_bg)
 
-	_badge_label = Label.new()
-	_badge_label.size = _badge_bg.size
-	_badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_badge_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_badge_label.add_theme_font_size_override("font_size", 8)
-	_badge_label.add_theme_color_override("font_color", Color("#ffd56a"))
-	_badge_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_badge_bg.add_child(_badge_label)
+## The tent is a physical object: clicking it opens the camp menu.
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton):
+		return
+	var mb: InputEventMouseButton = event as InputEventMouseButton
+	if not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if not CLICK_BOX.has_point(get_local_mouse_position()):
+		return
+	clicked.emit()
+	get_viewport().set_input_as_handled()
 
 
 func set_level(level: int, _stage_name: String = "", celebrate: bool = false) -> void:
 	base_level = clampi(level, 1, 10)
-	if _badge_label != null:
-		_badge_label.text = "Lv.%d Base" % base_level
 	if _pennant != null:
 		if base_level >= 10:
 			_pennant.color = Color("#ffd54f")

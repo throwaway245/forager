@@ -134,15 +134,11 @@ func test_timed_rotation_and_save_persistence() -> void:
 	assert_eq(_state.lifetime_trades, 1)
 
 
-func test_trade_tab_opens_and_executes() -> void:
-	_world.town_panel.set_open(true)
-	_world.town_panel.show_tab(TownPanel.Tab.TRADE)
+func test_ship_menu_opens_and_executes_trades() -> void:
+	_world.open_ship_menu()
 	_state.trader_offers = [_manual("swap", "wood", 10, "planks", 5, 0)]
 	_state.add_resource(&"wood", 20)
-	_world.town_panel._refresh()
-	_world.town_panel._sync_trader_offers()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	assert_eq(_world.town_panel._trade_box.get_child_count(), 1)
+	_world.world_hud.refresh_now()
+	assert_eq(_world.world_hud.trade_buttons.size(), 1)
 	assert_true(_state.execute_trade(0))
 	assert_eq(_state.get_resource(&"planks"), 5)

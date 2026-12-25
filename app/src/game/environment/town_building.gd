@@ -4,6 +4,11 @@ extends StaticBody2D
 
 ## Ground area that blocks movement, relative to the origin.
 const FOOTPRINT: Rect2 = Rect2(-11, -12, 22, 12)
+## Clicking this box opens the building menu.
+const CLICK_BOX: Rect2 = Rect2(-18, -44, 36, 48)
+
+## The player clicked the building, which opens its menu.
+signal left_clicked(building: TownBuilding)
 
 var kind: StringName = &"hut"
 var building_id: int = 0
@@ -65,8 +70,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if state == null or not (event is InputEventMouseButton):
 		return
 	var mb: InputEventMouseButton = event as InputEventMouseButton
-	if not mb.pressed or mb.button_index != MOUSE_BUTTON_RIGHT:
+	if not mb.pressed:
 		return
-	if get_local_mouse_position().distance_to(Vector2(0, -8)) <= 20.0:
+	var local: Vector2 = get_local_mouse_position()
+	if mb.button_index == MOUSE_BUTTON_LEFT and CLICK_BOX.has_point(local):
+		left_clicked.emit(self)
+		get_viewport().set_input_as_handled()
+		return
+	if mb.button_index != MOUSE_BUTTON_RIGHT:
+		return
+	if local.distance_to(Vector2(0, -8)) <= 20.0:
 		try_assign_worker()
 		get_viewport().set_input_as_handled()

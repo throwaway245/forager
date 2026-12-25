@@ -113,12 +113,13 @@ func test_contracts_achievements_forge_and_ascension() -> void:
 	copy.free()
 
 
-func test_town_defend_meta_tabs_and_voyage_medals_page() -> void:
-	_world.town_panel.set_open(true)
-	_world.town_panel.show_tab(TownPanel.Tab.DEFEND)
-	assert_true(_world.town_panel.send_wave_button != null)
-	_world.town_panel.show_tab(TownPanel.Tab.PRESTIGE)
-	assert_true(_world.town_panel.ascend_button != null)
+func test_camp_menu_defends_ascends_and_voyage_medals_page() -> void:
+	_world.open_tent_menu()
+	_world.world_hud.refresh_now()
+	var menu: WorldHud = _world.world_hud
+	assert_true(menu.wave_button != null)
+	assert_true(menu.ascend_button != null)
+	assert_true(menu.tower_buttons.size() > 0)
 
 	_world.voyage_requested.emit()
 	await get_tree().process_frame

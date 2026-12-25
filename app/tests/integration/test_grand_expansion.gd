@@ -55,9 +55,7 @@ func test_seasons_winter_and_feast() -> void:
 	assert_true(_state.feast_timer > 0.0)
 
 
-func test_clans_lore_tree_and_harvest_drone() -> void:
-	assert_true(_state.set_clan(&"raven"))
-	assert_eq(_state.clan, &"raven")
+func test_lore_tree_and_harvest_drone() -> void:
 	# Lore prereqs enforced
 	assert_false(_state.can_unlock_lore(&"auto_2"))
 	_state.lore = 400
@@ -135,7 +133,7 @@ func test_gear_tiers_synergies_and_automation_chain() -> void:
 	assert_true(_state.get_automation_chain_mult() > chain0)
 
 
-func test_shrines_expeditions_town_clan_tab_and_save_load() -> void:
+func test_shrines_expeditions_camp_menu_and_save_load() -> void:
 	assert_eq(_world.atmosphere.get_shrine_count(), 5)
 	assert_true(_state.activate_shrine(&"wisdom"))
 	assert_eq(_state.active_shrine, &"wisdom")
@@ -149,15 +147,13 @@ func test_shrines_expeditions_town_clan_tab_and_save_load() -> void:
 	assert_eq(_state.active_expeditions.size(), 0)
 	assert_true(_state.star_gems > gems_before)
 
-	# Town panel exposes the new Clan tab cleanly
-	_world.town_panel.set_open(true)
-	_world.town_panel.show_tab(TownPanel.Tab.CLAN)
-	assert_eq(_world.town_panel.clan_buttons.size(), 3)
-	assert_eq(_world.town_panel.lore_buttons.size(), 12)
-	assert_eq(_world.town_panel.expedition_buttons.size(), 5)
+	# The camp menu exposes the lore tree and every expedition
+	_world.open_tent_menu()
+	_world.world_hud.refresh_now()
+	assert_eq(_world.world_hud.lore_buttons.size(), 12)
+	assert_eq(_world.world_hud.expedition_buttons.size(), 5)
 
 	# Full save/load round-trip preserves all new fields
-	_state.set_clan(&"wolf")
 	_state.season_index = 2
 	_state.year = 3
 	_state.lore = 77
@@ -169,7 +165,6 @@ func test_shrines_expeditions_town_clan_tab_and_save_load() -> void:
 	copy.save_path = SAVE_PATH
 	copy.enable_autosave = false
 	assert_true(copy.load_from_disk())
-	assert_eq(copy.clan, &"wolf")
 	assert_eq(copy.season_index, 2)
 	assert_eq(copy.year, 3)
 	assert_eq(copy.lore, 65)

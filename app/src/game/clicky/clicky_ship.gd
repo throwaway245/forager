@@ -28,12 +28,15 @@ func _ready() -> void:
 	_sprite.centered = true
 	add_child(_sprite)
 
+	# Only the sailing countdown stays on the world; the rest lives in the
+	# ship's own menu so nothing hangs over the play area.
 	_badge = Label.new()
 	_badge.position = Vector2(-22, -25)
 	_badge.add_theme_font_size_override(&"font_size", 6)
 	_badge.add_theme_color_override(&"font_color", Color("#ffe37a"))
 	_badge.add_theme_color_override(&"font_outline_color", Color("#1e1816"))
 	_badge.add_theme_constant_override(&"outline_size", 1)
+	_badge.visible = false
 	add_child(_badge)
 
 
@@ -42,12 +45,9 @@ func _process(delta: float) -> void:
 	_sprite.position.y = sin(_bob_t) * 1.8
 	if state == null:
 		return
+	_badge.visible = state.ship_in_transit
 	if state.ship_in_transit:
 		_badge.text = "Sailing %.0fs" % maxf(0.0, state.ship_cooldown_left)
-	else:
-		var cargo: int = state.get_ship_cargo_total()
-		var cap: int = state.get_ship_capacity()
-		_badge.text = "Ship %d/%d" % [cargo, cap] if cargo > 0 else "Ship [Click]"
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -3,7 +3,7 @@
 The Charter is the spine that ties Forager (hand gathering), Clicky Islands
 (incremental town), BTD6 (tower defense), Lego Fortnite (base building &
 villagers), Mini Land (adjacency/synergy), Terrafactor (automation chains &
-drones), Bad North (coastal last stands) and Northgard (seasons, clans, lore)
+drones), Bad North (coastal last stands) and Northgard (seasons, lore, feasts)
 into one continuous journey. Objectives live in
 `app/src/game/clicky/chronicle_catalog.gd`; progress, claiming and lifetime
 counters live in `ClickyState` (`get_chronicle_metric`,
@@ -12,7 +12,8 @@ counters live in `ClickyState` (`get_chronicle_metric`,
 ## How it plays
 
 - Claimed **strictly in order** — the next objective is always the goal, shown
-  in the HUD tracker (under the hearts), the Town Chart. tab, and voyage prep.
+  in the camp tent's menu (the only ingame menu besides your inventory) and
+  before a voyage.
 - Metrics are **lifetime counters**, so a 60-second island hop never wastes
   progress and Ascension realms make later chapters faster, not shorter.
 - Rewards alternate currencies (gold → gems → lore → XP → Reputation) so each
@@ -26,7 +27,7 @@ counters live in `ClickyState` (`get_chronicle_metric`,
 | I · First Law | gather 25 → hire 2 → Base Lv.2 → first ship | deposits, trees, building, worker assignment (right-click!), shipping | 0–1 h |
 | II · The Workshop | 1,000 gathered, fossils, Base Lv.4, 8 buildings, first brew | production chains, ruins→artifacts, Market auto-sell, Cauldron blessings | 1–6 h |
 | III · Guard the Shore | first tower → 5 waves → 100 kills → 3 bosses | BTD6 towers, target modes, Rally Horn, upgrade paths | 4–10 h |
-| IV · The Northgard Year | Year 2, 3 lore nodes, Iron Gear, first feast | seasons/winter warmth, clan doctrines, lore tree, gear workbench | 8–16 h |
+| IV · The Northgard Year | Year 2, 3 lore nodes, Iron Gear, first feast | seasons/winter warmth, lore tree, gear workbench | 8–16 h |
 | V · King & Forge | Kingdom, 5 building upgrades, 6 artifacts, Mastery 15, 20 contracts | Lv.3 buildings, Star Gem Forge, ascension prep | 14–28 h |
 | VI · Eternal | 50/100 waves, Realm 1/5, 10 islands, Mastery 40 | elite affixes, Temperaments, endless realms | 28–50 h+ |
 

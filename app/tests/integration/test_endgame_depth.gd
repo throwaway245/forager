@@ -93,10 +93,10 @@ func test_gear_tiers_six_and_seven() -> void:
 	assert_eq(t7_name, "Eternal Gear")
 
 
-func test_town_panel_stage_title_uses_new_max() -> void:
+func test_camp_menu_title_uses_new_max() -> void:
 	_state.stage = 11
-	_world.town_panel.set_open(true)
-	_world.town_panel._refresh()
-	var title: String = _world.town_panel._stage_title.text
+	_world.open_tent_menu()
+	_world.world_hud.refresh_now()
+	var title: String = _world.world_hud._title.text
 	assert_true(title.contains("/12"))
-	assert_true(title.contains("Empire"))
+	assert_true(_world.world_hud._sub.text.contains("Empire"))
