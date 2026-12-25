@@ -1,6 +1,6 @@
 class_name ChronicleCatalog
 extends RefCounted
-## The Living Charter: a 40-objective guided campaign that stitches every
+## The Living Charter: a 50-objective guided campaign that stitches every
 ## system together into one long, replayable journey (roughly 50 hours):
 ## gather and build, work the production chains, defend the shore, survive
 ## the Northgard year, reach Kingdom, then chase waves, mastery and realms.
@@ -16,6 +16,7 @@ const CHAPTER_YEAR: StringName = &"northgard_year"
 const CHAPTER_KING: StringName = &"king_and_forge"
 const CHAPTER_ETERNAL: StringName = &"eternal"
 const CHAPTER_HEARTH: StringName = &"hearth_eternal"
+const CHAPTER_SMOKE_ELDER: StringName = &"smoke_elder"
 
 const CHAPTER_NAMES: Dictionary = {
 	&"first_law": "Chapter I · First Law",
@@ -25,6 +26,7 @@ const CHAPTER_NAMES: Dictionary = {
 	&"king_and_forge": "Chapter V · King & Forge",
 	&"eternal": "Chapter VI · Eternal",
 	&"hearth_eternal": "Chapter VII · The Eternal Hearth",
+	&"smoke_elder": "Chapter VIII · Smoke & Elder",
 }
 
 ## Metric key -> player-facing description of what is being counted.
@@ -63,6 +65,8 @@ const METRIC_LABELS: Dictionary = {
 	&"storms": "Storms weathered (lifetime)",
 	&"weather_rolls": "Weather fronts rolled (lifetime)",
 	&"worker_level": "Best worker skill level",
+	&"smoked_fish": "Smoked Fish smoked (lifetime)",
+	&"elder_kills": "Elder Krakens defeated (lifetime)",
 }
 
 const OBJECTIVES: Array[Dictionary] = [
@@ -113,6 +117,17 @@ const OBJECTIVES: Array[Dictionary] = [
 	{"id": &"c_worker_lv5", "chapter": &"hearth_eternal", "name": "Master Foreman", "desc": "Train any worker to skill Lv.5 (they earn Gather/Craft XP on the job).", "metric": &"worker_level", "target": 5, "reward": {"gems": 25}},
 	{"id": &"c_empire_11", "chapter": &"hearth_eternal", "name": "Empire Builder", "desc": "Raise any island to Base Lv.11 (Empire).", "metric": &"stage_best", "target": 11, "reward": {"gems": 30, "rep": 150}},
 	{"id": &"c_eternal_gear", "chapter": &"hearth_eternal", "name": "Eternal Gear", "desc": "Craft Eternal Gear (tier 7) at the workbench — the Charter's last word.", "metric": &"gear_tier", "target": 7, "reward": {"gold": 8000, "gems": 50, "rep": 100}},
+	# Chapter VIII · Smoke & Elder — clearwater provisions, deep waves, horizons.
+	{"id": &"c_smoke_25", "chapter": &"smoke_elder", "name": "Smokehouse Regular", "desc": "Smoke 25 fish in a Smokehouse (2 Fish + 1 Wood each; a Fishing Pier keeps the nets full).", "metric": &"smoked_fish", "target": 25, "reward": {"gold": 900}},
+	{"id": &"c_elder_1", "chapter": &"smoke_elder", "name": "Elder Down", "desc": "Defeat the Elder Kraken! It anchors every 10th wave and bursts into scouts.", "metric": &"elder_kills", "target": 1, "reward": {"gems": 25}},
+	{"id": &"c_events_40", "chapter": &"smoke_elder", "name": "Treasure Hunter", "desc": "Claim 40 world events: fallen stars, golden beetles, treasure bottles, spring blooms and harvest bounties.", "metric": &"events", "target": 40, "reward": {"gems": 20}},
+	{"id": &"c_smoke_100", "chapter": &"smoke_elder", "name": "Smoke Tycoon", "desc": "Smoke 100 fish over your whole journey.", "metric": &"smoked_fish", "target": 100, "reward": {"gold": 2500, "lore": 40}},
+	{"id": &"c_boss_10", "chapter": &"smoke_elder", "name": "Krakenbane", "desc": "Defeat 10 wave bosses (Kraken Lords every 5th wave, Elder Krakens every 10th).", "metric": &"bosses", "target": 10, "reward": {"gold": 3000, "gems": 25}},
+	{"id": &"c_elder_3", "chapter": &"smoke_elder", "name": "Triple Crown", "desc": "Defeat the Elder Kraken 3 times.", "metric": &"elder_kills", "target": 3, "reward": {"gold": 4000, "gems": 30}},
+	{"id": &"c_beauty_60", "chapter": &"smoke_elder", "name": "Eternal Garden", "desc": "Reach 60 Island Beauty at once. Fountains, statues and banners — upgraded decorations shine brighter.", "metric": &"beauty_peak", "target": 60, "reward": {"gems": 35}},
+	{"id": &"c_mead_100", "chapter": &"smoke_elder", "name": "Mead Hall Legend", "desc": "Brew 100 Mead in a Meadery (2 Honey + 1 Wheat each).", "metric": &"mead", "target": 100, "reward": {"gold": 5000, "lore": 60}},
+	{"id": &"c_realm_8", "chapter": &"smoke_elder", "name": "Realmwalker", "desc": "Ascend to Realm 8 (Astral Dominion) from the Meta tab.", "metric": &"realm", "target": 8, "reward": {"gems": 60, "rep": 150}},
+	{"id": &"c_eternal_12", "chapter": &"smoke_elder", "name": "Eternal Master", "desc": "Raise any island to Base Lv.12 (Eternal Realm) — the Charter's grand horizon.", "metric": &"stage_best", "target": 12, "reward": {"gold": 15000, "gems": 80, "rep": 200}},
 ]
 
 

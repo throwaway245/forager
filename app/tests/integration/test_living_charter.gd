@@ -45,7 +45,7 @@ func _seed_without(temp_ids: Array[StringName]) -> int:
 
 
 func test_chronicle_catalog_is_complete() -> void:
-	assert_eq(ChronicleCatalog.OBJECTIVES.size(), 40)
+	assert_eq(ChronicleCatalog.OBJECTIVES.size(), 50)
 	var seen: Dictionary = {}
 	for objective: Dictionary in ChronicleCatalog.OBJECTIVES:
 		var oid: StringName = objective["id"]

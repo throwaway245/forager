@@ -26,7 +26,7 @@ func after_each() -> void:
 
 
 func test_chapter7_catalog_shape() -> void:
-	assert_eq(ChronicleCatalog.OBJECTIVES.size(), 40)
+	assert_eq(ChronicleCatalog.OBJECTIVES.size(), 50)
 	assert_true(ChronicleCatalog.CHAPTER_NAMES.has(&"hearth_eternal"))
 	var chapter7: Array[StringName] = [
 		&"c_decor_10", &"c_beauty_25", &"c_honey_250", &"c_trades_15", &"c_mead_25",
@@ -124,15 +124,17 @@ func test_full_charter_completion() -> void:
 	_state.peak_beauty = 99.0
 	_state.lifetime_trades = 99
 	_state.lifetime_honey = 999
-	_state.lifetime_mead = 99
+	_state.lifetime_mead = 999
 	_state.lifetime_storms = 99
 	_state.lifetime_weather_rolls = 99
 	_state.best_worker_level = 9
+	_state.lifetime_smoked_fish = 999
+	_state.elder_kills = 99
 	var guard: int = 0
 	while _state.can_claim_chronicle() and guard < 100:
 		assert_true(_state.claim_chronicle_current())
 		guard += 1
-	assert_eq(_state.chronicle_claimed.size(), 40)
+	assert_eq(_state.chronicle_claimed.size(), 50)
 	assert_true(_state.get_chronicle_current().is_empty())
 	assert_false(_state.can_claim_chronicle())
 	assert_false(_state.claim_chronicle_current())

@@ -2644,6 +2644,10 @@ func get_chronicle_metric(metric: StringName) -> int:
 			return lifetime_weather_rolls
 		&"worker_level":
 			return best_worker_level
+		&"smoked_fish":
+			return lifetime_smoked_fish
+		&"elder_kills":
+			return elder_kills
 	return 0
 
 

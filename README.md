@@ -153,7 +153,7 @@ The world includes the complete Clicky Islands incremental city-builder loop alo
 
 ### The Living Charter (0.3.0) — roughly 50 hours, guided
 
-Every system now feeds one **40-objective Charter** (Town → Chart.), claimed strictly in order for gold, gems, lore, XP and Reputation. Progress is lifetime-based, so it happily spans many islands and ascensions: gather and build (Ch. I), work the chains and brew blessings (Ch. II), hold the shore against waves and bosses (Ch. III), survive the Northgard year — seasons, winter, lore, gear, feasts (Ch. IV), raise a Kingdom and master the forge (Ch. V), chase 50/100 waves, Mastery 40 and Realm 5 in Endless (Ch. VI), and complete the Eternal Hearth — decorations, beauty, the Trader Caravan, storms and mastered workers (Ch. VII). See [docs/living_charter.md](docs/living_charter.md) for the full roadmap.
+Every system now feeds one **50-objective Charter** (Town → Chart.), claimed strictly in order for gold, gems, lore, XP and Reputation. Progress is lifetime-based, so it happily spans many islands and ascensions: gather and build (Ch. I), work the chains and brew blessings (Ch. II), hold the shore against waves and bosses (Ch. III), survive the Northgard year — seasons, winter, lore, gear, feasts (Ch. IV), raise a Kingdom and master the forge (Ch. V), chase 50/100 waves, Mastery 40 and Realm 5 in Endless (Ch. VI), complete the Eternal Hearth — decorations, beauty, the Trader Caravan, storms and mastered workers (Ch. VII), then chase the Smoke & Elder horizons — smoked fish, Elder Krakens, treasure hunting and the Eternal Realm (Ch. VIII). See [docs/living_charter.md](docs/living_charter.md) for the full roadmap.
 
 New/refined systems in this pass:
 
