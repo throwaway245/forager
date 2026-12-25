@@ -86,7 +86,7 @@ const WILDLIFE: Dictionary = {
 	},
 }
 
-const MONSTER_ORDER: Array[StringName] = [&"slime", &"goblin", &"wolf", &"golem", &"wraith"]
+const MONSTER_ORDER: Array[StringName] = [&"slime", &"goblin", &"wolf", &"golem", &"wraith", &"imp"]
 
 const MONSTERS: Dictionary = {
 	&"slime": {
@@ -141,6 +141,24 @@ const MONSTERS: Dictionary = {
 		"drop_res": &"stone",
 		"drop_amt": 2,
 		"radius": 7.0,
+		"target": &"player",
+	},
+	&"imp": {
+		"name": "Ember Imp",
+		"hp": 18.0,
+		"speed": 46.0,
+		"damage": 1,
+		"struct_dmg": 5.0,
+		"gold": 11,
+		"xp": 12,
+		"gems": 0,
+		"lore": 1,
+		"armor": 0.0,
+		"color": Color("#e06834"),
+		"eye": Color("#ffd54f"),
+		"drop_res": &"honey",
+		"drop_amt": 2,
+		"radius": 5.0,
 		"target": &"player",
 	},
 	&"golem": {

@@ -73,7 +73,7 @@ func test_upgrade_to_empire_end_to_end() -> void:
 
 
 func test_gear_tiers_six_and_seven() -> void:
-	assert_eq(GrandCatalog.GEAR_TIERS.size(), 8)
+	assert_eq(GrandCatalog.GEAR_TIERS.size(), 9)
 	_state.gear_tier = 5
 	_state.add_gold(100000)
 	_state.add_resource(&"tools", 200)

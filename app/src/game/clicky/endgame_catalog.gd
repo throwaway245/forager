@@ -180,6 +180,7 @@ const REALMS: Array[Dictionary] = [
 	{"level": 8, "name": "Astral Dominion", "mult": 256.0, "color": Color("#b4ff7a")},
 	{"level": 9, "name": "Celestial Crown", "mult": 512.0, "color": Color("#ffe48f")},
 	{"level": 10, "name": "Eternal Sovereign", "mult": 1024.0, "color": Color("#ff944d")},
+	{"level": 11, "name": "Primordial Expanse", "mult": 2048.0, "color": Color("#e879f9")},
 ]
 
 const CONTRACT_TEMPLATES: Array[Dictionary] = [

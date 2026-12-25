@@ -138,6 +138,7 @@ const GEAR_TIERS: Array[Dictionary] = [
 	{"tier": 5, "name": "Sunstone Gear", "gold": 1800, "cost": {&"tools": 16, &"pearls": 10}, "click_bonus": 32, "crit_bonus": 0.22, "color": Color("#ff944d")},
 	{"tier": 6, "name": "Starforged Gear", "gold": 4500, "cost": {&"tools": 24, &"mead": 10}, "click_bonus": 48, "crit_bonus": 0.30, "color": Color("#7dd3fc")},
 	{"tier": 7, "name": "Eternal Gear", "gold": 9000, "cost": {&"tools": 40, &"pearls": 22, &"mead": 16}, "click_bonus": 70, "crit_bonus": 0.38, "color": Color("#f0abfc")},
+	{"tier": 8, "name": "Primordial Gear", "gold": 16000, "cost": {&"tools": 60, &"pearls": 36, &"mead": 28, &"amber": 18}, "click_bonus": 95, "crit_bonus": 0.45, "color": Color("#e879f9")},
 ]
 
 # 6 Camp Comfort Tiers
