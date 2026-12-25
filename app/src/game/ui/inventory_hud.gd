@@ -185,9 +185,6 @@ func _build_ui() -> void:
 	main_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	_overlay_center.add_child(main_hbox)
 
-	# Left slim tab rail (inspired by the "Tab" vertical icon strip in reference).
-	main_hbox.add_child(_build_left_rail())
-
 	# Center Inventory Grid Panel (9x5 = 45 slots).
 	main_hbox.add_child(_build_bag_panel())
 
@@ -218,56 +215,6 @@ func _build_ui() -> void:
 
 	for i: int in range(InventoryModel.HOTBAR_SIZE):
 		hb.add_child(_create_slot_control(i, SLOT_SIZE, str(i + 1)))
-
-
-func _build_left_rail() -> Control:
-	var rail_vbox := VBoxContainer.new()
-	rail_vbox.add_theme_constant_override(&"separation", 6)
-	rail_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-
-	var tab_hint := Label.new()
-	tab_hint.text = "Tab"
-	tab_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tab_hint.add_theme_font_size_override(&"font_size", 11)
-	tab_hint.add_theme_color_override(&"font_color", COL_TEXT_MUTED)
-	rail_vbox.add_child(tab_hint)
-
-	var rail_panel := PanelContainer.new()
-	rail_panel.add_theme_stylebox_override(&"panel", _make_box(COL_PANEL_BG, COL_PANEL_BORDER, 1, 5, 6, 6))
-	rail_vbox.add_child(rail_panel)
-
-	var icons_v := VBoxContainer.new()
-	icons_v.add_theme_constant_override(&"separation", 6)
-	rail_panel.add_child(icons_v)
-
-	# Active "Bag" rail button styled with the warm amber-gold frame.
-	var bag_btn := Button.new()
-	bag_btn.custom_minimum_size = Vector2(36, 36)
-	bag_btn.focus_mode = Control.FOCUS_NONE
-	bag_btn.text = "B"
-	bag_btn.tooltip_text = "Inventory (Tab / I / E)"
-	bag_btn.add_theme_font_size_override(&"font_size", 14)
-	bag_btn.add_theme_color_override(&"font_color", COL_TEXT_GOLD)
-	bag_btn.add_theme_stylebox_override(&"normal", _make_box(COL_SLOT_ACTIVE_BG, COL_SLOT_ACTIVE_BORDER, 2, 4, 0, 0))
-	bag_btn.add_theme_stylebox_override(&"hover", _make_box(COL_SLOT_ACTIVE_BG, COL_SLOT_ACTIVE_BORDER, 2, 4, 0, 0))
-	bag_btn.add_theme_stylebox_override(&"pressed", _make_box(COL_SLOT_ACTIVE_BG, COL_SLOT_ACTIVE_BORDER, 2, 4, 0, 0))
-	icons_v.add_child(bag_btn)
-
-	# Close rail button mirrors the compact circular/framed warm button.
-	var close_btn := Button.new()
-	close_btn.custom_minimum_size = Vector2(36, 36)
-	close_btn.focus_mode = Control.FOCUS_NONE
-	close_btn.text = "×"
-	close_btn.tooltip_text = "Close (Esc)"
-	close_btn.add_theme_font_size_override(&"font_size", 16)
-	close_btn.add_theme_color_override(&"font_color", COL_TEXT_GOLD)
-	close_btn.add_theme_stylebox_override(&"normal", _make_box(COL_CLOSE_BG, COL_CLOSE_BORDER, 1, 4, 0, 0))
-	close_btn.add_theme_stylebox_override(&"hover", _make_box(Color("#4c362e"), COL_SLOT_ACTIVE_BORDER, 2, 4, 0, 0))
-	close_btn.add_theme_stylebox_override(&"pressed", _make_box(COL_CLOSE_BG, COL_SLOT_ACTIVE_BORDER, 2, 4, 0, 0))
-	close_btn.pressed.connect(close_inventory)
-	icons_v.add_child(close_btn)
-
-	return rail_vbox
 
 
 func _build_bag_panel() -> Control:

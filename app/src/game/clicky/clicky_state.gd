@@ -99,7 +99,6 @@ var season_index: int = 0
 var season_timer: float = 0.0
 var year: int = 1
 var winter_warm: bool = true
-var clan: StringName = &"settler"
 var lore: int = 0
 var unlocked_lore: Array[StringName] = []
 var feast_timer: float = 0.0
@@ -431,8 +430,6 @@ func get_export_value_multiplier() -> float:
 		mult *= 1.25
 	if get_current_season() == &"summer":
 		mult *= 1.20
-	if clan == &"raven":
-		mult *= 1.30
 	if has_lore(&"eco_3"):
 		mult *= 1.25
 	if active_shrine == &"wealth" and shrine_timer > 0.0:
@@ -456,6 +453,31 @@ func get_resource_sell_price(res_id: StringName) -> int:
 	if has_perk(&"pearl_amber_value") and (res_id == &"amber" or res_id == &"pearls"):
 		mult *= 1.50
 	return maxi(1, roundi(base * mult))
+
+
+## Sells `amount` of a resource straight to the ship's crew for gold.
+## A negative amount sells everything the player carries.
+func sell_resource(res_id: StringName, amount: int = -1) -> int:
+	var def: Dictionary = ClickyCatalog.RESOURCES.get(res_id, {})
+	var rname: String = str(def.get("name", String(res_id)))
+	var have: int = get_resource(res_id)
+	if have <= 0:
+		return 0
+	var qty: int = have if amount < 0 else mini(have, amount)
+	var price: int = get_resource_sell_price(res_id)
+	if qty <= 0 or price <= 0:
+		notice.emit("%s is not worth anything here." % rname)
+		return 0
+	add_resource(res_id, -qty)
+	var earned: int = price * qty
+	add_gold(earned)
+	notice.emit("Sold %d %s for %dg." % [qty, rname, earned])
+	return earned
+
+
+## The current gold price of one unit of `res_id`.
+func sell_price(res_id: StringName) -> int:
+	return get_resource_sell_price(res_id)
 
 
 func get_ship_capacity() -> int:
@@ -495,8 +517,6 @@ func get_comfort() -> float:
 			total += extra_per_house
 	if has_blessing(&"cozy_village"):
 		total += 4.0
-	if clan == &"stag":
-		total *= 1.25
 	return total
 
 
@@ -843,13 +863,12 @@ func get_building_cost(kind: StringName) -> Dictionary:
 	var def: Dictionary = ClickyCatalog.BUILDINGS.get(kind, {})
 	if def.is_empty():
 		return {"gold": 999999, "cost": {}}
-	var disc: float = 0.85 if clan == &"stag" else 1.0
-	var g: int = maxi(1, roundi(float(_i(def["gold"])) * disc))
+	var g: int = maxi(1, _i(def["gold"]))
 	var out_cost: Dictionary = {}
 	var raw_cost: Dictionary = def["cost"]
 	for k: Variant in raw_cost.keys():
 		var rid: StringName = _sn(k)
-		out_cost[rid] = maxi(1, roundi(float(_i(raw_cost[k])) * disc))
+		out_cost[rid] = maxi(1, _i(raw_cost[k]))
 	return {"gold": g, "cost": out_cost}
 
 
@@ -1151,7 +1170,7 @@ func _generate_trader_offers(announce: bool) -> void:
 			})
 	trader_offers_refreshed.emit()
 	if announce:
-		notice.emit("A trader caravan docks! New offers in Town → Trade.")
+		notice.emit("A trader caravan docks! Its offers are listed at the ship.")
 
 
 func describe_trade_offer(offer: Dictionary) -> String:
@@ -1441,7 +1460,7 @@ func toggle_equip_artifact(artifact_id: StringName) -> bool:
 		state_changed.emit()
 		return true
 	if equipped_artifacts.size() >= get_artifact_slot_limit():
-		notice.emit("Artifact slots full! Unlock more in Meta Tree.")
+		notice.emit("Artifact slots full! Unlock more aboard the ship.")
 		return false
 	equipped_artifacts.append(artifact_id)
 	state_changed.emit()
@@ -1618,7 +1637,6 @@ func reset_run_values_only(seed_value: int) -> void:
 	season_timer = 0.0
 	year = 1
 	winter_warm = true
-	clan = &"settler"
 	lore = 0
 	unlocked_lore.clear()
 	feast_timer = 0.0
@@ -1913,8 +1931,6 @@ func sell_tower(tower_id: int) -> bool:
 
 func get_tower_overclock_mult() -> float:
 	var mult: float = 1.0 + float(get_gem_upgrade_level(&"tower_overclock")) * 0.18
-	if clan == &"wolf":
-		mult *= 1.25
 	if has_lore(&"war_2"):
 		mult *= 1.25
 	if active_shrine == &"fury" and shrine_timer > 0.0:
@@ -1970,8 +1986,6 @@ func record_kill(is_boss: bool, gold_val: int, xp_val: int, gem_val: int = 0) ->
 	if is_boss:
 		bosses_defeated += 1
 	var g_mult: float = get_global_yield_mult()
-	if clan == &"wolf":
-		g_mult *= 1.25
 	add_gold(maxi(1, roundi(float(gold_val) * g_mult)))
 	add_xp(xp_val)
 	if gem_val > 0:
@@ -2063,7 +2077,7 @@ func track_contract(cid: StringName, amount: int) -> void:
 			c["progress"] = mini(_i(c["target"]), _i(c["progress"]) + amount)
 			if _i(c["progress"]) >= _i(c["target"]):
 				contract_completed.emit(i, _s(c["label"]))
-				notice.emit("Bounty Ready: %s! (Claim in Meta)" % _s(c["label"]))
+				notice.emit("Bounty Ready: %s! (Claim it at the camp)" % _s(c["label"]))
 
 
 func track_contract_max(cid: StringName, value: int) -> void:
@@ -2074,7 +2088,7 @@ func track_contract_max(cid: StringName, value: int) -> void:
 			c["progress"] = mini(_i(c["target"]), value)
 			if _i(c["progress"]) >= _i(c["target"]):
 				contract_completed.emit(i, _s(c["label"]))
-				notice.emit("Bounty Ready: %s! (Claim in Meta)" % _s(c["label"]))
+				notice.emit("Bounty Ready: %s! (Claim it at the camp)" % _s(c["label"]))
 
 
 func claim_contract(index: int) -> bool:
@@ -2181,24 +2195,12 @@ func add_lore(amount: int) -> void:
 	if amount <= 0:
 		return
 	var mult: float = 1.0
-	if clan == &"raven":
-		mult *= 1.35
 	if active_shrine == &"wisdom" and shrine_timer > 0.0:
 		mult *= 2.0
 	if has_temperament(&"lore_ruins"):
 		mult *= 1.50
 	lore += maxi(1, roundi(float(amount) * mult))
 	state_changed.emit()
-
-
-func set_clan(clan_id: StringName) -> bool:
-	if not (clan_id in GrandCatalog.CLAN_ORDER):
-		return false
-	clan = clan_id
-	var cdef: Dictionary = GrandCatalog.get_clan(clan_id)
-	notice.emit("Sworn to %s (%s)!" % [_s(cdef["name"]), _s(cdef["role"])])
-	state_changed.emit()
-	return true
 
 
 func can_unlock_lore(lore_id: StringName) -> bool:
@@ -2250,7 +2252,7 @@ func start_feast() -> bool:
 	var fc: Dictionary = get_feast_cost()
 	if not spend(_i(fc["gold"]), {&"berries": _i(fc["berries"])}):
 		return false
-	var dur: float = GrandCatalog.FEAST_DURATION + (10.0 if clan == &"stag" else 0.0)
+	var dur: float = GrandCatalog.FEAST_DURATION
 	feast_timer = dur
 	winter_warm = true
 	lifetime_feasts += 1
@@ -2270,8 +2272,6 @@ func trigger_rally() -> bool:
 		return false
 	var dur: float = GrandCatalog.RALLY_DURATION + (4.0 if has_lore(&"war_3") else 0.0)
 	var cd: float = GrandCatalog.RALLY_COOLDOWN
-	if clan == &"wolf":
-		cd *= 0.75
 	if has_lore(&"war_3"):
 		cd *= 0.70
 	rally_timer = dur
@@ -2331,8 +2331,6 @@ func get_automation_chain_mult() -> float:
 		if _f(def.get("cycle", 0.0)) > 0.0 and kind != &"market":
 			unique_prod[kind] = true
 	var bonus: float = float(unique_prod.size()) * 0.10
-	if clan == &"raven" and unique_prod.size() > 0:
-		bonus += 0.25
 	return 1.0 + minf(1.25, bonus)
 
 
@@ -2768,7 +2766,6 @@ func to_save_dict() -> Dictionary:
 		"season_timer": season_timer,
 		"year": year,
 		"winter_warm": winter_warm,
-		"clan": _s(clan),
 		"lore": lore,
 		"unlocked_lore": _to_str_array(unlocked_lore),
 		"feast_timer": feast_timer,
@@ -2936,7 +2933,6 @@ func from_save_dict(data: Dictionary) -> void:
 	season_timer = _f(data.get("season_timer", 0.0))
 	year = maxi(1, _i(data.get("year", 1)))
 	winter_warm = data.get("winter_warm", true) == true
-	clan = _sn(data.get("clan", "settler"))
 	lore = _i(data.get("lore", 0))
 	unlocked_lore = _to_name_array(data.get("unlocked_lore", []))
 	feast_timer = _f(data.get("feast_timer", 0.0))

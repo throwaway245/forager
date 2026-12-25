@@ -297,14 +297,16 @@ func test_ruin_worker_digs_fossil() -> void:
 	assert_true(_state.lifetime_fossils >= 1)
 
 
-func test_town_charter_tab_claims() -> void:
-	_world.town_panel.set_open(true)
-	_world.town_panel.show_tab(TownPanel.Tab.CHARTER)
-	assert_true(_world.town_panel.chronicle_claim_button != null)
+func test_camp_menu_claims_charter_objectives() -> void:
+	_world.open_tent_menu()
+	_world.world_hud.refresh_now()
+	var button: Button = _world.world_hud.charter_claim_button
+	assert_true(button != null)
 	_state.add_resource(&"wood", 30)
-	_world.town_panel._refresh()
-	assert_false(_world.town_panel.chronicle_claim_button.disabled)
-	_world.town_panel.chronicle_claim_button.pressed.emit()
+	_world.world_hud.refresh_now()
+	button = _world.world_hud.charter_claim_button
+	assert_false(button.disabled)
+	button.pressed.emit()
 	assert_eq(_state.chronicle_claimed.size(), 1)
 
 

@@ -1,7 +1,7 @@
 extends TestCase
 ## Ambient audio (v0.3 Batch 12): a procedurally generated 12-second island
 ## ambience (wind swells + birdsong) loops seamlessly under the synthesized
-## SFX bank and follows the same M-key / HUD mute as the one-shots.
+## SFX bank and follows the same M-key / camp-menu mute as the one-shots.
 
 const WORLD_SCENE: PackedScene = preload("res://src/screens/world/world_screen.tscn")
 const SAVE_PATH: String = "user://test_ambient_save.json"
@@ -37,31 +37,34 @@ func test_ambient_stream_loops() -> void:
 
 
 func test_ambient_stream_cached() -> void:
-	SfxBank.set_ambient_muted(_world.juice_hud, false)
+	SfxBank.set_ambient_muted(_world, false)
 	var first: AudioStreamWAV = SfxBank.get_ambient_stream()
 	var second: AudioStreamWAV = SfxBank.get_ambient_stream()
 	assert_true(first == second)
 
 
 func test_ambient_mute_sync() -> void:
-	SfxBank.set_ambient_muted(_world.juice_hud, false)
+	SfxBank.set_ambient_muted(_world, false)
 	assert_true(SfxBank.ambient_playing())
-	SfxBank.set_ambient_muted(_world.juice_hud, true)
+	SfxBank.set_ambient_muted(_world, true)
 	assert_false(SfxBank.ambient_playing())
-	SfxBank.set_ambient_muted(_world.juice_hud, false)
+	SfxBank.set_ambient_muted(_world, false)
 	assert_true(SfxBank.ambient_playing())
 
 
-func test_ambient_follows_hud_toggle() -> void:
-	# Drive the real wiring: state toggle -> HUD refresh -> ambient player.
+func test_ambient_follows_the_camp_menu_toggle() -> void:
+	# Drive the real wiring: state toggle -> world sync -> ambient player.
 	if not _state.sound_muted:
 		_state.toggle_sound()
-	_world.juice_hud._refresh()
+	_world._sync_ambient()
 	assert_false(SfxBank.ambient_playing())
-	var btn_text: String = _world.juice_hud._sound_button.text
-	assert_true(btn_text.contains("OFF"))
+	_world.open_tent_menu()
+	_world.world_hud.refresh_now()
+	var button: Button = _world.world_hud.sound_button
+	assert_true(button != null)
+	assert_true(button.text.contains("OFF"))
 	_state.toggle_sound()
-	_world.juice_hud._refresh()
+	_world._sync_ambient()
 	assert_true(SfxBank.ambient_playing())
-	var btn_text2: String = _world.juice_hud._sound_button.text
-	assert_true(btn_text2.contains("ON"))
+	_world.world_hud.refresh_now()
+	assert_true(_world.world_hud.sound_button.text.contains("ON"))

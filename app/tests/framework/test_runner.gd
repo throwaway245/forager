@@ -26,6 +26,11 @@ func _run_all() -> void:
 		for script_path: String in _find_tests(root_path):
 			await _run_script(script_path)
 
+	# Let whatever the last test freed settle before the engine shuts down, so a
+	# clean run never ends with "leaked at exit" noise from pending tweens.
+	await process_frame
+	await process_frame
+
 	if _passed + _failed == 0:
 		_report("test discovery", ["no tests matched"])
 	var stray_errors: PackedStringArray = _errors.take()

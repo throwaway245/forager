@@ -1,7 +1,7 @@
 class_name GrandCatalog
 extends RefCounted
 ## Cross-genre expansion definitions blending:
-## - Northgard: 4-Season cycle, Winter survival, 3 Clan Doctrines, 12-Node Lore Tree, Feast
+## - Northgard: 4-Season cycle, Winter survival, 12-Node Lore Tree, Feast
 ## - BTD6 + Bad North: Target Modes, Rally Horn overdrive
 ## - Lego Fortnite + Mini Land: 6 Gear Tiers, 6 Comfort Tiers, Biome Adjacency Synergies
 ## - Terrafactor: Factory Automation Chain bonuses
@@ -82,28 +82,6 @@ const WEATHER_WEIGHTS: Dictionary = {
 	&"summer": {&"clear": 55, &"rain": 22, &"storm": 15, &"snow": 0, &"fog": 4},
 	&"autumn": {&"clear": 40, &"rain": 32, &"storm": 12, &"snow": 4, &"fog": 16},
 	&"winter": {&"clear": 34, &"rain": 6, &"storm": 8, &"snow": 44, &"fog": 8},
-}
-
-const CLAN_ORDER: Array[StringName] = [&"stag", &"wolf", &"raven"]
-const CLANS: Dictionary = {
-	&"stag": {
-		"name": "Stag Clan",
-		"role": "Builder",
-		"color": Color("#6fd47c"),
-		"desc": "-15% Build cost · +25% Comfort · +10s Feast",
-	},
-	&"wolf": {
-		"name": "Wolf Clan",
-		"role": "Defender",
-		"color": Color("#e86858"),
-		"desc": "+25% Tower dmg · +25% Kill gold · Fast Rally",
-	},
-	&"raven": {
-		"name": "Raven Clan",
-		"role": "Explorer",
-		"color": Color("#6eb4ff"),
-		"desc": "+30% Trade gold · +25% Chain · +35% Lore",
-	},
 }
 
 # 12-Node Northgard-inspired Lore Tree (3 branches x 4 tiers)
@@ -284,10 +262,6 @@ static func get_weather(weather_id: StringName) -> Dictionary:
 
 static func get_season(season_id: StringName) -> Dictionary:
 	return SEASONS.get(season_id, SEASONS[&"spring"])
-
-
-static func get_clan(clan_id: StringName) -> Dictionary:
-	return CLANS.get(clan_id, CLANS[&"stag"])
 
 
 static func get_lore(lore_id: StringName) -> Dictionary:

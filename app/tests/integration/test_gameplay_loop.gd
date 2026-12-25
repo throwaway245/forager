@@ -1,6 +1,6 @@
 extends TestCase
 ## Verifies the full Clicky Island gameplay loop: Base Lv.1->10, Ancient Ruins -> Fossils,
-## Coastal Ship, TownPanel Upgrades/Cauldron/Prestige, Prestige Points & Island Log Book,
+## Coastal Ship, the camp menu (upgrades/cauldron/ascension), Prestige Points & Log Book,
 ## Discoveries persistence, and all 6 Challenges enabled.
 
 const MAIN_SCENE: PackedScene = preload("res://src/main/main.tscn")
@@ -100,17 +100,20 @@ func test_prestige_breakdown_awards_reputation_and_logs_history() -> void:
 	copy.free()
 
 
-func test_town_panel_tabs_upgrades_and_cauldron_blessing() -> void:
-	var panel: TownPanel = _world.town_panel
-	panel.set_open(true)
-	assert_true(panel.build_buttons.has(&"cauldron"))
-	panel.show_tab(TownPanel.Tab.UPGRADES)
+func test_camp_menu_offers_upgrades_and_blessings() -> void:
+	_state.stage = 3
+	_world.open_tent_menu()
+	_world.world_hud.refresh_now()
+	var menu: WorldHud = _world.world_hud
+	assert_true(menu.is_open(), "clicking the tent did not open the camp menu")
+	assert_true(menu.build_buttons.has(&"cauldron"))
+	assert_false(menu.build_buttons.has(&"market"), "listed a building above the camp level")
 	_state.add_gold(500)
 	assert_true(_state.buy_gold_upgrade(&"click_power"))
 	var lvl: int = _state.gold_upgrades[&"click_power"]
 	assert_eq(lvl, 1)
-	panel.show_tab(TownPanel.Tab.PRESTIGE)
-	assert_true(panel.prestige_button != null)
+	assert_true(menu.ascend_button != null)
+	assert_true(menu.gold_upgrade_buttons.has(&"click_power"))
 
 	# Trigger blessing draft directly and verify picking applies the blessing.
 	_state.choose_blessing(&"summon_golem")

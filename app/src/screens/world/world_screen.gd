@@ -100,7 +100,6 @@ const START_VISION_RADIUS: float = 8.5
 const PLAYER_VISION_RADIUS: float = 6.5
 const VILLAGER_VISION_RADIUS: float = 4.5
 
-@export var show_clicky_overlay: bool = false
 @export var fog_enabled: bool = true
 @export var cloud_shadows_enabled: bool = true
 ## Bushes are switched off for now.
@@ -129,7 +128,7 @@ var _fast_forward: bool = false
 @onready var starter_base: StarterTent = $StarterBase
 
 var clicky: ClickyState
-var hud: ClickyHUD
+var world_hud: WorldHud
 var ship: ClickyShip
 var fog: FogOfWar
 var cloud_shadows: CloudShadows
@@ -143,11 +142,9 @@ var deposits: Node2D
 var ruins: Node2D
 var coastal_ship: ClickyShip
 var defense: DefenseController
-var juice_hud: HudJuice
 var atmosphere: SeasonAtmosphere
 var ecosystem: CreatureEcosystem
 var chest: WorldChest
-var town_panel: TownPanel
 var town_builder: TownBuilder
 var tile_highlight: TileHighlight
 var resource_nodes_root: Node2D
@@ -155,7 +152,6 @@ var buildings_root: Node2D
 var workers_root: Node2D
 var fx_root: Node2D
 
-var _build_ghost: Sprite2D
 var _town_signature: int = -1
 var _worker_nodes: Dictionary[int, ClickyWorker] = {}
 var _worker_signature: String = ""
@@ -164,6 +160,7 @@ var _last_base_tile: Vector2i = Vector2i(-999, -999)
 var _last_player_tile: Vector2i = Vector2i(-999, -999)
 var _last_villager_tile: Vector2i = Vector2i(-999, -999)
 var _last_player_biome: int = -1
+var _ambient_muted: bool = false
 
 
 func _ready() -> void:
@@ -210,23 +207,9 @@ func _ready() -> void:
 	)
 	clicky.island_regenerated.connect(_on_island_regenerated)
 
-	_build_ghost = Sprite2D.new()
-	_build_ghost.modulate = Color(1.0, 1.0, 1.0, 0.72)
-	_build_ghost.visible = false
-	_build_ghost.z_index = 15
-	add_child(_build_ghost)
-
-	hud = ClickyHUD.new()
-	hud.name = "ClickyHUD"
-	add_child(hud)
-	hud.setup(clicky)
-	hud.visible = show_clicky_overlay
-	hud.build_selected.connect(_start_build_placement)
-	hud.build_cancelled.connect(_cancel_build_placement)
-	hud.ship_sail_requested.connect(func() -> void: clicky.launch_ship())
-	hud.ship_fill_requested.connect(func() -> void: clicky.auto_fill_ship())
-	hud.voyage_requested.connect(func() -> void: voyage_requested.emit())
-	hud.save_requested.connect(_on_save_requested)
+	world_hud = WorldHud.new()
+	world_hud.name = "WorldHud"
+	add_child(world_hud)
 
 	conveyors = ConveyorNetwork.new()
 	conveyors.name = "Conveyors"
@@ -262,16 +245,13 @@ func _ready() -> void:
 	coastal_ship.name = "CoastalShip"
 	add_child(coastal_ship)
 	coastal_ship.setup(clicky, _find_coast_dock_pos())
-	coastal_ship.clicked.connect(func() -> void:
-		if town_panel != null:
-			town_panel.set_open(true)
-			town_panel.show_tab(TownPanel.Tab.SELL)
-	)
+	coastal_ship.clicked.connect(open_ship_menu)
 	defense = DefenseController.new()
 	defense.name = "DefenseController"
 	add_child(defense)
 	defense.setup(clicky, starter_base.position)
 	defense.floating_text_requested.connect(_spawn_floating_text)
+	defense.tower_clicked.connect(_on_tower_clicked)
 
 	atmosphere = SeasonAtmosphere.new()
 	atmosphere.name = "SeasonAtmosphere"
@@ -307,10 +287,9 @@ func _ready() -> void:
 	if defense != null:
 		defense.ecosystem = ecosystem
 
-	juice_hud = HudJuice.new()
-	juice_hud.name = "HudJuice"
-	add_child(juice_hud)
-	juice_hud.setup(clicky, defense, ecosystem)
+	world_hud.setup(clicky, defense, ecosystem, null, player)
+	_ambient_muted = clicky.sound_muted
+	SfxBank.set_ambient_muted(self, clicky.sound_muted)
 	_record_player_biome()
 
 	cloud_shadows = CloudShadows.new()
@@ -364,7 +343,7 @@ func _ready() -> void:
 	add_child(tile_highlight)
 	tile_highlight.setup(ground)
 	camera.is_lean_paused = func() -> bool:
-		return belt_builder.is_laying() or inventory_hud.is_inventory_open()
+		return belt_builder.is_laying() or inventory_hud.is_inventory_open() or world_hud.is_open()
 	_setup_town()
 	_refresh_vision(false)
 
@@ -399,6 +378,8 @@ func _setup_inventory() -> void:
 	inventory_hud.name = "InventoryHUD"
 	add_child(inventory_hud)
 	inventory_hud.setup(inventory)
+	if world_hud != null:
+		world_hud.inventory = inventory
 	inventory.hotbar_selection_changed.connect(_on_hotbar_selection_changed)
 	inventory.changed.connect(_sync_player_held_tool)
 	_sync_player_held_tool()
@@ -424,6 +405,7 @@ func _on_villager_wood_delivered(amount: int) -> void:
 
 
 func _process(_delta: float) -> void:
+	_sync_object_menu()
 	_record_player_biome()
 	if fog == null or not fog_enabled:
 		return
@@ -439,10 +421,9 @@ func _refresh_vision(animate: bool) -> void:
 		return
 	_last_base_tile = ground.world_to_tile(starter_base.position)
 	_last_player_tile = ground.world_to_tile(player.position)
-	var vision_mult: float = 1.30 if clicky != null and clicky.clan == &"raven" else 1.0
 	var sources: Array[Vector3] = [
-		Vector3(float(_last_base_tile.x), float(_last_base_tile.y), START_VISION_RADIUS * vision_mult),
-		Vector3(float(_last_player_tile.x), float(_last_player_tile.y), PLAYER_VISION_RADIUS * vision_mult),
+		Vector3(float(_last_base_tile.x), float(_last_base_tile.y), float(START_VISION_RADIUS)),
+		Vector3(float(_last_player_tile.x), float(_last_player_tile.y), float(PLAYER_VISION_RADIUS)),
 	]
 	if villager != null:
 		_last_villager_tile = ground.world_to_tile(villager.position)
@@ -469,11 +450,7 @@ func get_next_island_resources() -> Dictionary[StringName, int]:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"open_voyage"):
-		get_viewport().set_input_as_handled()
-		town_builder.cancel()
-		voyage_requested.emit()
-	elif event is InputEventKey:
+	if event is InputEventKey:
 		var ke: InputEventKey = event as InputEventKey
 		if ke.pressed and not ke.echo and ke.keycode == KEY_M and clicky != null:
 			clicky.toggle_sound()
@@ -482,9 +459,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_fast_forward()
 			get_viewport().set_input_as_handled()
 		elif ke.pressed and not ke.echo and ke.keycode == KEY_H:
-			if clicky != null and clicky.trigger_rally() and defense != null:
-				defense.trigger_rally_effect()
-				get_viewport().set_input_as_handled()
+			_call_rally()
+			get_viewport().set_input_as_handled()
 
 
 func _toggle_fast_forward() -> void:
@@ -1123,8 +1099,17 @@ func _on_island_regenerated(seed_val: int, size_tier: int) -> void:
 	_refresh_vision(false)
 
 
+## The sound toggle lives in the camp menu now, so the ambience follows the state.
+func _sync_ambient() -> void:
+	if clicky == null or clicky.sound_muted == _ambient_muted:
+		return
+	_ambient_muted = clicky.sound_muted
+	SfxBank.set_ambient_muted(self, _ambient_muted)
+
+
 ## Puts a node on the island for every building that has been paid for.
 func _sync_town() -> void:
+	_sync_ambient()
 	if buildings_root == null:
 		return
 	var sig: int = clicky.buildings.size() * 100
@@ -1219,6 +1204,7 @@ func _spawn_buildings() -> void:
 		var lvl: int = clicky.get_building_level(record) if clicky != null else 1
 		var sc: float = 1.0 + 0.10 * float(lvl - 1)
 		building.scale = Vector2(sc, sc)
+		building.left_clicked.connect(_on_building_clicked)
 		buildings_root.add_child(building)
 
 
@@ -1389,7 +1375,7 @@ func _on_ruin_dug(ruin: WorldRuin) -> void:
 	clicky.add_xp(22)
 	if defense != null:
 		defense.spawn_burst(ruin.global_position + Vector2(0, -10), Color("#8ef6ff"), 14)
-	_spawn_floating_text(ruin.global_position + Vector2(0, -24), "+1 Fossil! (Voyage -> Research)", Color("#8ef6ff"))
+	_spawn_floating_text(ruin.global_position + Vector2(0, -24), "+1 Fossil! (trade it on the ship)", Color("#8ef6ff"))
 
 
 func _find_coast_dock_pos() -> Vector2:
@@ -1457,31 +1443,164 @@ func _setup_town() -> void:
 		belt_builder.is_suspended = false
 		_play_sfx(&"place")
 	)
-	town_panel = TownPanel.new()
-	town_panel.name = "TownPanel"
-	add_child(town_panel)
-	town_panel.setup(clicky, defense, ecosystem)
-	town_panel.build_requested.connect(town_builder.start)
-	town_panel.voyage_requested.connect(func() -> void: voyage_requested.emit())
+	world_hud.build_requested.connect(town_builder.start)
+	world_hud.tower_place_requested.connect(_start_tower_placement)
+	world_hud.wave_requested.connect(_call_wave)
+	world_hud.voyage_requested.connect(func() -> void: voyage_requested.emit())
+	world_hud.menu_closed.connect(_on_menu_closed)
+	if starter_base != null and not starter_base.clicked.is_connected(open_tent_menu):
+		starter_base.clicked.connect(open_tent_menu)
+	for station: WorkStation in work_stations.get_children():
+		station.clicked.connect(_on_station_clicked)
 	clicky.stage_upgraded.connect(_on_stage_upgraded)
 	if starter_base is StarterTent:
 		(starter_base as StarterTent).set_level(clicky.stage, str(ClickyCatalog.get_stage(clicky.stage)["name"]), false)
 
 
-func _start_build_placement(kind: StringName) -> void:
-	_build_ghost.texture = ClickySpriteFactory.get_building_texture(kind)
-	_build_ghost.visible = true
+## The camp menu asked for a tower: close it and let the defense controller place one.
+func _start_tower_placement(kind: StringName) -> void:
+	if defense == null:
+		return
+	close_object_menu()
+	defense.start_placing_tower(kind)
 
 
-func _cancel_build_placement() -> void:
-	_build_ghost.visible = false
+func _call_wave() -> void:
+	close_object_menu()
+	if defense != null:
+		defense.start_next_wave()
 
 
-func _on_save_requested() -> void:
-	if clicky.save_to_disk():
-		clicky.notice.emit("Game saved!")
-	else:
-		clicky.notice.emit("Save failed!")
+func _call_rally() -> void:
+	if clicky != null and clicky.trigger_rally() and defense != null:
+		defense.trigger_rally_effect()
+
+
+func _on_menu_closed() -> void:
+	if town_builder != null:
+		town_builder.cancel()
+
+
+# === Physical world objects and their menus ===
+
+## The camp tent is the one place to upgrade, build, hire and rally.
+func open_tent_menu() -> void:
+	if world_hud == null:
+		return
+	town_builder.cancel()
+	if chest != null:
+		chest.close()
+	world_hud.open_camp()
+
+
+## The moored ship is the only way to trade and to sail on.
+func open_ship_menu() -> void:
+	if world_hud == null:
+		return
+	town_builder.cancel()
+	if chest != null:
+		chest.close()
+	world_hud.open_ship()
+
+
+func open_chest_menu() -> void:
+	if world_hud == null or chest == null:
+		return
+	town_builder.cancel()
+	world_hud.open_chest(chest)
+
+
+## Opens whatever menu `obj` carries; anything else closes the menu.
+func open_menu_for_object(obj: Object) -> void:
+	if world_hud == null:
+		return
+	town_builder.cancel()
+	world_hud.open_for(obj)
+
+
+func close_object_menu() -> void:
+	if world_hud != null:
+		world_hud.close()
+
+
+func is_object_menu_open() -> bool:
+	return world_hud != null and world_hud.is_open()
+
+
+func _on_building_clicked(building: TownBuilding) -> void:
+	open_menu_for_object(building)
+
+
+func _on_station_clicked(station: WorkStation) -> void:
+	open_menu_for_object(station)
+
+
+func _on_tower_clicked(tower_id: int) -> void:
+	if world_hud == null:
+		return
+	town_builder.cancel()
+	world_hud.open_tower(tower_id)
+
+
+## Sells `amount` of a resource for gold straight from the ship's crew.
+func sell_resource(res_id: StringName, amount: int = -1) -> int:
+	if clicky == null:
+		return 0
+	return clicky.sell_resource(res_id, amount)
+
+
+## Keeps the chest menu in step with the lid, drops menus for objects the player
+## walked away from, and shows the placement hint while something is being placed.
+func _sync_object_menu() -> void:
+	if world_hud == null:
+		return
+	var placing: bool = false
+	if town_builder != null and town_builder.is_active():
+		placing = true
+		world_hud.placement_text = "Placing %s — click a spot, right-click or Esc to cancel" % _building_name(town_builder.kind)
+	elif defense != null and defense.is_placing_tower():
+		placing = true
+		world_hud.placement_text = "Placing %s — click a spot, right-click or Esc to cancel" % _tower_name(defense.placing_tower_kind)
+	if not placing:
+		world_hud.placement_text = ""
+	if chest != null:
+		if chest.is_open and not world_hud.is_open():
+			world_hud.open_chest(chest)
+		elif not chest.is_open and world_hud.kind == WorldHud.Kind.CHEST:
+			world_hud.close()
+	var open_pos: Vector2 = _open_menu_position()
+	if open_pos != Vector2.INF and player.position.distance_to(open_pos) > 190.0:
+		world_hud.close()
+
+
+## Where the object behind the open menu stands, or `Vector2.INF` when the menu
+## has no spot in the world (the ship at sea, or nothing at all).
+func _open_menu_position() -> Vector2:
+	if world_hud == null:
+		return Vector2.INF
+	match world_hud.kind:
+		WorldHud.Kind.CAMP:
+			return starter_base.position
+		WorldHud.Kind.CHEST:
+			return chest.position if chest != null else Vector2.INF
+		WorldHud.Kind.BUILDING:
+			return world_hud.building.position if world_hud.building != null else Vector2.INF
+		WorldHud.Kind.STATION:
+			return world_hud.station.position if world_hud.station != null else Vector2.INF
+		WorldHud.Kind.SHIP:
+			return coastal_ship.position if coastal_ship != null else Vector2.INF
+		_:
+			return Vector2.INF
+
+
+func _building_name(kind: StringName) -> String:
+	var def: Dictionary = ClickyCatalog.BUILDINGS.get(kind, {})
+	return str(def.get("name", String(kind)))
+
+
+func _tower_name(kind: StringName) -> String:
+	var def: Dictionary = EndgameCatalog.TOWERS.get(kind, {})
+	return str(def.get("name", String(kind)))
 
 
 func _spawn_floating_text(world_pos: Vector2, text: String, color: Color) -> void:

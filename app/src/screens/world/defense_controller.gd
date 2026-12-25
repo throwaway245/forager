@@ -5,6 +5,8 @@ extends Node2D
 
 signal event_claimed(kind: StringName, pos: Vector2)
 signal floating_text_requested(pos: Vector2, text: String, color: Color)
+## The player clicked a placed tower, so its menu should open.
+signal tower_clicked(tower_id: int)
 
 const BASE_HP_MAX: int = 10
 const PATH_COLOR: Color = Color("#e8d49c", 0.34)
@@ -174,6 +176,19 @@ func is_placing_tower() -> bool:
 	return placing_tower_kind != &""
 
 
+## The id of the tower under `world_pos`, or -1 when there is none.
+func tower_at(world_pos: Vector2, radius: float = 24.0) -> int:
+	if state == null:
+		return -1
+	for t: Dictionary in state.towers:
+		var tx: float = t["pos_x"]
+		var ty: float = t["pos_y"]
+		if Vector2(tx, ty).distance_to(world_pos) <= radius:
+			var found: int = t["id"]
+			return found
+	return -1
+
+
 func get_enemy_count() -> int:
 	return _enemies.size() + _spawn_queue.size()
 
@@ -272,6 +287,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if try_claim_event_near(click_pos, 26.0):
 				get_viewport().set_input_as_handled()
 				return
+			var hit_tower: int = tower_at(click_pos)
+			if hit_tower >= 0:
+				tower_clicked.emit(hit_tower)
+				get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
