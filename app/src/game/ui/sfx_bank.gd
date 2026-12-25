@@ -10,7 +10,6 @@ const POOL_SIZE: int = 6
 
 static var _streams: Dictionary[StringName, AudioStreamWAV] = {}
 static var _players: Array[AudioStreamPlayer] = []
-static var _ambient_stream: AudioStreamWAV = null
 static var _ambient_player: AudioStreamPlayer = null
 static var _ambient_on: bool = false
 
@@ -49,10 +48,10 @@ static func ambient_playing() -> bool:
 	return _ambient_on
 
 
-static func set_ambient_muted(tree: SceneTree, muted: bool) -> void:
-	if tree == null:
+static func set_ambient_muted(parent: Node, muted: bool) -> void:
+	if parent == null:
 		return
-	_ensure_ambient(tree)
+	_ensure_ambient(parent)
 	if _ambient_player == null:
 		return
 	var want: bool = not muted
@@ -60,24 +59,39 @@ static func set_ambient_muted(tree: SceneTree, muted: bool) -> void:
 		return
 	_ambient_on = want
 	if want:
-		_ambient_player.play()
+		_start_ambient_delayed(_ambient_player)
 	else:
 		_ambient_player.stop()
 
 
-static func _ensure_ambient(tree: SceneTree) -> void:
+static func _start_ambient_delayed(player: AudioStreamPlayer) -> void:
+	# Fade the ambience in a few seconds after entering the world (also keeps
+	# very short boot/quit cycles from stranding a looping playback).
+	var tree: SceneTree = player.get_tree()
+	if tree == null:
+		return
+	var timer: SceneTreeTimer = tree.create_timer(3.0)
+	timer.timeout.connect(func() -> void:
+		if _ambient_on and is_instance_valid(_ambient_player) and not _ambient_player.playing:
+			_ambient_player.play()
+	)
+
+
+static func _ensure_ambient(parent: Node) -> void:
 	if _ambient_player != null and is_instance_valid(_ambient_player):
 		return
 	_ambient_player = AudioStreamPlayer.new()
 	_ambient_player.name = "SfxAmbient"
 	_ambient_player.volume_db = -26.0
 	_ambient_player.stream = get_ambient_stream()
-	tree.root.add_child(_ambient_player)
+	parent.add_child(_ambient_player)
+	if _ambient_on:
+		_ambient_player.play()
 
 
 static func get_ambient_stream() -> AudioStreamWAV:
-	if _ambient_stream != null:
-		return _ambient_stream
+	if _ambient_player != null and is_instance_valid(_ambient_player) and _ambient_player.stream != null:
+		return _ambient_player.stream as AudioStreamWAV
 	var seconds: int = 12
 	var count: int = MIX_RATE * seconds
 	var rng := RandomNumberGenerator.new()
@@ -127,8 +141,7 @@ static func get_ambient_stream() -> AudioStreamWAV:
 	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	stream.loop_begin = 0
 	stream.loop_end = count
-	_ambient_stream = stream
-	return _ambient_stream
+	return stream
 
 
 static func _ensure_pool(tree: SceneTree) -> void:

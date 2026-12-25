@@ -37,17 +37,18 @@ func test_ambient_stream_loops() -> void:
 
 
 func test_ambient_stream_cached() -> void:
+	SfxBank.set_ambient_muted(_world.juice_hud, false)
 	var first: AudioStreamWAV = SfxBank.get_ambient_stream()
 	var second: AudioStreamWAV = SfxBank.get_ambient_stream()
 	assert_true(first == second)
 
 
 func test_ambient_mute_sync() -> void:
-	SfxBank.set_ambient_muted(get_tree(), false)
+	SfxBank.set_ambient_muted(_world.juice_hud, false)
 	assert_true(SfxBank.ambient_playing())
-	SfxBank.set_ambient_muted(get_tree(), true)
+	SfxBank.set_ambient_muted(_world.juice_hud, true)
 	assert_false(SfxBank.ambient_playing())
-	SfxBank.set_ambient_muted(get_tree(), false)
+	SfxBank.set_ambient_muted(_world.juice_hud, false)
 	assert_true(SfxBank.ambient_playing())
 
 
